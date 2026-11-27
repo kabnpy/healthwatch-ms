@@ -26,6 +26,7 @@ from app.models import (
 )
 from app.services.policy import generate_risk_note_number, policy_service
 from app.services.portfolio import portfolio_service
+from app.services.premium_calculation import calculate_premium
 
 logger = logging.getLogger(__name__)
 
@@ -1008,6 +1009,24 @@ def seed_portfolios_and_assets(
                 inception_date=start_d,
             ),
         )
+        draft_snapshot: dict[str, Any] = {
+            "vehicle": {
+                "registration_number": "KDA 812Y",
+                "make": "Toyota",
+                "year_of_manufacture": 2019,
+                "sum_insured": 3300000.0,
+            },
+            "extensions": {"excess_protector": True},
+        }
+        draft_quote = calculate_premium(
+            inputs=draft_snapshot,
+            product=p_om_motor,
+            session=session,
+            as_of_date=start_d,
+        )
+        draft_comm = draft_quote.commission_amount or (
+            draft_quote.net_premium * Decimal("0.10")
+        ).quantize(Decimal("0.01"))
         rn_draft = RiskNoteCreate(
             policy_id=pol_draft_renewal.id,
             risk_note_number=generate_risk_note_number(),
@@ -1016,18 +1035,10 @@ def seed_portfolios_and_assets(
             effective_date=start_d,
             coverage_start=start_d,
             coverage_end=end_d,
-            net_premium=Decimal("65000.00"),
-            commission_amount=Decimal("6500.00"),
-            total_amount=Decimal("65332.50"),
-            cover_snapshot={
-                "vehicle": {
-                    "registration_number": "KDA 812Y",
-                    "make": "Toyota",
-                    "year_of_manufacture": 2019,
-                    "sum_insured": 3300000.0,
-                },
-                "extensions": {"excess_protector": True},
-            },
+            net_premium=draft_quote.net_premium,
+            commission_amount=draft_comm,
+            total_amount=draft_quote.total_premium,
+            cover_snapshot=draft_snapshot,
         )
         policy_service.create_risk_note(session=session, risk_note_in=rn_draft)
     else:
