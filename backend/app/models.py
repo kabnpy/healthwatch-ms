@@ -552,6 +552,9 @@ class PolicyPublic(PolicyBase):
     id: uuid.UUID
     product: ProductPublic | None = None
     active_note: RiskNotePublic | None = None
+    active_calculation: PremiumCalculationPublic | None = None
+    coverage_start: date | None = None
+    coverage_end: date | None = None
     vehicles: list[VehiclePublic] = []
 
 

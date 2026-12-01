@@ -755,7 +755,7 @@ export function RenewalTransitionSheet({
         productId={policy?.product?.id}
         initialClass={policy?.product?.class_of_insurance || "Motor Private"}
         initialSumInsured={
-          extractCoverSummary(activeNote?.cover_snapshot).sumInsured || 2000000
+          extractCoverSummary(activeNote?.cover_snapshot).sumInsured || 0
         }
         onApplyCalculation={handleApplyRating}
       />

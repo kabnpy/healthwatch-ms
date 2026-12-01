@@ -10,7 +10,6 @@ from app.models import (
     Invitation,
     InvitationCreate,
     Policy,
-    PolicyPublic,
     PremiumCalculation,
     Renewal,
     RenewalBindCalculation,
@@ -181,7 +180,7 @@ class RenewalService:
                 client_name=proj.client_name,
                 coverage_end=proj.coverage_end,
                 days_left=proj.days_left,
-                policy=PolicyPublic.model_validate(proj.policy),
+                policy=PolicyService.to_public(proj.policy, session=session),
                 renewal=(
                     RenewalPublic.model_validate(chosen_renewal)
                     if chosen_renewal

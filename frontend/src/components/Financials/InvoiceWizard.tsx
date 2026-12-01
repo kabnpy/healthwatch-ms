@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog"
 import { useCreateBulkInvoice } from "@/hooks/useFinancials"
 import { useRiskNotes } from "@/hooks/usePolicies"
-import { getPolicyDisplayName } from "@/utils"
+import { getPolicyDisplayName } from "@/utils/policyProjection"
 
 interface InvoiceWizardProps {
   clientId: string

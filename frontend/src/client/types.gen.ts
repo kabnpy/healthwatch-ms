@@ -2126,6 +2126,15 @@ export type PolicyPublic = {
     id: string;
     product?: ProductPublic | null;
     active_note?: RiskNotePublic | null;
+    active_calculation?: PremiumCalculationPublic | null;
+    /**
+     * Coverage Start
+     */
+    coverage_start?: string | null;
+    /**
+     * Coverage End
+     */
+    coverage_end?: string | null;
     /**
      * Vehicles
      */
