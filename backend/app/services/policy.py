@@ -787,7 +787,9 @@ class PolicyService:
     def get_active_policy_expirations(
         *, session: Session, as_of: date | None = None
     ) -> list["ActivePolicyExpiration"]:  # noqa: UP037
-        """Project active policies with their latest RiskNote coverage_end and days_left in one query."""
+        """Project active policies with their latest ISSUED RiskNote, completed Renewal, or inception_date."""
+        from app.models import Renewal, RenewalStatus
+
         effective_as_of = as_of or get_datetime_utc().date()
         latest_rn = (
             select(
@@ -795,27 +797,68 @@ class PolicyService:
                 RiskNote.coverage_end.label("coverage_end"),
             )
             .where(RiskNote.deleted_at.is_(None))  # type: ignore[union-attr]
+            .where(RiskNote.status == RiskNoteStatus.ISSUED)
             .where(RiskNote.coverage_end.is_not(None))  # type: ignore[union-attr]
             .distinct(RiskNote.policy_id)
             .order_by(RiskNote.policy_id, RiskNote.created_at.desc())  # type: ignore[attr-defined]
             .subquery()
         )
+        latest_completed_renewal = (
+            select(
+                Renewal.policy_id.label("policy_id"),
+                Renewal.renewal_period_end.label("renewal_period_end"),
+            )
+            .where(Renewal.deleted_at.is_(None))  # type: ignore[union-attr]
+            .where(Renewal.status == RenewalStatus.COMPLETED)
+            .where(Renewal.renewal_period_end.is_not(None))  # type: ignore[union-attr]
+            .distinct(Renewal.policy_id)
+            .order_by(Renewal.policy_id, Renewal.renewal_period_end.desc())  # type: ignore[attr-defined]
+            .subquery()
+        )
         rows = session.exec(
-            select(Policy, Client.name, latest_rn.c.coverage_end)
+            select(
+                Policy,
+                Client.name,
+                latest_rn.c.coverage_end,
+                latest_completed_renewal.c.renewal_period_end,
+            )
             .join(Client, Policy.client_id == Client.id)  # type: ignore[arg-type]
-            .join(latest_rn, latest_rn.c.policy_id == Policy.id)  # type: ignore[arg-type]
+            .outerjoin(latest_rn, latest_rn.c.policy_id == Policy.id)  # type: ignore[arg-type]
+            .outerjoin(
+                latest_completed_renewal,
+                latest_completed_renewal.c.policy_id == Policy.id,  # type: ignore[arg-type]
+            )
             .where(Policy.deleted_at.is_(None))  # type: ignore[union-attr]
             .where(Policy.status == PolicyStatus.ACTIVE)
         ).all()
-        return [
-            ActivePolicyExpiration(
-                policy=policy,
-                client_name=client_name,
-                coverage_end=coverage_end,
-                days_left=(coverage_end - effective_as_of).days,
+
+        results: list[ActivePolicyExpiration] = []
+        for policy, client_name, rn_coverage_end, renewal_period_end in rows:
+            if rn_coverage_end is not None:
+                coverage_end = rn_coverage_end
+            elif renewal_period_end is not None:
+                coverage_end = renewal_period_end
+            elif policy.inception_date is not None:
+                coverage_end = _add_one_year_minus_one_day(policy.inception_date)
+            else:
+                continue
+            results.append(
+                ActivePolicyExpiration(
+                    policy=policy,
+                    client_name=client_name,
+                    coverage_end=coverage_end,
+                    days_left=(coverage_end - effective_as_of).days,
+                )
             )
-            for policy, client_name, coverage_end in rows
-        ]
+        return results
+
+
+def _add_one_year_minus_one_day(d: date) -> date:
+    try:
+        next_year = d.replace(year=d.year + 1)
+    except ValueError:
+        next_year = d.replace(year=d.year + 1, day=28)
+    return next_year - timedelta(days=1)
 
 
 @dataclass(frozen=True)

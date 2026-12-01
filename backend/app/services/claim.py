@@ -162,9 +162,15 @@ class ClaimService:
         Calculates historical loss ratio and advocacy metrics for renewal negotiations.
         Loss Ratio = (Total Settled + Open Estimated Reserves) / Total Net Earned Premium
         """
-        # 1. Total Net Premium from active risk notes
+        # 1. Total Net Premium from active, non-deleted ISSUED risk notes
+        from app.models import RiskNoteStatus
+
         risk_notes = session.exec(
-            select(RiskNote).where(RiskNote.policy_id == policy_id)
+            select(RiskNote).where(
+                RiskNote.policy_id == policy_id,
+                RiskNote.deleted_at.is_(None),  # type: ignore[union-attr]
+                RiskNote.status == RiskNoteStatus.ISSUED,
+            )
         ).all()
         total_earned_premium = sum(
             (rn.net_premium for rn in risk_notes if rn.net_premium),
@@ -191,11 +197,7 @@ class ClaimService:
                 closed_or_declined_count += 1
             else:
                 active_claims_count += 1
-                total_open_reserves += (
-                    c.estimated_reserve
-                    if c.estimated_reserve is not None
-                    else (c.reserve_amount or Decimal("0.00"))
-                )
+                total_open_reserves += c.reserve_amount or Decimal("0.00")
 
         total_incurred_claims = total_settled + total_open_reserves
 
