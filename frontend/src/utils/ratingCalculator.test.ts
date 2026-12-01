@@ -37,13 +37,7 @@ describe("buildAdvisoryQuoteInputs", () => {
 
     expect(result).toEqual({
       sum_insured: 2000000,
-      extensions: {
-        pvt: true,
-        excess_protector: true,
-        passenger_liability: false,
-        road_rescue: true,
-        courtesy_car: false,
-      },
+      selected_benefits: ["PVT", "EP", "ROAD_RESCUE"],
     })
   })
 
@@ -78,8 +72,8 @@ describe("buildAdvisoryQuoteInputs", () => {
     expect(result).toEqual({
       buildings_sum_insured: 15000000,
       contents_sum_insured: 3000000,
-      all_risks_sum_insured: 500000,
-      number_of_servants: 2,
+      all_risks_valuables: 500000,
+      domestic_servants_count: 2,
       include_owners_liability: true,
     })
   })

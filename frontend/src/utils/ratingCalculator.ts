@@ -62,15 +62,16 @@ export function buildAdvisoryQuoteInputs(
   params: AdvisoryQuoteParams,
 ): Record<string, unknown> {
   if (params.selectedClass === "Motor Private") {
+    const selectedBenefits: string[] = []
+    if (params.motor.pvt) selectedBenefits.push("PVT")
+    if (params.motor.excessProtector) selectedBenefits.push("EP")
+    if (params.motor.passengerLiability) selectedBenefits.push("PLL")
+    if (params.motor.roadRescue) selectedBenefits.push("ROAD_RESCUE")
+    if (params.motor.courtesyCar) selectedBenefits.push("COURTESY_CAR")
+
     return {
       sum_insured: params.motor.sumInsured,
-      extensions: {
-        pvt: params.motor.pvt,
-        excess_protector: params.motor.excessProtector,
-        passenger_liability: params.motor.passengerLiability,
-        road_rescue: params.motor.roadRescue,
-        courtesy_car: params.motor.courtesyCar,
-      },
+      selected_benefits: selectedBenefits,
     }
   }
 
@@ -78,15 +79,14 @@ export function buildAdvisoryQuoteInputs(
     return {
       buildings_sum_insured: params.domestic.buildings,
       contents_sum_insured: params.domestic.contents,
-      all_risks_sum_insured: params.domestic.allRisks,
-      number_of_servants: params.domestic.servants,
+      all_risks_valuables: params.domestic.allRisks,
+      domestic_servants_count: params.domestic.servants,
       include_owners_liability: params.domestic.ownersLiability,
     }
   }
 
   return {
-    tier_limit: params.medical.tierLimit,
-    family_size: params.medical.familySize,
+    tier_code: `${params.medical.tierLimit}:${params.medical.familySize}`,
     riders: {
       outpatient: params.medical.outpatient,
       dental: params.medical.dental,
