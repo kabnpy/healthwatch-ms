@@ -97,52 +97,51 @@ def calculate_endorsement_prorata(
     )
 
     new_levies = {
-        "Training Levy": new_result.training_levy,
-        "PHCF": new_result.phcf,
-        "Stamp Duty": new_result.stamp_duty,
+        "training_levy": new_result.training_levy,
+        "phcf": new_result.phcf,
+        "stamp_duty": new_result.stamp_duty,
     }
     old_levies = {
-        "Training Levy": old_result.training_levy,
-        "PHCF": old_result.phcf,
-        "Stamp Duty": old_result.stamp_duty,
+        "training_levy": old_result.training_levy,
+        "phcf": old_result.phcf,
+        "stamp_duty": old_result.stamp_duty,
     }
-    all_levy_keys = set(new_levies.keys()) | set(old_levies.keys())
+    all_levy_keys = ("training_levy", "phcf", "stamp_duty")
     delta_levies = {
         k: (
             (new_levies.get(k, Decimal("0")) - old_levies.get(k, Decimal("0")))
-            if k == "Stamp Duty"
+            if k == "stamp_duty"
             else (new_levies.get(k, Decimal("0")) - old_levies.get(k, Decimal("0")))
             * prorata_factor
         ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         for k in all_levy_keys
     }
 
-    delta_total = delta_net + sum(delta_levies.values())
+    delta_taxes_total = sum(delta_levies.values(), Decimal("0.00"))
+    delta_total = delta_net + delta_taxes_total
 
-    new_state_breakdown = {
-        "type": "base",
-        "net_premium": new_result.net_premium,
-        "taxes": new_levies,
-        "commission_amount": new_comm,
-        "total_amount": new_result.total_premium,
-    }
+    from app.schemas import FinancialBreakdown, StatutoryTaxes
 
-    financial_breakdown = PolicyService.to_numeric_dict(
-        {
-            "new_state": new_state_breakdown,
-            "delta": {
-                "net_premium": delta_net,
-                "total_amount": delta_total,
-                "commission_amount": delta_comm,
-                "levies": delta_levies,
-            },
-            "prorata_info": {
-                "remaining_days": remaining_days,
-                "total_days": total_days,
-                "factor": prorata_factor,
-            },
-        }
-    )
+    financial_breakdown = FinancialBreakdown(
+        basic_premium=delta_net,
+        net_premium=delta_net,
+        taxes=StatutoryTaxes(
+            training_levy=delta_levies["training_levy"],
+            phcf=delta_levies["phcf"],
+            stamp_duty=delta_levies["stamp_duty"],
+        ),
+        total_taxes=delta_taxes_total,
+        stamp_duty_exempt=new_result.exempt_stamp_duty,
+        commission_amount=delta_comm,
+        total_premium=delta_total,
+        components=new_result.calculation_detail.get("components", []),
+        benefits=new_result.calculation_detail.get("benefits", []),
+        prorata_info={
+            "remaining_days": remaining_days,
+            "total_days": total_days,
+            "factor": str(prorata_factor),
+        },
+    ).model_dump(mode="json")
 
     return {
         "delta_net": delta_net,
@@ -211,19 +210,23 @@ class PolicyService:
         session.add(policy)
         session.flush()
 
-        financial_breakdown = PolicyService.to_numeric_dict(
-            {
-                "type": "base",
-                "net_premium": result.net_premium,
-                "taxes": {
-                    "Training Levy": result.training_levy,
-                    "PHCF": result.phcf,
-                    "Stamp Duty": result.stamp_duty,
-                },
-                "commission_amount": result.commission_amount or Decimal("0.00"),
-                "total_amount": result.total_premium,
-            }
-        )
+        from app.schemas import FinancialBreakdown, StatutoryTaxes
+
+        financial_breakdown = FinancialBreakdown(
+            basic_premium=result.basic_premium,
+            net_premium=result.net_premium,
+            taxes=StatutoryTaxes(
+                training_levy=result.training_levy,
+                phcf=result.phcf,
+                stamp_duty=result.stamp_duty,
+            ),
+            total_taxes=result.total_taxes,
+            stamp_duty_exempt=result.exempt_stamp_duty,
+            commission_amount=result.commission_amount or Decimal("0.00"),
+            total_premium=result.total_premium,
+            components=result.calculation_detail.get("components", []),
+            benefits=result.calculation_detail.get("benefits", []),
+        ).model_dump(mode="json")
 
         risk_note_in = RiskNoteCreate(
             policy_id=policy.id,
@@ -635,12 +638,29 @@ class PolicyService:
             if calculation_id is not None
             else None
         )
+        from app.schemas import FinancialBreakdown, StatutoryTaxes
+
         if calc is not None:
             detail = calc.calculation_detail or {}
             total_amount = calc.total_premium
             net_premium = Decimal(str(detail.get("net_premium", total_amount)))
             commission_amount = Decimal(str(detail.get("commission_amount", "0.00")))
-            financial_breakdown = PolicyService.to_numeric_dict(dict(detail))
+            raw_taxes = detail.get("taxes") or {}
+            financial_breakdown = FinancialBreakdown(
+                basic_premium=Decimal(str(detail.get("basic_premium", net_premium))),
+                net_premium=net_premium,
+                taxes=StatutoryTaxes(
+                    training_levy=Decimal(str(raw_taxes.get("training_levy", "0.00"))),
+                    phcf=Decimal(str(raw_taxes.get("phcf", "0.00"))),
+                    stamp_duty=Decimal(str(raw_taxes.get("stamp_duty", "0.00"))),
+                ),
+                total_taxes=Decimal(str(detail.get("total_taxes", "0.00"))),
+                stamp_duty_exempt=bool(detail.get("stamp_duty_exempt", False)),
+                commission_amount=commission_amount,
+                total_premium=total_amount,
+                components=detail.get("components", []),
+                benefits=detail.get("benefits", []),
+            ).model_dump(mode="json")
             cover_snapshot = PolicyService.to_numeric_dict(
                 dict(calc.input_snapshot or {})
             )
@@ -651,9 +671,11 @@ class PolicyService:
             total_amount = resolved_total
             net_premium = resolved_total
             commission_amount = Decimal("0.00")
-            financial_breakdown = PolicyService.to_numeric_dict(
-                {"total_amount": resolved_total}
-            )
+            financial_breakdown = FinancialBreakdown(
+                basic_premium=resolved_total,
+                net_premium=resolved_total,
+                total_premium=resolved_total,
+            ).model_dump(mode="json")
             cover_snapshot = dict(prior_note.cover_snapshot) if prior_note else {}
 
         risk_note_in = RiskNoteCreate(
