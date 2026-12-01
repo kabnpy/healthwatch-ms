@@ -12,8 +12,10 @@ beforeAll(() => {
   Element.prototype.scrollIntoView = vi.fn()
 })
 
+const mockNavigate = vi.fn()
+
 vi.mock("@tanstack/react-router", () => ({
-  useNavigate: () => vi.fn(),
+  useNavigate: () => mockNavigate,
 }))
 
 const useCommandMenuDataMock = vi.fn((_open: boolean) => ({
@@ -29,7 +31,8 @@ vi.mock("@/hooks/useCommandMenuData", () => ({
 }))
 
 vi.mock("@/components/Insurance/AdvisoryRatingCalculator", () => ({
-  AdvisoryRatingCalculator: () => null,
+  AdvisoryRatingCalculator: ({ isOpen }: { isOpen: boolean }) =>
+    isOpen ? <div data-testid="advisory-rating-calculator" /> : null,
 }))
 
 describe("CommandMenu", () => {
@@ -49,5 +52,48 @@ describe("CommandMenu", () => {
     expect(input).toBeTruthy()
     const dialog = input.closest('[data-slot="dialog-content"]')
     expect(dialog?.className).toContain("sm:max-w-xl")
+  })
+
+  it("navigates to /clients/$clientId/policies when selecting a client and labels User Settings", () => {
+    mockNavigate.mockReset()
+    useCommandMenuDataMock.mockReturnValueOnce({
+      clients: [
+        {
+          id: "client-42",
+          name: "Amina Wanjiku",
+          kra_pin: "A001234567B",
+          phone: "+254700000000",
+          email: "amina@example.com",
+        } as never,
+      ],
+      policies: [],
+      invoices: [],
+      payments: [],
+      expiringPolicies: [],
+    })
+
+    render(<CommandMenu />)
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /search clients, policies, renewals/i,
+      }),
+    )
+
+    expect(screen.getByText("User Settings")).toBeTruthy()
+    expect(screen.queryByText("System Settings")).toBeNull()
+
+    fireEvent.click(screen.getByText("Amina Wanjiku"))
+    expect(mockNavigate).toHaveBeenCalledWith({
+      to: "/clients/$clientId/policies",
+      params: { clientId: "client-42" },
+    })
+  })
+
+  it("opens Advisory Rating Calculator when Alt+Q (⌥Q) is pressed", () => {
+    render(<CommandMenu />)
+    expect(screen.queryByTestId("advisory-rating-calculator")).toBeNull()
+
+    fireEvent.keyDown(document, { key: "q", code: "KeyQ", altKey: true })
+    expect(screen.getByTestId("advisory-rating-calculator")).toBeTruthy()
   })
 })

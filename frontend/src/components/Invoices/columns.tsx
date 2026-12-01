@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -104,27 +105,29 @@ export const getColumns = (
             }
           />
           <DropdownMenuContent align="end">
-            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-            <DropdownMenuItem
-              onClick={() => {
-                navigator.clipboard.writeText(invoice.id)
-                toast.success("Invoice ID copied to clipboard")
-              }}
-            >
-              <Copy className="mr-2 h-4 w-4" />
-              Copy ID
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => onView(invoice)}>
-              <Eye className="mr-2 h-4 w-4" />
-              View Invoice
-            </DropdownMenuItem>
-            {onViewHistory && (
-              <DropdownMenuItem onClick={() => onViewHistory(invoice)}>
-                <ReceiptText className="mr-2 h-4 w-4" />
-                View Payment History
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Actions</DropdownMenuLabel>
+              <DropdownMenuItem
+                onClick={() => {
+                  navigator.clipboard.writeText(invoice.id)
+                  toast.success("Invoice ID copied to clipboard")
+                }}
+              >
+                <Copy className="mr-2 h-4 w-4" />
+                Copy ID
               </DropdownMenuItem>
-            )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => onView(invoice)}>
+                <Eye className="mr-2 h-4 w-4" />
+                View Invoice
+              </DropdownMenuItem>
+              {onViewHistory && (
+                <DropdownMenuItem onClick={() => onViewHistory(invoice)}>
+                  <ReceiptText className="mr-2 h-4 w-4" />
+                  View Payment History
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
       )

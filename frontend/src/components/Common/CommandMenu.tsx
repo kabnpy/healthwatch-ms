@@ -42,6 +42,13 @@ export function CommandMenu() {
       if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault()
         setOpen((open) => !open)
+      } else if (
+        e.altKey &&
+        (e.key.toLowerCase() === "q" || e.code === "KeyQ")
+      ) {
+        e.preventDefault()
+        setOpen(false)
+        setRatingCalcOpen(true)
       }
     }
 
@@ -160,7 +167,7 @@ export function CommandMenu() {
                 onSelect={() => {
                   runCommand(() =>
                     navigate({
-                      to: "/clients/$clientId/overview",
+                      to: "/clients/$clientId/policies",
                       params: { clientId: client.id },
                     }),
                   )
@@ -273,7 +280,7 @@ export function CommandMenu() {
               onSelect={() => runCommand(() => navigate({ to: "/settings" }))}
             >
               <Settings className="mr-2 h-4 w-4" />
-              <span>System Settings</span>
+              <span>User Settings</span>
             </CommandItem>
           </CommandGroup>
         </CommandList>
