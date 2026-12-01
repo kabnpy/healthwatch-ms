@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect, useState } from "react"
 import {
   ActivitiesService,
   type ActivityCreate,
@@ -189,6 +190,25 @@ export const useQuoteQuery = (data: AdvisoryQuoteRequest | null) => {
     enabled: !!data && (!!data.product_id || !!data.rate_table_id),
     staleTime: 1000 * 60 * 5, // 5 minutes
   })
+}
+
+export const useDebouncedQuoteQuery = (
+  data: AdvisoryQuoteRequest | null,
+  delayMs = 500,
+) => {
+  const [debouncedData, setDebouncedData] =
+    useState<AdvisoryQuoteRequest | null>(data)
+  const serialized = JSON.stringify(data)
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedData(data)
+    }, delayMs)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serialized, delayMs])
+
+  return useQuoteQuery(debouncedData)
 }
 
 // ACTIVITIES (Timeline)

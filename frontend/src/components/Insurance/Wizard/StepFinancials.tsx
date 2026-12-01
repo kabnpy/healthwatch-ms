@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { useProducts } from "@/hooks/useCatalog"
-import { useQuote } from "@/hooks/usePolicies"
+import { useDebouncedQuoteQuery } from "@/hooks/usePolicies"
 import type {
   EnhancedProduct,
   WizardExtensions,
@@ -54,7 +54,6 @@ export function StepFinancials({
   sum_insured,
 }: StepFinancialsProps) {
   const { data: productsData } = useProducts()
-  const quoteMutation = useQuote()
 
   const handleSumInsuredChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value.replace(/[^0-9]/g, "")
@@ -97,37 +96,30 @@ export function StepFinancials({
   const { isPA, isMotor, isMotorPrivate, isManual } =
     classifyProduct(selectedProduct)
 
-  // 1. Debounced Backend Quote
-  useEffect(() => {
-    if (!productId) return
-
-    const timer = setTimeout(() => {
-      quoteMutation.mutate({
-        product_id: productId,
-        inputs: buildQuoteRiskDetails({
-          sumInsured: sum_insured,
-          rate: financials.rate || 0,
-          extensions,
-        }),
-      })
-    }, 500) // 500ms debounce
-
-    return () => clearTimeout(timer)
+  // 1. Debounced Backend Quote (shared query cache with StepReview)
+  const quoteRequest = useMemo(() => {
+    if (!productId) return null
+    return {
+      product_id: productId,
+      inputs: buildQuoteRiskDetails({
+        sumInsured: sum_insured,
+        rate: financials.rate || 0,
+        extensions,
+      }),
+    }
   }, [
     productId,
     sum_insured,
     financials.rate,
-    extensions.pvt,
-    extensions.excessProtector,
-    extensions.omRescuePlus,
-    extensions.passengerLiability,
-    quoteMutation.mutate,
     extensions,
   ])
 
+  const quoteQuery = useDebouncedQuoteQuery(quoteRequest, 500)
+
   // 2. authoritative source of truth
-  const breakdown = quoteMutation.data
-  const calcDetail = (quoteMutation.data?.calculation_detail ?? {}) as Record<
+  const breakdown = quoteQuery.data
+  const isQuotePending = quoteQuery.isLoading || quoteQuery.isFetching
+  const calcDetail = (quoteQuery.data?.calculation_detail ?? {}) as Record<
     string,
     unknown
   >
@@ -377,7 +369,7 @@ export function StepFinancials({
               Premium Preview
             </h3>
             <div className="text-right text-[10px] font-mono text-muted-foreground flex items-center gap-2">
-              {quoteMutation.isPending && (
+              {isQuotePending && (
                 <span className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
               )}
               {breakdown ? "AUTHORITATIVE MATH" : "ESTIMATED"}
@@ -385,7 +377,7 @@ export function StepFinancials({
           </div>
 
           <div className="space-y-6">
-            {!breakdown && !quoteMutation.isPending ? (
+            {!breakdown && !isQuotePending ? (
               <div className="py-12 text-center space-y-2">
                 <p className="text-slate-500 text-xs uppercase tracking-widest font-bold">
                   Awaiting Input
@@ -411,7 +403,7 @@ export function StepFinancials({
                     </div>
                     <span
                       className={`font-mono font-bold ${
-                        quoteMutation.isPending ? "opacity-40" : ""
+                        isQuotePending ? "opacity-40" : ""
                       }`}
                     >
                       {breakdown
@@ -434,7 +426,7 @@ export function StepFinancials({
                         <div
                           key={benefit.name}
                           className={`flex justify-between text-xs py-1 border-b border-slate-800 last:border-0 ${
-                            quoteMutation.isPending ? "opacity-40" : ""
+                            isQuotePending ? "opacity-40" : ""
                           }`}
                         >
                           <span className="text-slate-300 italic">
@@ -462,7 +454,7 @@ export function StepFinancials({
                         <div
                           key={name}
                           className={`flex justify-between text-xs ${
-                            quoteMutation.isPending ? "opacity-40" : ""
+                            isQuotePending ? "opacity-40" : ""
                           }`}
                         >
                           <span className="text-slate-400">
@@ -490,7 +482,7 @@ export function StepFinancials({
                       <div className="text-right">
                         <span
                           className={`text-2xl font-black text-emerald-400 font-mono ${
-                            quoteMutation.isPending ? "opacity-40" : ""
+                            isQuotePending ? "opacity-40" : ""
                           }`}
                         >
                           <span className="text-sm font-normal mr-1">KES</span>

@@ -9,7 +9,6 @@ globalThis.ResizeObserver = class ResizeObserver {
   disconnect() {}
 }
 
-const mockMutate = vi.fn()
 
 vi.mock("@/hooks/useCatalog", () => ({
   useProducts: () => ({
@@ -27,9 +26,9 @@ vi.mock("@/hooks/useCatalog", () => ({
 }))
 
 vi.mock("@/hooks/usePolicies", () => ({
-  useQuote: () => ({
-    mutate: mockMutate,
-    isPending: false,
+  useDebouncedQuoteQuery: () => ({
+    isLoading: false,
+    isFetching: false,
     data: {
       net_premium: "100000",
       total_premium: "100490",

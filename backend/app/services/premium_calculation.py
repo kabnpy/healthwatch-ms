@@ -454,8 +454,6 @@ def _compute_levies_and_result(
         "training_levy": str(training_levy),
         "phcf": str(phcf),
         "stamp_duty": str(stamp_duty),
-        "total_taxes": str(total_taxes),
-        "stamp_duty_exempt": exempt_stamp_duty,
     }
 
     calculation_detail = {
@@ -464,6 +462,8 @@ def _compute_levies_and_result(
         "basic_premium": str(basic_premium),
         "net_premium": str(net_premium),
         "taxes": taxes_dict,
+        "total_taxes": str(total_taxes),
+        "stamp_duty_exempt": exempt_stamp_duty,
         "exact_total": str(exact_total),
         "total_premium": str(total_premium),
     }
@@ -647,9 +647,24 @@ def validate_risk_details(
     """Validate class-specific risk details against their Pydantic schema when applicable."""
     class_name = class_of_insurance.lower()
     if "motor private" in class_name:
-        from app.schemas import MotorPrivateRiskDetails
+        vehicle = risk_details.get("vehicle")
+        has_asset_identity = any(
+            k in risk_details
+            for k in ("registration_number", "make", "Reg. No", "Make")
+        ) or (
+            isinstance(vehicle, dict)
+            and any(k in vehicle for k in ("registration_number", "make", "Reg. No", "Make"))
+        )
+        if has_asset_identity:
+            from app.schemas import MotorPrivateRiskDetails
 
-        return MotorPrivateRiskDetails(**risk_details).model_dump(mode="python")
+            validated = MotorPrivateRiskDetails(**risk_details).model_dump(mode="python")
+            if "selected_benefits" in risk_details:
+                validated["selected_benefits"] = risk_details["selected_benefits"]
+            if "manual_net_premium" in risk_details:
+                validated["manual_net_premium"] = risk_details["manual_net_premium"]
+            return validated
+        return risk_details
     if "domestic" in class_name and any(
         k in risk_details
         for k in (
