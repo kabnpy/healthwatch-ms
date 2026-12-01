@@ -669,13 +669,28 @@ export function RenewalTransitionSheet({
               </Link>
             }
           />
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onOpenChange(false)}
-          >
-            Close
-          </Button>
+          <div className="flex items-center gap-2">
+            {renewal &&
+              currentStatus !== "completed" &&
+              currentStatus !== "cancelled" && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                  disabled={transitionMutation.isPending}
+                  onClick={() => handleTransition("cancelled")}
+                >
+                  Cancel Renewal
+                </Button>
+              )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onOpenChange(false)}
+            >
+              Close
+            </Button>
+          </div>
         </SheetFooter>
       </SheetContent>
 

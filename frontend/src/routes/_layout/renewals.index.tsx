@@ -504,6 +504,15 @@ function RenewalsDeskPage() {
               {categorized.expiring60.length}
             </Badge>
           </TabsTrigger>
+          <TabsTrigger
+            value="expiring_90"
+            className="gap-2 px-3 py-1.5 text-sm"
+          >
+            61–90d
+            <Badge variant="secondary" className="px-1.5 py-0.5 text-xs">
+              {categorized.expiring90.length}
+            </Badge>
+          </TabsTrigger>
           <TabsTrigger value="lapsed" className="gap-2 px-3 py-1.5 text-sm">
             Lapsed / Expired
             <Badge variant="secondary" className="px-1.5 py-0.5 text-xs">
@@ -564,6 +573,23 @@ function RenewalsDeskPage() {
               items={categorized.expiring60}
               columns={columns}
               searchPlaceholder="Search 60-day renewals..."
+              onOpenTriage={openTriage}
+            />
+          )}
+        </TabsContent>
+
+        <TabsContent value="expiring_90" className="pt-4">
+          {categorized.expiring90.length === 0 ? (
+            <EmptyState
+              title="No policies expiring in 61–90 days"
+              description="There are no policies entering the 61–90 day renewal horizon."
+              icon={Clock}
+            />
+          ) : (
+            <RenewalTriageList
+              items={categorized.expiring90}
+              columns={columns}
+              searchPlaceholder="Search 61–90 day renewals..."
               onOpenTriage={openTriage}
             />
           )}

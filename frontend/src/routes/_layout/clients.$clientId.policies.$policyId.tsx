@@ -13,6 +13,7 @@ import { PolicyDashboardSkeleton } from "@/components/Policies/Dashboard/PolicyD
 import { PolicyHeader } from "@/components/Policies/Dashboard/PolicyHeader"
 import { MedicalPolicyView } from "@/components/Policies/MedicalPolicyView"
 import { VehicleAssetCard } from "@/components/Policies/VehicleAssetCard"
+import { RenewalTransitionSheet } from "@/components/Renewals/RenewalTransitionSheet"
 import { getColumns as getRiskNoteColumns } from "@/components/RiskNotes/columns"
 import { Button } from "@/components/ui/button"
 import {
@@ -25,6 +26,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useClient } from "@/hooks/useClients"
 import { usePolicyDashboard } from "@/hooks/usePolicies"
+import { useRenewals } from "@/hooks/useRenewals"
 import { queryClient } from "@/queryClient"
 import type { EnhancedPolicy, EnhancedRiskNote } from "@/types/insurance"
 import { formatCurrency } from "@/utils"
@@ -72,8 +74,13 @@ function PolicyDashboardContent({
 
   // We need client name for breadcrumbs
   const { data: client } = useClient(clientId)
+  const { data: renewalsData } = useRenewals(policyId)
+  const activeRenewal = renewalsData?.data?.find(
+    (r) => r.status !== "completed" && r.status !== "cancelled",
+  )
 
   const [previewDrawerOpen, setPreviewDrawerOpen] = useState(false)
+  const [renewalSheetOpen, setRenewalSheetOpen] = useState(false)
 
   // State for Risk Note Form
   const [riskNoteFormOpen, setRiskNoteFormOpen] = useState(false)
@@ -86,9 +93,7 @@ function PolicyDashboardContent({
   }, [])
 
   const handleRenew = () => {
-    setTransactionType("Renewal")
-    setEditingRiskNoteId(undefined)
-    setRiskNoteFormOpen(true)
+    setRenewalSheetOpen(true)
   }
 
   const handleEndorse = () => {
@@ -135,6 +140,30 @@ function PolicyDashboardContent({
         onRenew={handleRenew}
         onEndorse={handleEndorse}
       />
+
+      {activeRenewal && (
+        <div
+          data-testid="active-renewal-banner"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm"
+        >
+          <div className="flex flex-col gap-0.5">
+            <span className="font-semibold text-foreground">
+              Renewal in progress (
+              {(activeRenewal.status ?? "").replace(/_/g, " ")})
+            </span>
+            <span className="text-xs text-muted-foreground">
+              Target renewal start: {activeRenewal.renewal_period_start ?? "—"}
+            </span>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setRenewalSheetOpen(true)}
+          >
+            Open Renewal Workspace
+          </Button>
+        </div>
+      )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList
@@ -419,6 +448,16 @@ function PolicyDashboardContent({
           />
         </DialogContent>
       </Dialog>
+
+      {/* Renewal Workspace Sheet */}
+      <RenewalTransitionSheet
+        renewal={activeRenewal ?? null}
+        policy={policy}
+        clientName={client.name}
+        activeNote={latestRiskNote}
+        isOpen={renewalSheetOpen}
+        onOpenChange={setRenewalSheetOpen}
+      />
 
       {/* Outbound A4 Document Engine Drawer */}
       <DocumentPreviewDrawer

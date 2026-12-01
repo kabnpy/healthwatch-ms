@@ -110,6 +110,8 @@ def calculate_endorsement_prorata(
     delta_levies = {
         k: (
             (new_levies.get(k, Decimal("0")) - old_levies.get(k, Decimal("0")))
+            if k == "Stamp Duty"
+            else (new_levies.get(k, Decimal("0")) - old_levies.get(k, Decimal("0")))
             * prorata_factor
         ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         for k in all_levy_keys

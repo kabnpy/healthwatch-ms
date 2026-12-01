@@ -176,4 +176,28 @@ describe("RenewalTransitionSheet", () => {
       }),
     )
   })
+
+  it("renders Cancel Renewal button for in-flight renewals and transitions to cancelled", async () => {
+    render(
+      <RenewalTransitionSheet
+        renewal={renewal as any}
+        policy={policy as any}
+        isOpen={true}
+        onOpenChange={vi.fn()}
+      />,
+    )
+
+    const cancelBtn = screen.getByRole("button", { name: /cancel renewal/i })
+    fireEvent.click(cancelBtn)
+
+    expect(mockTransitionMutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "ren-1",
+        data: expect.objectContaining({
+          target_status: "cancelled",
+          expected_version: 3,
+        }),
+      }),
+    )
+  })
 })
