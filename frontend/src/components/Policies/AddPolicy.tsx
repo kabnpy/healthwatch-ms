@@ -25,7 +25,8 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import useCustomToast from "@/hooks/useCustomToast"
-import { useCreatePolicy, useProducts } from "@/hooks/usePolicies"
+import { useProducts } from "@/hooks/useCatalog"
+import { useCreatePolicy } from "@/hooks/usePolicies"
 import { handleError } from "@/utils"
 
 const formSchema = z.object({

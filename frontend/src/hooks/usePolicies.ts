@@ -8,7 +8,6 @@ import {
   PoliciesService,
   type PolicyCreateExtended,
   type PolicyUpdate,
-  ProductsService,
   type RiskNoteRevisionCreate,
   RiskNotesService,
 } from "../client"
@@ -138,19 +137,6 @@ export const useCreateRiskNoteRevision = () => {
       queryClient.invalidateQueries({ queryKey: ["risk-notes"] })
       queryClient.invalidateQueries({ queryKey: ["risk-notes", id] })
     },
-  })
-}
-
-// PRODUCTS
-export const useProducts = (insurerId?: string, skip = 0, limit = 100) => {
-  return useQuery({
-    queryKey: ["products", { insurerId, skip, limit }],
-    queryFn: async () =>
-      (
-        await ProductsService.readProducts({
-          query: { insurer_id: insurerId, skip, limit },
-        })
-      ).data,
   })
 }
 

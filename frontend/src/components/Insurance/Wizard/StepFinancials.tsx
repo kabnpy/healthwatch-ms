@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { useProducts, useQuote } from "@/hooks/usePolicies"
+import { useProducts } from "@/hooks/useCatalog"
+import { useQuote } from "@/hooks/usePolicies"
 import type {
   EnhancedProduct,
   WizardExtensions,

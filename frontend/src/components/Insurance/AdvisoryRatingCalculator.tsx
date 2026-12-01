@@ -23,7 +23,8 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import { useProducts, useQuoteQuery } from "@/hooks/usePolicies"
+import { useProducts } from "@/hooks/useCatalog"
+import { useQuoteQuery } from "@/hooks/usePolicies"
 import { formatCurrency } from "@/utils"
 import {
   buildAdvisoryQuoteInputs,
