@@ -17,14 +17,7 @@ import { queryClient } from "@/queryClient"
 
 // --- Query Options ---
 
-function getClientQueryOptions(clientId: string) {
-  return {
-    queryFn: async () =>
-      (await ClientsService.readClient({ path: { id: clientId } })).data,
-    queryKey: ["clients", clientId],
-    staleTime: 1000 * 60 * 2,
-  }
-}
+import { clientDataQueries } from "@/data/client"
 
 // --- Route Definition ---
 
@@ -32,7 +25,9 @@ export const Route = createFileRoute("/_layout/clients/$clientId")({
   component: ClientHubLayout,
   errorComponent: ErrorComponent,
   loader: ({ params }) =>
-    queryClient.ensureQueryData(getClientQueryOptions(params.clientId)),
+    queryClient.ensureQueryData(
+      clientDataQueries.clients.detail(params.clientId),
+    ),
   head: ({ params }) => ({
     meta: [
       {
@@ -45,7 +40,9 @@ export const Route = createFileRoute("/_layout/clients/$clientId")({
 // --- Component Content (Suspended) ---
 
 function ClientHubContent({ clientId }: { clientId: string }) {
-  const { data: client } = useSuspenseQuery(getClientQueryOptions(clientId))
+  const { data: client } = useSuspenseQuery(
+    clientDataQueries.clients.detail(clientId),
+  )
   const [copiedPin, copyPin] = useCopyToClipboard()
   const location = useLocation()
   const isPolicyDetail = Boolean(
@@ -95,7 +92,9 @@ function ClientHubContent({ clientId }: { clientId: string }) {
       </div>
 
       <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-extrabold tracking-tight">{client.name}</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight">
+          {client.name}
+        </h1>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
           <span className="uppercase tracking-widest font-bold">
             {client.client_type}

@@ -24,6 +24,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { clientDataQueries } from "@/data/client"
 import { useClient } from "@/hooks/useClients"
 import { usePolicyDashboard } from "@/hooks/usePolicies"
 import { useRenewals } from "@/hooks/useRenewals"
@@ -40,12 +41,9 @@ export const Route = createFileRoute(
   component: PolicyDashboard,
   errorComponent: ErrorComponent,
   loader: ({ params }) =>
-    queryClient.ensureQueryData({
-      queryKey: ["policies", params.policyId],
-      queryFn: async () =>
-        (await PoliciesService.readPolicy({ path: { id: params.policyId } }))
-          .data,
-    }),
+    queryClient.ensureQueryData(
+      clientDataQueries.policies.detail(params.policyId),
+    ),
 })
 
 // --- Main Page Component ---
