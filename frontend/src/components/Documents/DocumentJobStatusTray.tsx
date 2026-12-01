@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query"
 import {
   AlertCircle,
   CheckCircle2,
@@ -7,9 +8,11 @@ import {
   FileCheck2,
   FileText,
   Loader2,
+  RefreshCw,
   X,
 } from "lucide-react"
 import { useMemo, useState } from "react"
+import { DocumentJobsService } from "@/client"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -20,7 +23,19 @@ import {
 export function DocumentJobStatusTray() {
   const [isExpanded, setIsExpanded] = useState(false)
   const [isDismissed, setIsDismissed] = useState(false)
+  const [retryingJobId, setRetryingJobId] = useState<string | null>(null)
+  const queryClient = useQueryClient()
   const { data: jobsData } = useDocumentJobs(0, 10)
+
+  const handleRetry = async (jobId: string) => {
+    setRetryingJobId(jobId)
+    try {
+      await DocumentJobsService.jobsProcessDocumentJob({ path: { id: jobId } })
+      await queryClient.invalidateQueries({ queryKey: ["document-jobs"] })
+    } finally {
+      setRetryingJobId(null)
+    }
+  }
 
   const jobs = jobsData?.data || []
 
@@ -152,13 +167,26 @@ export function DocumentJobStatusTray() {
                       </div>
                     )}
                     {isFailed && (
-                      <Badge
-                        variant="outline"
-                        className="text-[10px] bg-destructive/10 text-destructive border-destructive/20"
-                      >
-                        <AlertCircle className="size-2.5 mr-1" />
-                        Failed
-                      </Badge>
+                      <div className="flex items-center gap-1.5">
+                        <Badge
+                          variant="outline"
+                          className="text-[10px] bg-destructive/10 text-destructive border-destructive/20"
+                        >
+                          <AlertCircle className="size-2.5 mr-1" />
+                          Failed
+                        </Badge>
+                        <button
+                          type="button"
+                          disabled={retryingJobId === job.id}
+                          onClick={() => void handleRetry(job.id)}
+                          className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary hover:underline ml-1 disabled:opacity-50"
+                        >
+                          <RefreshCw
+                            className={`size-3 ${retryingJobId === job.id ? "animate-spin" : ""}`}
+                          />
+                          Retry
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>

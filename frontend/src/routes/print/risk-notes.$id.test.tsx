@@ -129,4 +129,9 @@ describe("RiskNotePrintContent (/print/risk-notes/$id)", () => {
 
     expect(mockNavigate).toHaveBeenCalledWith({ to: "/policies" })
   })
+
+  it("renders certificate resourceType when mode=certificate", async () => {
+    renderWithQueryClient(<RiskNotePrintContent id="rn-123" mode="certificate" />)
+    expect(await screen.findByText(/Certificate -/)).toBeTruthy()
+  })
 })

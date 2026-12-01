@@ -681,3 +681,112 @@ def test_enqueue_job_freezes_risk_note_and_invoice_but_defers_statement(
     )
     assert "_frozen" not in stmt_job.snapshot_data
     assert stmt_job.snapshot_data["client_name"] == "Deferred Statement Client"
+
+
+def test_build_invoice_snapshot_populates_line_items_and_amount_paid(
+    db: Session,
+) -> None:
+    from datetime import date, timedelta
+    from decimal import Decimal
+
+    from app.models import (
+        Client,
+        DocumentJobResourceType,
+        Insurer,
+        Invoice,
+        InvoiceLineItem,
+        InvoiceStatus,
+        Policy,
+        PolicyStatus,
+        Product,
+        RiskNote,
+        RiskNoteStatus,
+        TransactionType,
+    )
+
+    client = Client(
+        name="Snapshot Invoice Client",
+        kra_pin="A001234567B",
+        email="snap-inv@example.com",
+        phone="0700000001",
+    )
+    db.add(client)
+    db.flush()
+
+    invoice = Invoice(
+        invoice_number="INV-SNAP-001",
+        client_id=client.id,
+        date_issued=date.today(),
+        due_date=date.today() + timedelta(days=30),
+        total_amount=Decimal("15000.00"),
+        balance_due=Decimal("5000.00"),
+        status=InvoiceStatus.PARTIAL,
+    )
+    db.add(invoice)
+    db.flush()
+
+    insurer = Insurer(name="Snapshot Insurer")
+    db.add(insurer)
+    db.flush()
+
+    product = Product(
+        name="Motor Private",
+        class_of_insurance="Motor",
+        insurer_id=insurer.id,
+    )
+    db.add(product)
+    db.flush()
+
+    policy = Policy(
+        policy_number="POL-SNAP-001",
+        client_id=client.id,
+        product_id=product.id,
+        status=PolicyStatus.ACTIVE,
+        inception_date=date.today(),
+    )
+    db.add(policy)
+    db.flush()
+
+    risk_note = RiskNote(
+        policy_id=policy.id,
+        risk_note_number="RN-SNAP-001",
+        transaction_type=TransactionType.NEW_BUSINESS,
+        status=RiskNoteStatus.ACTIVE,
+        effective_date=date.today(),
+        coverage_start=date.today(),
+        coverage_end=date.today() + timedelta(days=365),
+        net_premium=Decimal("15000.00"),
+        total_amount=Decimal("15000.00"),
+    )
+    db.add(risk_note)
+    db.flush()
+
+    line_item = InvoiceLineItem(
+        invoice_id=invoice.id,
+        risk_note_id=risk_note.id,
+        description="Motor Comprehensive Cover",
+        amount=Decimal("15000.00"),
+    )
+    db.add(line_item)
+    db.commit()
+    db.refresh(invoice)
+
+    snapshot = DocumentRenderer.build_snapshot(
+        session=db,
+        resource_type=DocumentJobResourceType.INVOICE,
+        resource_id=invoice.id,
+    )
+    assert len(snapshot["invoice"]["line_items"]) == 1
+    assert (
+        snapshot["invoice"]["line_items"][0]["description"]
+        == "Motor Comprehensive Cover"
+    )
+    assert Decimal(str(snapshot["invoice"]["amount_paid"])) == Decimal("10000.00")
+
+    rendered = DocumentRenderer.preview_html(
+        session=db,
+        resource_type=DocumentJobResourceType.INVOICE,
+        resource_id=invoice.id,
+    )
+    assert "Motor Comprehensive Cover" in rendered.html
+    assert "10,000.00" in rendered.html

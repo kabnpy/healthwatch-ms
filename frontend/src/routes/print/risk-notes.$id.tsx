@@ -27,10 +27,18 @@ export const Route = createFileRoute("/print/risk-notes/$id")({
   validateSearch: (search) => searchSchema.parse(search),
 })
 
-export function RiskNotePrintContent({ id }: { id: string }) {
+export function RiskNotePrintContent({
+  id,
+  mode = "invoice",
+}: {
+  id: string
+  mode?: "invoice" | "certificate"
+}) {
   const { data: riskNote } = useSuspenseQuery(getRiskNoteQueryOptions(id))
   const { exportPdf, isExporting } = useDocumentPdfExport()
   const navigate = useNavigate()
+  const resourceType = "risk_note" as const
+  const titlePrefix = mode === "certificate" ? "Certificate" : "Risk Note"
 
   const handleBack = () => {
     if (window.history.length > 1) {
@@ -43,7 +51,7 @@ export function RiskNotePrintContent({ id }: { id: string }) {
   const handleDownloadPdf = async () => {
     try {
       await exportPdf({
-        resource_type: "risk_note" as any,
+        resource_type: resourceType as any,
         resource_id: riskNote.id,
       })
     } catch (err) {
@@ -66,9 +74,9 @@ export function RiskNotePrintContent({ id }: { id: string }) {
         </Button>
       </div>
       <CanonicalDocumentViewer
-        resourceType="risk_note"
+        resourceType={resourceType}
         resourceId={riskNote.id}
-        title={`Risk Note - ${riskNote.risk_note_number || "Schedule"}`}
+        title={`${titlePrefix} - ${riskNote.risk_note_number || "Schedule"}`}
         onDownloadPdf={handleDownloadPdf}
         isDownloadingPdf={isExporting}
       />
@@ -78,9 +86,10 @@ export function RiskNotePrintContent({ id }: { id: string }) {
 
 function RiskNotePrint() {
   const { id } = Route.useParams()
+  const { mode } = Route.useSearch()
   return (
     <Suspense fallback={<PendingItems />}>
-      <RiskNotePrintContent id={id} />
+      <RiskNotePrintContent id={id} mode={mode} />
     </Suspense>
   )
 }

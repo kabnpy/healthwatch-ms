@@ -74,6 +74,8 @@ function PolicyDashboardContent({
   const { data: client } = useClient(clientId)
 
   const [previewDrawerOpen, setPreviewDrawerOpen] = useState(false)
+  const [selectedRiskNote, setSelectedRiskNote] =
+    useState<EnhancedRiskNote | null>(null)
 
   // State for Risk Note Form
   const [riskNoteFormOpen, setRiskNoteFormOpen] = useState(false)
@@ -81,9 +83,16 @@ function PolicyDashboardContent({
   const [, setEditingRiskNoteId] = useState<string | undefined>()
 
   // Handlers
-  const handleViewRiskNote = useCallback(() => {
-    setPreviewDrawerOpen(true)
-  }, [])
+  const handleViewRiskNote = useCallback(
+    (riskNoteId?: string, _mode?: string) => {
+      const matched = riskNoteId
+        ? riskNotes.find((rn) => rn.id === riskNoteId)
+        : undefined
+      setSelectedRiskNote((matched as EnhancedRiskNote) ?? null)
+      setPreviewDrawerOpen(true)
+    },
+    [riskNotes],
+  )
 
   const handleRenew = () => {
     setTransactionType("Renewal")
@@ -207,7 +216,7 @@ function PolicyDashboardContent({
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => setPreviewDrawerOpen(true)}
+                      onClick={() => handleViewRiskNote()}
                       disabled={!latestRiskNote?.id}
                       className="gap-2 h-8 cursor-pointer text-xs font-semibold"
                     >
@@ -423,12 +432,18 @@ function PolicyDashboardContent({
       {/* Outbound A4 Document Engine Drawer */}
       <DocumentPreviewDrawer
         isOpen={previewDrawerOpen}
-        onOpenChange={setPreviewDrawerOpen}
+        onOpenChange={(open) => {
+          setPreviewDrawerOpen(open)
+          if (!open) {
+            setSelectedRiskNote(null)
+          }
+        }}
         target={
-          latestRiskNote
+          selectedRiskNote || latestRiskNote
             ? {
                 kind: "risk_note",
-                riskNote: latestRiskNote as EnhancedRiskNote,
+                riskNote: (selectedRiskNote ||
+                  latestRiskNote) as EnhancedRiskNote,
                 client,
                 policy: policy as EnhancedPolicy,
               }

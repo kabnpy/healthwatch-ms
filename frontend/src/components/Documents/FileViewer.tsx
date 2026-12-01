@@ -1,5 +1,7 @@
+import { useQuery } from "@tanstack/react-query"
 import { AlertCircle, ExternalLink, Loader2, X } from "lucide-react"
-import { client } from "@/client"
+import { useEffect, useState } from "react"
+import { DocumentsService } from "@/client"
 import { Button } from "@/components/ui/button"
 import { useFileDocument } from "@/hooks/useFileDocument"
 
@@ -16,7 +18,41 @@ export function FileViewer({ id, receiptId, onClose }: FileViewerProps) {
     isError,
   } = useFileDocument({ id, receiptId })
 
-  if (isLoading) {
+  const {
+    data: blob,
+    isLoading: isBlobLoading,
+    isError: isBlobError,
+  } = useQuery({
+    queryKey: ["document-blob", document?.id],
+    enabled: Boolean(document?.id),
+    queryFn: async () => {
+      const res = await DocumentsService.downloadDocument({
+        path: { id: document!.id },
+        responseType: "blob",
+      })
+      return res.data instanceof Blob
+        ? res.data
+        : new Blob([res.data as BlobPart], {
+            type: document?.mime_type || "application/octet-stream",
+          })
+    },
+  })
+
+  const [blobUrl, setBlobUrl] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!blob) {
+      setBlobUrl(null)
+      return
+    }
+    const url = URL.createObjectURL(blob)
+    setBlobUrl(url)
+    return () => {
+      URL.revokeObjectURL(url)
+    }
+  }, [blob])
+
+  if (isLoading || (Boolean(document?.id) && isBlobLoading)) {
     return (
       <div className="flex flex-col items-center justify-center p-24 text-center w-full">
         <Loader2 className="size-8 animate-spin text-primary mb-4" />
@@ -25,7 +61,7 @@ export function FileViewer({ id, receiptId, onClose }: FileViewerProps) {
     )
   }
 
-  if (isError || !document) {
+  if (isError || isBlobError || !document || !blobUrl) {
     return (
       <div className="flex flex-col items-center justify-center p-12 text-center bg-muted/30 rounded-lg border border-dashed m-4">
         <AlertCircle className="size-10 text-destructive mb-3" />
@@ -37,12 +73,6 @@ export function FileViewer({ id, receiptId, onClose }: FileViewerProps) {
       </div>
     )
   }
-
-  const baseUrl =
-    (client.getConfig().baseURL as string) ||
-    import.meta.env.VITE_API_URL ||
-    "http://localhost:8000"
-  const downloadUrl = `${baseUrl.replace(/\/$/, "")}/api/v1/documents/${document.id}/download`
 
   return (
     <div className="flex flex-col h-full bg-muted/40 rounded-lg overflow-hidden border">
@@ -59,7 +89,7 @@ export function FileViewer({ id, receiptId, onClose }: FileViewerProps) {
           <Button
             size="sm"
             variant="outline"
-            onClick={() => window.open(downloadUrl, "_blank")}
+            onClick={() => window.open(blobUrl, "_blank")}
             className="h-7 text-xs px-2.5 gap-1.5 cursor-pointer"
           >
             <ExternalLink className="size-3" />
@@ -82,13 +112,13 @@ export function FileViewer({ id, receiptId, onClose }: FileViewerProps) {
       <div className="flex-1 overflow-auto p-4 md:p-6 flex flex-col items-center justify-center min-h-[600px]">
         {document.mime_type?.startsWith("image/") ? (
           <img
-            src={downloadUrl}
+            src={blobUrl}
             alt={document.document_type}
             className="max-w-full max-h-[80vh] object-contain shadow-xl rounded-sm border bg-white"
           />
         ) : (
           <iframe
-            src={downloadUrl}
+            src={blobUrl}
             className="w-full h-full min-h-[750px] border-none shadow-xl bg-white rounded-sm"
             title={document.document_type || "Document Viewer"}
           />
