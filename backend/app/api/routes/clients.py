@@ -3,7 +3,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException
 
-from app.api.deps import CurrentUser, SessionDep, StaffUser
+from app.api.deps import AdminUser, AgentUser, CurrentUser, SessionDep
 from app.models import (
     ClientCreate,
     ClientPublic,
@@ -46,7 +46,7 @@ def read_client(session: SessionDep, _current_user: CurrentUser, id: uuid.UUID) 
 
 @router.post("/", response_model=ClientPublic)
 def create_client(
-    *, session: SessionDep, _current_user: StaffUser, client_in: ClientCreate
+    *, session: SessionDep, _current_user: AgentUser, client_in: ClientCreate
 ) -> Any:
     """
     Create new client.
@@ -61,7 +61,7 @@ def create_client(
 def update_client(
     *,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: AgentUser,
     id: uuid.UUID,
     client_in: ClientUpdate,
 ) -> Any:
@@ -77,7 +77,7 @@ def update_client(
 
 
 @router.delete("/{id}", response_model=Message)
-def delete_client(session: SessionDep, _current_user: StaffUser, id: uuid.UUID) -> Any:
+def delete_client(session: SessionDep, _current_user: AdminUser, id: uuid.UUID) -> Any:
     """
     Delete a client.
     """

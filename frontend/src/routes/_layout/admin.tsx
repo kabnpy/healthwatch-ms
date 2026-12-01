@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, Navigate } from "@tanstack/react-router"
 import { Suspense } from "react"
 
 import { type UserPublic, UsersService } from "@/client"
@@ -9,6 +9,7 @@ import { DataTable } from "@/components/Common/DataTable"
 import { PageHeader } from "@/components/Common/PageHeader"
 import PendingUsers from "@/components/Pending/PendingUsers"
 import useAuth from "@/hooks/useAuth"
+import { can } from "@/lib/rbac"
 
 function getUsersQueryOptions() {
   return {
@@ -50,6 +51,12 @@ function UsersTable() {
 }
 
 function Admin() {
+  const { user: currentUser } = useAuth()
+
+  if (!can(currentUser, "admin")) {
+    return <Navigate to="/" />
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader

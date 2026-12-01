@@ -3,7 +3,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, status
 
-from app.api.deps import CurrentUser, SessionDep, StaffUser
+from app.api.deps import AdminUser, CurrentUser, SessionDep
 from app.models import (
     MedicalTierCreate,
     MedicalTierPublic,
@@ -66,7 +66,7 @@ def read_rate_table(
 def create_rate_table(
     *,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: AdminUser,
     rate_table_in: RateTableVersionCreate,
 ) -> Any:
     """Create a new rate table version."""
@@ -77,7 +77,7 @@ def create_rate_table(
 def update_rate_table(
     *,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: AdminUser,
     id: uuid.UUID,
     rate_table_in: RateTableVersionUpdate,
 ) -> Any:
@@ -100,7 +100,7 @@ def update_rate_table(
 def add_rate_bracket(
     *,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: AdminUser,
     id: uuid.UUID,
     bracket_in: RateBracketCreate,
 ) -> Any:
@@ -121,7 +121,7 @@ def add_rate_bracket(
 def add_rate_benefit(
     *,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: AdminUser,
     id: uuid.UUID,
     benefit_in: RateBenefitCreate,
 ) -> Any:
@@ -142,7 +142,7 @@ def add_rate_benefit(
 def add_medical_tier(
     *,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: AdminUser,
     id: uuid.UUID,
     tier_in: MedicalTierCreate,
 ) -> Any:

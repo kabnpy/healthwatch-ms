@@ -3,7 +3,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException
 
-from app.api.deps import CurrentUser, SessionDep, StaffUser
+from app.api.deps import CurrentUser, FinanceUser, SessionDep
 from app.models import (
     InvoiceBulkCreate,
     InvoiceCreate,
@@ -74,7 +74,7 @@ def read_invoice(session: SessionDep, _current_user: CurrentUser, id: uuid.UUID)
 
 @router.post("/invoices/", response_model=InvoicePublic)
 def create_new_invoice(
-    *, session: SessionDep, _current_user: StaffUser, invoice_in: InvoiceCreate
+    *, session: SessionDep, _current_user: FinanceUser, invoice_in: InvoiceCreate
 ) -> Any:
     """
     Create new invoice.
@@ -91,7 +91,7 @@ def create_new_invoice(
 
 @router.post("/bulk-invoices/", response_model=InvoicePublic)
 def create_bulk_invoice(
-    *, session: SessionDep, _current_user: StaffUser, bulk_in: InvoiceBulkCreate
+    *, session: SessionDep, _current_user: FinanceUser, bulk_in: InvoiceBulkCreate
 ) -> Any:
     """
     Create an invoice from multiple Risk Notes.

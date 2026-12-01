@@ -69,10 +69,14 @@ def require_role(allowed_roles: list[UserRole]) -> Callable[[User], User]:
     return role_dependency
 
 
-StaffUser = Annotated[
+AdminUser = Annotated[User, Depends(require_role([UserRole.ADMIN]))]
+AgentUser = Annotated[User, Depends(require_role([UserRole.ADMIN, UserRole.AGENT]))]
+FinanceUser = Annotated[User, Depends(require_role([UserRole.ADMIN, UserRole.FINANCE]))]
+AnyStaff = Annotated[
     User,
-    Depends(require_role([UserRole.ADMIN, UserRole.UNDERWRITER, UserRole.CASHIER])),
+    Depends(require_role([UserRole.ADMIN, UserRole.AGENT, UserRole.FINANCE])),
 ]
+StaffUser = AnyStaff
 
 
 def get_current_active_superuser(current_user: CurrentUser) -> User:

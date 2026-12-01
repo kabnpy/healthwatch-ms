@@ -3238,7 +3238,7 @@ export type UserRegister = {
 /**
  * UserRole
  */
-export type UserRole = 'Admin' | 'Underwriter' | 'Cashier' | 'Operations' | 'Viewer';
+export type UserRole = 'Admin' | 'Agent' | 'Finance' | 'Viewer';
 
 /**
  * UserUpdate

@@ -3,7 +3,7 @@ from typing import Any
 
 from fastapi import APIRouter
 
-from app.api.deps import CurrentUser, SessionDep, StaffUser
+from app.api.deps import AgentUser, CurrentUser, SessionDep
 from app.api.utils import raise_policy_http_error
 from app.models import (
     RiskNotePublic,
@@ -58,7 +58,7 @@ def read_risk_note(
 def create_risk_note_revision(
     *,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: AgentUser,
     id: uuid.UUID,
     revision_in: RiskNoteRevisionCreate,
 ) -> Any:

@@ -3,7 +3,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, status
 
-from app.api.deps import CurrentUser, SessionDep, StaffUser
+from app.api.deps import CurrentUser, FinanceUser, SessionDep
 from app.models import (
     IPFAgreementCreate,
     IPFAgreementPublic,
@@ -54,7 +54,7 @@ def read_ipf_agreement(
 def create_ipf_agreement(
     *,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: FinanceUser,
     ipf_in: IPFAgreementCreate,
 ) -> Any:
     """Create a new tripartite Insurance Premium Financing facility."""
@@ -68,7 +68,7 @@ def create_ipf_agreement(
 def update_ipf_agreement(
     *,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: FinanceUser,
     id: uuid.UUID,
     ipf_in: IPFAgreementUpdate,
 ) -> Any:

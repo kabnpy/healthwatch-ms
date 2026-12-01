@@ -3,7 +3,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, status
 
-from app.api.deps import CurrentUser, SessionDep, StaffUser
+from app.api.deps import CurrentUser, FinanceUser, SessionDep
 from app.models import (
     PaymentAllocationCreate,
     PaymentAllocationPublic,
@@ -62,7 +62,7 @@ def read_payment_record(
 def create_payment_record(
     *,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: FinanceUser,
     payment_in: PaymentRecordCreate,
 ) -> Any:
     """Record a gross payment instrument/event from a client."""
@@ -83,7 +83,7 @@ def allocate_payment_to_invoice(
     *,
     id: uuid.UUID,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: FinanceUser,
     allocation_in: PaymentAllocationCreate,
 ) -> Any:
     """Allocate funds from a payment record to an invoice."""
@@ -124,7 +124,7 @@ def reverse_payment_record(
     *,
     id: uuid.UUID,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: FinanceUser,
     reversal_in: ReversalCreate,
 ) -> Any:
     """Atomically reverse a payment record and cascade reversal to all linked allocations."""
@@ -185,7 +185,7 @@ def reverse_payment_allocation(
     *,
     id: uuid.UUID,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: FinanceUser,
     reversal_in: ReversalCreate,
 ) -> Any:
     """Reverse an individual payment allocation and restore the invoice balance."""
