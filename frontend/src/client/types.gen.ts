@@ -618,6 +618,10 @@ export type ClientPublic = {
      * Id
      */
     id: string;
+    /**
+     * Active Policy Count
+     */
+    active_policy_count?: number;
 };
 
 /**
