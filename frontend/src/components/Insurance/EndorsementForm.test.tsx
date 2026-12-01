@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { EndorsementForm } from "./EndorsementForm"
 
 const mockMutate = vi.fn()
@@ -43,10 +49,12 @@ const mockPolicyData = {
   },
 }
 
+let currentPolicyData: Record<string, unknown> = mockPolicyData
+
 vi.mock("@/hooks/usePolicies", () => ({
   usePolicy: () => ({
     isLoading: false,
-    data: mockPolicyData,
+    data: currentPolicyData,
   }),
   useCreateEndorsement: () => ({
     mutate: mockMutate,
@@ -55,8 +63,13 @@ vi.mock("@/hooks/usePolicies", () => ({
 }))
 
 describe("EndorsementForm", () => {
+  afterEach(() => {
+    cleanup()
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
+    currentPolicyData = mockPolicyData
   })
 
   it("renders only endorsement fields and submits EndorsementCreate payload", async () => {
@@ -101,6 +114,62 @@ describe("EndorsementForm", () => {
         onSuccess: expect.any(Function),
         onError: expect.any(Function),
       }),
+    )
+  })
+
+  it("renders editable fields cleanly when product_details is object-shaped and submits valid payload", async () => {
+    currentPolicyData = {
+      id: "policy-456",
+      policy_number: "POL-2026-002",
+      active_note: {
+        cover_snapshot: {
+          "Vehicle Details": {
+            "Registration Number": "KCA 100A",
+            "Sum Insured": 2000000,
+          },
+        },
+      },
+      product: {
+        id: "prod-2",
+        class_of_insurance: "Motor Private",
+        product_details: {
+          "Vehicle Details": {
+            "Registration Number": "<<text>>",
+            "Sum Insured": "<<number>>",
+          },
+        },
+      },
+    }
+
+    render(<EndorsementForm policyId="policy-456" />)
+
+    const regInput = screen.getByLabelText(/Registration Number/i)
+    expect((regInput as HTMLInputElement).value).toBe("KCA 100A")
+    fireEvent.change(regInput, { target: { value: "KDC 777X" } })
+
+    fireEvent.change(screen.getByLabelText(/Change Description/i), {
+      target: { value: "Updated plate" },
+    })
+    fireEvent.click(screen.getByRole("button", { name: /Submit Endorsement/i }))
+
+    await waitFor(() => {
+      expect(mockMutate).toHaveBeenCalledTimes(1)
+    })
+
+    expect(mockMutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        policyId: "policy-456",
+        data: expect.objectContaining({
+          change_description: "Updated plate",
+          updated_risk_details: {
+            "Vehicle Details": {
+              "Registration Number": "KDC 777X",
+              "Sum Insured": 2000000,
+            },
+          },
+        }),
+      }),
+      expect.any(Object),
     )
   })
 })

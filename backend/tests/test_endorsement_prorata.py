@@ -210,3 +210,33 @@ def test_normalize_rating_inputs_flattens_vehicle_sum_insured():
 def test_validate_risk_details_passthrough_unknown_class():
     details = {"custom_field": "abc"}
     assert validate_risk_details("Unknown Class", details) == details
+
+
+def test_prorata_preserves_flat_stamp_duty():
+    old_res = _make_result(
+        net_premium="10000.00",
+        training_levy="20.00",
+        phcf="25.00",
+        stamp_duty="0.00",
+        total_premium="10045.00",
+        commission_amount="1000.00",
+    )
+    new_res = _make_result(
+        net_premium="20000.00",
+        training_levy="40.00",
+        phcf="50.00",
+        stamp_duty="40.00",
+        total_premium="20130.00",
+        commission_amount="2000.00",
+    )
+    res = calculate_endorsement_prorata(
+        old_result=old_res,
+        new_result=new_res,
+        coverage_start=date(2026, 1, 1),
+        coverage_end=date(2026, 12, 27),  # 360 days
+        effective_date=date(2026, 6, 30),  # 180 days remaining (factor 0.5)
+    )
+    assert res["delta_levies"]["Training Levy"] == Decimal("10.00")
+    assert res["delta_levies"]["PHCF"] == Decimal("12.50")
+    assert res["delta_levies"]["Stamp Duty"] == Decimal("40.00")
+    assert res["delta_total"] == Decimal("5062.50")
