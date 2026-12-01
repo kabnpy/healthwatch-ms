@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query"
 import {
   Calendar,
   type Clock,
@@ -11,12 +10,13 @@ import {
   User,
 } from "lucide-react"
 import { useMemo, useState } from "react"
-import { type ActivityType, UsersService } from "@/client"
+import type { ActivityType } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
 import useCustomToast from "@/hooks/useCustomToast"
 import { useActivities, useCreateActivity } from "@/hooks/usePolicies"
+import { useStaffLookup } from "@/hooks/useStaffLookup"
 import { cn } from "@/lib/utils"
 
 interface ActivityTimelineProps {
@@ -91,12 +91,7 @@ export function ActivityTimeline({
 
   const activities = activitiesData?.data || []
 
-  const { data: usersData } = useQuery({
-    queryKey: ["users", "staff-lookup"],
-    queryFn: async () =>
-      (await UsersService.readUsers({ query: { limit: 100 } })).data,
-    staleTime: 5 * 60 * 1000,
-  })
+  const { data: usersData } = useStaffLookup()
 
   const staffNameById = useMemo(() => {
     const map = new Map<string, string>()
