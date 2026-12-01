@@ -634,9 +634,9 @@ function RenewalsDeskPage() {
       <RenewalTransitionSheet
         isOpen={isSheetOpen}
         onOpenChange={setIsSheetOpen}
-        policy={selectedPolicy}
+        policyId={selectedPolicy?.id}
+        renewalId={selectedRenewal?.id}
         clientName={selectedClientName}
-        renewal={selectedRenewal}
         coverageEnd={
           [
             ...categorized.expiring30,

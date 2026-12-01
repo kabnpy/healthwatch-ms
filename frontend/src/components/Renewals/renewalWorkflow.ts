@@ -201,6 +201,17 @@ export function partitionRenewalHorizon(
 }
 
 /**
+ * Computes the renewal period start date as prior coverage end plus one day
+ * from the given ISO date string (YYYY-MM-DD).
+ */
+export function computeRenewalPeriodStart(priorCoverageEnd: string): string {
+  const [year, month, day] = priorCoverageEnd.split("-").map(Number)
+  const start = new Date(Date.UTC(year, month - 1, day))
+  start.setUTCDate(start.getUTCDate() + 1)
+  return start.toISOString().split("T")[0]
+}
+
+/**
  * Computes the renewal period end date as one calendar year minus one day
  * from the given ISO date string (YYYY-MM-DD).
  */

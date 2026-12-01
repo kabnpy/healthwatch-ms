@@ -429,8 +429,8 @@ function AgencyDashboard() {
         <RenewalTransitionSheet
           isOpen={!!selectedRenewalPolicy}
           onOpenChange={(open) => !open && setSelectedRenewalPolicy(null)}
-          policy={selectedRenewalPolicy.policy}
-          renewal={selectedRenewalPolicy.renewal}
+          policyId={selectedRenewalPolicy.policy.id}
+          renewalId={selectedRenewalPolicy.renewal?.id}
           clientName={selectedRenewalPolicy.clientName}
         />
       )}

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
+  type RenewalBindCalculation,
   type RenewalCreate,
   type RenewalStatus,
   RenewalsService,
@@ -82,6 +83,30 @@ export const useUpdateRenewal = () => {
     onSuccess: (_, { id }) => {
       queryClient.invalidateQueries({ queryKey: ["renewals"] })
       queryClient.invalidateQueries({ queryKey: ["renewals", id] })
+    },
+  })
+}
+
+export const useBindRenewalCalculation = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      id,
+      data,
+    }: {
+      id: string
+      data: RenewalBindCalculation
+    }) =>
+      (
+        await RenewalsService.bindCalculation({
+          path: { id },
+          body: data,
+        })
+      ).data,
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: ["renewals"] })
+      queryClient.invalidateQueries({ queryKey: ["renewals", id] })
+      queryClient.invalidateQueries({ queryKey: ["policies"] })
     },
   })
 }

@@ -185,7 +185,7 @@ def test_policy_and_renewal_is_selected_scoping(db: Session) -> None:
     assert pol_calc_2.is_selected is True
     assert ren_calc_1.is_selected is True
 
-    # 4. Record Renewal-level calc 2 (unselected) then select_calculation -> unselects ren_calc_1, syncs Renewal, keeps pol_calc_2 selected
+    # 4. Record Renewal-level calc 2 (unselected) then select_calculation -> unselects ren_calc_1, keeps pol_calc_2 selected, does not mutate Renewal
     ren_calc_2 = PremiumCalculationService.record_calculation(
         db,
         calc_in=PremiumCalculationCreate(
@@ -206,8 +206,8 @@ def test_policy_and_renewal_is_selected_scoping(db: Session) -> None:
     assert ren_calc_1.is_selected is False
     assert ren_calc_2.is_selected is True
     assert pol_calc_2.is_selected is True
-    assert renewal.selected_calculation_id == ren_calc_2.id
-    assert renewal.proposed_premium == Decimal("48000.00")
+    assert renewal.selected_calculation_id is None
+    assert renewal.proposed_premium is None
 
 
 def test_policy_service_create_and_endorse_keep_single_selected_policy_calc(

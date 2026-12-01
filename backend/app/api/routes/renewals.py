@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, status
 
 from app.api.deps import AgentUser, CurrentUser, SessionDep
 from app.models import (
+    RenewalBindCalculation,
     RenewalCreate,
     RenewalHorizonResponse,
     RenewalPublic,
@@ -136,6 +137,23 @@ def update_renewal(
     try:
         return RenewalService.update_renewal(
             session=session, renewal_id=id, renewal_in=renewal_in
+        )
+    except RenewalError as exc:
+        _raise_http_for_renewal_error(exc)
+
+
+@router.post("/{id}/bind-calculation", response_model=RenewalPublic)
+def bind_calculation(
+    *,
+    id: uuid.UUID,
+    session: SessionDep,
+    _current_user: AgentUser,
+    bind_in: RenewalBindCalculation,
+) -> Any:
+    """Bind a PremiumCalculation to a Renewal with OCC verification."""
+    try:
+        return RenewalService.bind_calculation(
+            session=session, renewal_id=id, bind_in=bind_in
         )
     except RenewalError as exc:
         _raise_http_for_renewal_error(exc)

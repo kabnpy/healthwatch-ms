@@ -398,6 +398,69 @@ def test_transition_renewal_completed_route_binds_risk_note_and_exempts_medical(
         assert res.status_code == 200
         med_renewal = res.json()
 
+
+def test_bind_calculation_to_renewal_enforces_occ(
+    client: TestClient, superuser_token_headers: dict[str, str], db: Session
+) -> None:
+    """Binding a PremiumCalculation to a Renewal checks and increments Renewal.version."""
+    from app.models import BusinessEvent, PremiumCalculation, RateTableVersion
+
+    policy = _create_policy(db)
+    create_res = client.post(
+        f"{settings.API_V1_STR}/renewals/",
+        headers=superuser_token_headers,
+        json={
+            "policy_id": str(policy.id),
+            "renewal_period_start": "2026-01-01",
+            "renewal_period_end": "2026-12-31",
+            "proposed_premium": "40000.00",
+        },
+    )
+    assert create_res.status_code == 201
+    renewal = create_res.json()
+
+    rt = RateTableVersion(
+        product_id=policy.product_id,
+        version="v1-occ-test",
+        effective_from=date(2025, 1, 1),
+        is_published=True,
+    )
+    db.add(rt)
+    db.commit()
+    db.refresh(rt)
+
+    calc = PremiumCalculation(
+        policy_id=policy.id,
+        renewal_id=uuid.UUID(renewal["id"]),
+        business_event=BusinessEvent.RENEWAL,
+        rating_date=date(2025, 12, 31),
+        rate_table_version_id=rt.id,
+        total_premium=Decimal("48000.00"),
+        is_selected=False,
+    )
+    db.add(calc)
+    db.commit()
+    db.refresh(calc)
+
+    bind_res = client.post(
+        f"{settings.API_V1_STR}/renewals/{renewal['id']}/bind-calculation",
+        headers=superuser_token_headers,
+        json={"calculation_id": str(calc.id), "version": renewal["version"]},
+    )
+    assert bind_res.status_code == 200
+    updated = bind_res.json()
+    assert updated["selected_calculation_id"] == str(calc.id)
+    assert Decimal(updated["proposed_premium"]) == Decimal("48000.00")
+    assert updated["version"] == renewal["version"] + 1
+
+    stale_res = client.post(
+        f"{settings.API_V1_STR}/renewals/{renewal['id']}/bind-calculation",
+        headers=superuser_token_headers,
+        json={"calculation_id": str(calc.id), "version": renewal["version"]},
+    )
+    assert stale_res.status_code == 409
+
+
     med_notes = db.exec(
         select(RiskNote).where(RiskNote.policy_id == med_policy.id)
     ).all()

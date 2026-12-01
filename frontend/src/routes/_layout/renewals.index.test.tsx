@@ -37,10 +37,14 @@ vi.mock("@tanstack/react-router", async () => {
 })
 
 vi.mock("@/components/Renewals/RenewalTransitionSheet", () => ({
-  RenewalTransitionSheet: ({ isOpen, policy }: any) =>
-    isOpen ? (
-      <div data-testid="renewal-transition-sheet">{policy?.policy_number}</div>
-    ) : null,
+  RenewalTransitionSheet: ({
+    isOpen,
+    policyId,
+  }: {
+    isOpen: boolean
+    policyId?: string | null
+  }) =>
+    isOpen ? <div data-testid="renewal-transition-sheet">{policyId}</div> : null,
 }))
 
 import { Route } from "./renewals.index"
@@ -279,7 +283,7 @@ describe("RenewalsDeskPage data accuracy and terminology", () => {
     fireEvent.click(startBtn)
     expect(
       screen.getByTestId("renewal-transition-sheet").textContent,
-    ).toContain("POL-001")
+    ).toContain("pol-1")
   })
 })
 
