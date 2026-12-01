@@ -20,7 +20,6 @@ from app.models import (
     RateBracket,
     RateTableStatus,
     RateTableVersion,
-    Renewal,
 )
 from app.services.rate_table import RateTableService
 from app.utils import parse_decimal
@@ -704,7 +703,7 @@ def normalize_rating_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
 
 
 def _apply_selection(session: Session, calc: PremiumCalculation) -> None:
-    """Mark *calc* selected, unselect scoped siblings, and sync Renewal atomically."""
+    """Mark *calc* selected and unselect scoped siblings."""
     if calc.renewal_id is not None:
         other_calcs = session.exec(
             select(PremiumCalculation).where(
@@ -715,12 +714,6 @@ def _apply_selection(session: Session, calc: PremiumCalculation) -> None:
         for other in other_calcs:
             other.is_selected = False
             session.add(other)
-
-        renewal = session.get(Renewal, calc.renewal_id)
-        if renewal:
-            renewal.selected_calculation_id = calc.id
-            renewal.proposed_premium = calc.total_premium
-            session.add(renewal)
     elif calc.policy_id is not None:
         other_calcs = session.exec(
             select(PremiumCalculation).where(

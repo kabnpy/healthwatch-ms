@@ -458,10 +458,9 @@ function PolicyDashboardContent({
 
       {/* Renewal Workspace Sheet */}
       <RenewalTransitionSheet
-        renewal={activeRenewal ?? null}
-        policy={policy}
+        renewalId={activeRenewal?.id}
+        policyId={policy.id}
         clientName={client.name}
-        activeNote={latestRiskNote}
         isOpen={renewalSheetOpen}
         onOpenChange={setRenewalSheetOpen}
       />

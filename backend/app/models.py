@@ -979,6 +979,13 @@ class RenewalTransition(SQLModel):
     model_config = {"populate_by_name": True}
 
 
+class RenewalBindCalculation(SQLModel):
+    calculation_id: uuid.UUID
+    version: int = Field(default=1, alias="expected_version")
+
+    model_config = {"populate_by_name": True}
+
+
 class RenewalPublic(RenewalBase):
     id: uuid.UUID
 

@@ -2732,6 +2732,20 @@ export type RateTableVersionsPublic = {
 };
 
 /**
+ * RenewalBindCalculation
+ */
+export type RenewalBindCalculation = {
+    /**
+     * Calculation Id
+     */
+    calculation_id: string;
+    /**
+     * Expected Version
+     */
+    expected_version?: number;
+};
+
+/**
  * RenewalCreate
  */
 export type RenewalCreate = {
@@ -5826,6 +5840,36 @@ export type renewalsTransitionRenewalResponses = {
 };
 
 export type renewalsTransitionRenewalResponse = renewalsTransitionRenewalResponses[keyof renewalsTransitionRenewalResponses];
+
+export type renewalsBindCalculationData = {
+    body: RenewalBindCalculation;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/renewals/{id}/bind-calculation';
+};
+
+export type renewalsBindCalculationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type renewalsBindCalculationError = renewalsBindCalculationErrors[keyof renewalsBindCalculationErrors];
+
+export type renewalsBindCalculationResponses = {
+    /**
+     * Successful Response
+     */
+    200: RenewalPublic;
+};
+
+export type renewalsBindCalculationResponse = renewalsBindCalculationResponses[keyof renewalsBindCalculationResponses];
 
 export type activitiesReadActivitiesData = {
     body?: never;

@@ -6,6 +6,7 @@ import {
   buildRenewalTransitionPayload,
   calculateRenewalPremiumDelta,
   computeRenewalPeriodEnd,
+  computeRenewalPeriodStart,
   formatAdvisoryRatingNote,
   getRenewalActionLabel,
   getRenewalStageMeta,
@@ -168,6 +169,8 @@ describe("renewalWorkflow", () => {
 
   describe("computeRenewalPeriodEnd", () => {
     it("computes calendar-year minus one day including leap years", () => {
+      expect(computeRenewalPeriodStart("2025-12-31")).toBe("2026-01-01")
+      expect(computeRenewalPeriodStart("2024-02-28")).toBe("2024-02-29")
       expect(computeRenewalPeriodEnd("2026-01-01")).toBe("2026-12-31")
       expect(computeRenewalPeriodEnd("2023-03-01")).toBe("2024-02-29")
       expect(computeRenewalPeriodEnd("2024-02-29")).toBe("2025-02-28")

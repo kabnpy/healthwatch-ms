@@ -5,9 +5,15 @@ import { RenewalTransitionSheet } from "./RenewalTransitionSheet"
 
 const mockTransitionMutateAsync = vi.fn()
 const mockUpdateMutateAsync = vi.fn()
+const mockBindCalculationMutateAsync = vi.fn()
 const mockUsePolicyClaimsAdvocacySummary = vi.fn()
+const mockUsePolicy = vi.fn()
+const mockUseRenewal = vi.fn()
+const mockUseRenewals = vi.fn()
 
 vi.mock("@/hooks/useRenewals", () => ({
+  useRenewal: (id: string) => mockUseRenewal(id),
+  useRenewals: (policyId?: string) => mockUseRenewals(policyId),
   useCreateRenewal: () => ({
     mutateAsync: vi.fn(),
     isPending: false,
@@ -18,6 +24,10 @@ vi.mock("@/hooks/useRenewals", () => ({
   }),
   useUpdateRenewal: () => ({
     mutateAsync: mockUpdateMutateAsync,
+    isPending: false,
+  }),
+  useBindRenewalCalculation: () => ({
+    mutateAsync: mockBindCalculationMutateAsync,
     isPending: false,
   }),
 }))
@@ -58,7 +68,7 @@ vi.mock("@/components/Insurance/AdvisoryRatingCalculator", () => ({
 }))
 
 vi.mock("@/hooks/usePolicies", () => ({
-  usePolicy: () => ({ data: undefined }),
+  usePolicy: (id: string) => mockUsePolicy(id),
 }))
 
 vi.mock("@/hooks/useCustomToast", () => ({
@@ -120,10 +130,13 @@ describe("RenewalTransitionSheet", () => {
   })
 
   it("renders advocacy_rating, total_settled, and advocacy_note from generated summary", () => {
+    mockUsePolicy.mockReturnValue({ data: policy })
+    mockUseRenewal.mockReturnValue({ data: renewal })
+    mockUseRenewals.mockReturnValue({ data: { data: [renewal] } })
     render(
       <RenewalTransitionSheet
-        renewal={renewal as any}
-        policy={policy as any}
+        renewalId={renewal.id}
+        policyId={policy.id}
         isOpen={true}
         onOpenChange={vi.fn()}
       />,
@@ -139,10 +152,13 @@ describe("RenewalTransitionSheet", () => {
   })
 
   it("sends version: renewal.version on stage transitions and financial updates", async () => {
+    mockUsePolicy.mockReturnValue({ data: policy })
+    mockUseRenewal.mockReturnValue({ data: renewal })
+    mockUseRenewals.mockReturnValue({ data: { data: [renewal] } })
     render(
       <RenewalTransitionSheet
-        renewal={renewal as any}
-        policy={policy as any}
+        renewalId={renewal.id}
+        policyId={policy.id}
         isOpen={true}
         onOpenChange={vi.fn()}
       />,
@@ -178,10 +194,13 @@ describe("RenewalTransitionSheet", () => {
   })
 
   it("renders Cancel Renewal button for in-flight renewals and transitions to cancelled", async () => {
+    mockUsePolicy.mockReturnValue({ data: policy })
+    mockUseRenewal.mockReturnValue({ data: renewal })
+    mockUseRenewals.mockReturnValue({ data: { data: [renewal] } })
     render(
       <RenewalTransitionSheet
-        renewal={renewal as any}
-        policy={policy as any}
+        renewalId={renewal.id}
+        policyId={policy.id}
         isOpen={true}
         onOpenChange={vi.fn()}
       />,

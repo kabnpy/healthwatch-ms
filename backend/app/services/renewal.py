@@ -13,6 +13,7 @@ from app.models import (
     PolicyPublic,
     PremiumCalculation,
     Renewal,
+    RenewalBindCalculation,
     RenewalCreate,
     RenewalHorizonItem,
     RenewalHorizonResponse,
@@ -368,6 +369,51 @@ class RenewalService:
 
         update_data = renewal_in.model_dump(exclude_unset=True, exclude={"version"})
         renewal.sqlmodel_update(update_data)
+        renewal.version += 1
+        session.add(renewal)
+        session.commit()
+        session.refresh(renewal)
+        return renewal
+
+    @staticmethod
+    def bind_calculation(
+        *,
+        session: Session,
+        renewal_id: uuid.UUID,
+        bind_in: RenewalBindCalculation,
+    ) -> Renewal:
+        """Bind a PremiumCalculation to a Renewal under Optimistic Concurrency Control."""
+        from app.services.premium_calculation import PremiumCalculationService
+
+        renewal = RenewalService._get_active_renewal_row(
+            session=session, renewal_id=renewal_id
+        )
+
+        if renewal.version != bind_in.version:
+            raise RenewalConflictError(
+                "Renewal was modified concurrently. Please reload.",
+                current_version=renewal.version,
+                provided_version=bind_in.version,
+            )
+
+        calc = session.get(PremiumCalculation, bind_in.calculation_id)
+        if not calc:
+            raise RenewalNotFoundError("Premium calculation not found")
+
+        if calc.renewal_id is not None and calc.renewal_id != renewal.id:
+            raise RenewalValidationError(
+                "Premium calculation belongs to a different renewal."
+            )
+        if calc.policy_id != renewal.policy_id:
+            raise RenewalValidationError(
+                "Premium calculation belongs to a different policy."
+            )
+
+        PremiumCalculationService.select_calculation(
+            session, calc_id=calc.id, commit=False
+        )
+        renewal.selected_calculation_id = calc.id
+        renewal.proposed_premium = calc.total_premium
         renewal.version += 1
         session.add(renewal)
         session.commit()
