@@ -3,7 +3,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, status
 
-from app.api.deps import CurrentUser, SessionDep, StaffUser
+from app.api.deps import AgentUser, CurrentUser, SessionDep
 from app.models import (
     ClaimCreate,
     ClaimPublic,
@@ -67,7 +67,7 @@ def read_claim(
 def create_claim(
     *,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: AgentUser,
     claim_in: ClaimCreate,
 ) -> Any:
     """Create a new insurance claim with initial estimated reserve and details."""
@@ -78,7 +78,7 @@ def create_claim(
 def update_claim(
     *,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: AgentUser,
     id: uuid.UUID,
     claim_in: ClaimUpdate,
 ) -> Any:
@@ -97,7 +97,7 @@ def update_claim(
 def delete_claim(
     id: uuid.UUID,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: AgentUser,
 ) -> Any:
     """Delete a claim."""
     try:

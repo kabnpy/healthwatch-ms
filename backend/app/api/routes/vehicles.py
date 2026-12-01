@@ -3,7 +3,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, status
 
-from app.api.deps import CurrentUser, SessionDep, StaffUser
+from app.api.deps import AgentUser, CurrentUser, SessionDep
 from app.models import (
     Message,
     VehicleCreate,
@@ -48,7 +48,7 @@ def read_vehicle(
 def create_vehicle(
     *,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: AgentUser,
     vehicle_in: VehicleCreate,
 ) -> Any:
     """Register a motor vehicle asset against a policy."""
@@ -60,7 +60,7 @@ def update_vehicle(
     *,
     id: uuid.UUID,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: AgentUser,
     vehicle_in: VehicleUpdate,
 ) -> Any:
     """Update vehicle registration or asset parameters."""
@@ -77,7 +77,7 @@ def delete_vehicle(
     *,
     id: uuid.UUID,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: AgentUser,
 ) -> Any:
     """Soft delete a vehicle record."""
     try:

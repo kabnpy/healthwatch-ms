@@ -1,6 +1,7 @@
 import {
   createFileRoute,
   Link,
+  Navigate,
   Outlet,
   useLocation,
   useMatches,
@@ -9,14 +10,21 @@ import { PageHeader } from "@/components/Common/PageHeader"
 import AddInsurer from "@/components/Insurers/AddInsurer"
 import { AddProduct } from "@/components/Products/AddProduct"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import useAuth from "@/hooks/useAuth"
+import { can } from "@/lib/rbac"
 
 export const Route = createFileRoute("/_layout/catalog")({
   component: CatalogLayout,
 })
 
 function CatalogLayout() {
+  const { user: currentUser } = useAuth()
   const location = useLocation()
   const matches = useMatches()
+
+  if (!can(currentUser, "admin")) {
+    return <Navigate to="/" />
+  }
 
   // Suppress parent Catalog chrome on detail routes ($insurerId / $productId)
   const isDetailRoute = matches.some(

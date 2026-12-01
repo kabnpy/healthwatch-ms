@@ -3,7 +3,7 @@ from typing import Any, NoReturn
 
 from fastapi import APIRouter, HTTPException, status
 
-from app.api.deps import CurrentUser, SessionDep
+from app.api.deps import AgentUser, CurrentUser, SessionDep
 from app.models import (
     RenewalCreate,
     RenewalHorizonResponse,
@@ -91,7 +91,7 @@ def read_renewal(
 def create_renewal(
     *,
     session: SessionDep,
-    _current_user: CurrentUser,
+    _current_user: AgentUser,
     renewal_in: RenewalCreate,
 ) -> Any:
     """Initiate an annual renewal for a policy (enforces single active renewal invariant)."""
@@ -106,7 +106,7 @@ def transition_renewal(
     *,
     id: uuid.UUID,
     session: SessionDep,
-    current_user: CurrentUser,
+    current_user: AgentUser,
     transition_in: RenewalTransition,
 ) -> Any:
     """
@@ -129,7 +129,7 @@ def update_renewal(
     *,
     id: uuid.UUID,
     session: SessionDep,
-    _current_user: CurrentUser,
+    _current_user: AgentUser,
     renewal_in: RenewalUpdate,
 ) -> Any:
     """Update renewal metadata with OCC verification."""

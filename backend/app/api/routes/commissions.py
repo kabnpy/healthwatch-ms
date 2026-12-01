@@ -5,7 +5,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel
 
-from app.api.deps import CurrentUser, SessionDep, StaffUser
+from app.api.deps import CurrentUser, FinanceUser, SessionDep
 from app.models import (
     CommissionScheduleCreate,
     CommissionSchedulePublic,
@@ -45,7 +45,7 @@ def read_commission_schedules(
 def create_commission_schedule(
     *,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: FinanceUser,
     schedule_in: CommissionScheduleCreate,
 ) -> Any:
     """Create a new commission schedule for an insurer and product line."""

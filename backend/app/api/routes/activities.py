@@ -3,7 +3,7 @@ from typing import Any
 
 from fastapi import APIRouter, status
 
-from app.api.deps import CurrentUser, SessionDep
+from app.api.deps import AnyStaff, CurrentUser, SessionDep
 from app.models import (
     ActivitiesPublic,
     ActivityCreate,
@@ -40,7 +40,7 @@ def read_activities(
 def create_activity(
     *,
     session: SessionDep,
-    current_user: CurrentUser,
+    current_user: AnyStaff,
     activity_in: ActivityCreate,
 ) -> Any:
     """Append a communication note, call, meeting, or reminder to the operational history."""

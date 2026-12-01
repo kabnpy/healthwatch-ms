@@ -4,7 +4,7 @@ from typing import Any
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 
-from app.api.deps import SecurityDep, SessionDep, StaffUser
+from app.api.deps import AnyStaff, SecurityDep, SessionDep
 from app.models import (
     DocumentPublic,
     DocumentsPublic,
@@ -45,7 +45,7 @@ def read_documents(
 async def upload_document(
     *,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: AnyStaff,
     file: UploadFile = File(...),
     entity_type: str = Form(...),
     entity_id: uuid.UUID = Form(...),
@@ -94,7 +94,7 @@ def read_document_by_id(
 def remove_document(
     *,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: AnyStaff,
     id: uuid.UUID,
 ) -> Any:
     """

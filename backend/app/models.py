@@ -42,9 +42,8 @@ class AuditMixin(SQLModel):
 
 class UserRole(str, Enum):
     ADMIN = "Admin"
-    UNDERWRITER = "Underwriter"
-    CASHIER = "Cashier"
-    OPERATIONS = "Operations"
+    AGENT = "Agent"
+    FINANCE = "Finance"
     VIEWER = "Viewer"
 
 

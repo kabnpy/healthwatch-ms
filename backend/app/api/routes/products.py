@@ -3,7 +3,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException
 
-from app.api.deps import CurrentUser, SessionDep, StaffUser
+from app.api.deps import AdminUser, CurrentUser, SessionDep
 from app.models import (
     Message,
     ProductCreate,
@@ -50,7 +50,7 @@ def read_product(session: SessionDep, _current_user: CurrentUser, id: uuid.UUID)
 
 @router.post("/", response_model=ProductPublic)
 def create_product(
-    *, session: SessionDep, _current_user: StaffUser, product_in: ProductCreate
+    *, session: SessionDep, _current_user: AdminUser, product_in: ProductCreate
 ) -> Any:
     """
     Create new product.
@@ -65,7 +65,7 @@ def create_product(
 def update_product(
     *,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: AdminUser,
     id: uuid.UUID,
     product_in: ProductUpdate,
 ) -> Any:
@@ -81,7 +81,7 @@ def update_product(
 
 
 @router.delete("/{id}", response_model=Message)
-def delete_product(session: SessionDep, _current_user: StaffUser, id: uuid.UUID) -> Any:
+def delete_product(session: SessionDep, _current_user: AdminUser, id: uuid.UUID) -> Any:
     """
     Delete a product.
     """
