@@ -4,7 +4,7 @@ import subprocess
 import tempfile
 import uuid
 from dataclasses import dataclass, replace
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -332,12 +332,25 @@ class DocumentRenderer:
 
         inv_number = invoice.invoice_number or invoice.id
         inv_entity_id = invoice.client_id or invoice.id
+        invoice_data = jsonable_encoder(invoice)
+        invoice_data["line_items"] = jsonable_encoder(
+            list(invoice.line_items)
+            if hasattr(invoice, "line_items") and invoice.line_items
+            else []
+        )
+        total_amount = Decimal(str(invoice.total_amount or 0))
+        balance_due = Decimal(str(invoice.balance_due or 0))
+        invoice_data["amount_paid"] = str(
+            (total_amount - balance_due).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
+        )
         snapshot: dict[str, Any] = {
             "found": True,
             "entity_type": DocumentEntityType.CLIENT.value,
             "entity_id": str(inv_entity_id),
             "filename": f"Invoice_{inv_number}.pdf",
-            "invoice": jsonable_encoder(invoice),
+            "invoice": invoice_data,
             "client": jsonable_encoder(client) if client else None,
             "policy": jsonable_encoder(policy) if policy else None,
             "invoice_date_formatted": inv_date_str,

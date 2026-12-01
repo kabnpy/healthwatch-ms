@@ -214,7 +214,11 @@ class DocumentJobService:
             raise DocumentJobConflictError(
                 f"Document job in status '{job.status.value}' cannot be manually processed"
             )
-        return cls.process_job(session=session, job_id=job_id)
+        try:
+            return cls.process_job(session=session, job_id=job_id)
+        except Exception:
+            session.refresh(job)
+            return job
 
     @staticmethod
     def resolve_download_artifact(

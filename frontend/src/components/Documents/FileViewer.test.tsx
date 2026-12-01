@@ -12,6 +12,7 @@ vi.mock("@/client", () => ({
   DocumentsService: {
     readDocumentById: vi.fn(),
     readDocuments: vi.fn(),
+    downloadDocument: vi.fn(),
   },
 }))
 
@@ -29,10 +30,18 @@ function renderWithQuery(ui: React.ReactElement) {
 describe("FileViewer", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    URL.createObjectURL = vi.fn(
+      () => "blob:http://localhost/mock-blob-url",
+    )
+    URL.revokeObjectURL = vi.fn()
+    vi.mocked(DocumentsService.downloadDocument).mockResolvedValue({
+      data: new Blob(["mock-bytes"], { type: "application/pdf" }),
+    } as any)
   })
 
   afterEach(() => {
     cleanup()
+    vi.restoreAllMocks()
   })
 
   it("renders an uploaded image document with download action", async () => {
@@ -49,10 +58,14 @@ describe("FileViewer", () => {
     await waitFor(() => {
       const img = screen.getByRole("img", { name: "National ID" })
       expect(img.getAttribute("src")).toBe(
-        "http://localhost:8000/api/v1/documents/doc-1/download",
+        "blob:http://localhost/mock-blob-url",
       )
     })
 
+    expect(DocumentsService.downloadDocument).toHaveBeenCalledWith({
+      path: { id: "doc-1" },
+      responseType: "blob",
+    })
     expect(screen.getByRole("button", { name: /pop out/i })).toBeTruthy()
   })
 
@@ -71,13 +84,13 @@ describe("FileViewer", () => {
     await waitFor(() => {
       const iframe = screen.getByTitle("KRA PIN")
       expect(iframe.getAttribute("src")).toBe(
-        "http://localhost:8000/api/v1/documents/doc-pdf-1/download",
+        "blob:http://localhost/mock-blob-url",
       )
     })
 
     screen.getByRole("button", { name: /pop out/i }).click()
     expect(openSpy).toHaveBeenCalledWith(
-      "http://localhost:8000/api/v1/documents/doc-pdf-1/download",
+      "blob:http://localhost/mock-blob-url",
       "_blank",
     )
     openSpy.mockRestore()
