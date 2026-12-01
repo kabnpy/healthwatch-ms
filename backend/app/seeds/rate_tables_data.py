@@ -35,7 +35,7 @@ def _resolve_pricing_method(product: Product) -> PricingMethod:
     rules = product.pricing_rules or {}
 
     if cls == "Medical":
-        return PricingMethod.FIXED_TIER
+        return PricingMethod.PACKAGED
     if cls in ("Motor Third Party", "Motor Commercial Third Party"):
         return PricingMethod.FIXED_TIER
     if cls == "Domestic Package":
@@ -45,7 +45,7 @@ def _resolve_pricing_method(product: Product) -> PricingMethod:
     if cls in ("Professional Indemnity", "Public Liability"):
         return PricingMethod.LIMIT_OF_INDEMNITY
     if cls in ("Golfers", "Personal Accident"):
-        return PricingMethod.PACKAGED
+        return PricingMethod.FIXED_TIER
     if "buildings_rate" in rules or "machinery_rate" in rules or "stock_rate" in rules:
         return PricingMethod.MULTI_COMPONENT
     return PricingMethod.BRACKETED_PERCENTAGE
@@ -87,13 +87,24 @@ def _populate_schedule_children(
     # 2. Motor Private / tiered -> RateBracket
     if "tiers" in rules:
         tiers = rules["tiers"]
+        prev_max: Decimal | None = None
         for idx, tier in enumerate(tiers):
-            min_val = _to_decimal(tier.get("min_val", tier.get("min_value", 0)))
-            max_raw = tier.get("max_val", tier.get("max_value"))
+            explicit_min_val = tier.get("min_val", tier.get("min_value"))
+            if explicit_min_val is not None:
+                min_val = _to_decimal(explicit_min_val)
+            elif prev_max is not None:
+                min_val = prev_max + Decimal("1")
+            else:
+                min_val = Decimal("0.00")
+
+            max_raw = tier.get("max_val", tier.get("max_value", tier.get("max")))
             max_val = _to_decimal(max_raw) if max_raw is not None else None
-            rate_val = _to_decimal(tier.get("rate", tier.get("rate_percent", 0)))
+
+            rate_raw = _to_decimal(tier.get("rate", tier.get("rate_percent", 0)))
+            rate_val = rate_raw / Decimal("100") if rate_raw > Decimal("1") else rate_raw
+
             min_prem = _to_decimal(
-                tier.get("min_premium", tier.get("minimum_premium", 0))
+                tier.get("min_premium", tier.get("minimum_premium", tier.get("min", 0)))
             )
             label = tier.get("label") or f"Tier {idx + 1}"
             session.add(
@@ -106,6 +117,7 @@ def _populate_schedule_children(
                     display_label=label,
                 )
             )
+            prev_max = max_val
         return
 
     # 3. Flat annual tariff (Motor TPO / Commercial TPO) -> RateBracket
