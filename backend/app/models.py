@@ -456,6 +456,7 @@ class ClientUpdate(SQLModel):
 
 class ClientPublic(ClientBase):
     id: uuid.UUID
+    active_policy_count: int = 0
 
 
 class Client(ClientBase, table=True):
