@@ -56,7 +56,7 @@ def get_dashboard_summary(
 
     expiring_30 = [
         DashboardExpiringPolicyItem(
-            policy=PolicyPublic.model_validate(proj.policy),
+            policy=policy_service.to_public(proj.policy, session=session),
             days_left=proj.days_left,
             client_name=proj.client_name,
         )
@@ -72,7 +72,7 @@ def get_dashboard_summary(
     in_flight_renewals = [
         DashboardInFlightRenewalItem(
             renewal=RenewalPublic.model_validate(renewal),
-            policy=PolicyPublic.model_validate(policy) if policy else None,
+            policy=policy_service.to_public(policy, session=session) if policy else None,
             client_name=client_name or "Client",
         )
         for renewal, policy, client_name in in_flight_rows

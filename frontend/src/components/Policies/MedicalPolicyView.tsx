@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import type { EnhancedPolicy, EnhancedRiskNote } from "@/types/insurance"
 import { formatCurrency } from "@/utils"
-import { derivePolicyDetailViewModel } from "@/utils/policyDetailViewModel"
+import { derivePolicyDetailViewModel } from "@/utils/policyProjection"
 
 interface MedicalPolicyViewProps {
   policy: EnhancedPolicy
@@ -31,11 +31,9 @@ export function MedicalPolicyView({
   } = vm.taxes
 
   const familySize =
-    (snapshot as any)?.family_size || (snapshot as any)?.census || "M+2"
+    (snapshot as any)?.family_size || (snapshot as any)?.census || "—"
   const inpatientLimit =
-    (snapshot as any)?.inpatient_limit ||
-    (snapshot as any)?.tier_limit ||
-    2000000
+    (snapshot as any)?.inpatient_limit || (snapshot as any)?.tier_limit || null
 
   const coverageStart = vm.coverageStart || "—"
   const coverageEnd = vm.coverageEnd
