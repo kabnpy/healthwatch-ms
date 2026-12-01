@@ -4,7 +4,7 @@ import { Controller, useForm } from "react-hook-form"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { useProducts } from "@/hooks/usePolicies"
+import { useProducts } from "@/hooks/useCatalog"
 import type { EnhancedProduct } from "@/types/insurance"
 import { extractWizardFields } from "@/utils/documentData"
 

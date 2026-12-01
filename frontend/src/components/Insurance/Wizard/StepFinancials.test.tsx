@@ -11,7 +11,7 @@ globalThis.ResizeObserver = class ResizeObserver {
 
 const mockMutate = vi.fn()
 
-vi.mock("@/hooks/usePolicies", () => ({
+vi.mock("@/hooks/useCatalog", () => ({
   useProducts: () => ({
     data: {
       data: [
@@ -24,6 +24,9 @@ vi.mock("@/hooks/usePolicies", () => ({
       ],
     },
   }),
+}))
+
+vi.mock("@/hooks/usePolicies", () => ({
   useQuote: () => ({
     mutate: mockMutate,
     isPending: false,

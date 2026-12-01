@@ -53,7 +53,6 @@ import {
   useCreateEndorsement,
   usePolicies,
   usePolicy,
-  useProducts,
   useQuote,
   useQuoteQuery,
   useRiskNotes,
@@ -143,18 +142,7 @@ describe("usePolicies domain hooks", () => {
     })
   })
 
-  it("useProducts, useQuote, useQuoteQuery, and useActivities work as expected", async () => {
-    mockReadProducts.mockResolvedValueOnce({ data: { data: [], count: 0 } })
-    const prodOpts = useProducts("ins1", 0, 20) as unknown as {
-      queryKey: unknown[]
-      queryFn: () => Promise<unknown>
-    }
-    expect(prodOpts.queryKey).toEqual([
-      "products",
-      { insurerId: "ins1", skip: 0, limit: 20 },
-    ])
-    await expect(prodOpts.queryFn()).resolves.toEqual({ data: [], count: 0 })
-
+  it("useQuote, useQuoteQuery, and useActivities work as expected", async () => {
     mockQuotePreview.mockResolvedValueOnce({ data: { total_amount: "100.00" } })
     const quoteOpts = useQuote() as unknown as {
       mutationFn: (d: unknown) => Promise<unknown>
