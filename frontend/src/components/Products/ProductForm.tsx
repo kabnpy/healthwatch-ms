@@ -61,7 +61,9 @@ export const ProductForm = ({
       insurer_id: fixedInsurerId || initialData?.insurer_id || "",
       name: initialData?.name || "",
       class_of_insurance: initialData?.class_of_insurance || "",
-      default_commission_rate: initialData?.default_commission_rate ?? 10.0,
+      default_commission_rate: Number(
+        initialData?.default_commission_rate ?? 10.0,
+      ),
       product_details: (initialData?.product_details as any) || {},
     },
   })

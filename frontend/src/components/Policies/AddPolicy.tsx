@@ -24,8 +24,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import useCustomToast from "@/hooks/useCustomToast"
 import { useProducts } from "@/hooks/useCatalog"
+import useCustomToast from "@/hooks/useCustomToast"
 import { useCreatePolicy } from "@/hooks/usePolicies"
 import { handleError } from "@/utils"
 

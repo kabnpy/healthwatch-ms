@@ -54,7 +54,7 @@ vi.mock("@/components/Products/ProductActionsMenu", () => ({
 
 import { Route } from "./catalog.insurers.$insurerId"
 
-const InsurerDetailLayout = Route.options.component
+const InsurerDetailLayout = Route.options.component as React.ComponentType
 
 describe("InsurerDetailLayout", () => {
   afterEach(() => {

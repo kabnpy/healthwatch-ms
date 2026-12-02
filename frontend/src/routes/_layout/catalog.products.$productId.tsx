@@ -72,7 +72,7 @@ function ProductDetailContent({ productId }: { productId: string }) {
       insurer_id: product.insurer_id,
       name: product.name,
       class_of_insurance: product.class_of_insurance,
-      default_commission_rate: product.default_commission_rate,
+      default_commission_rate: Number(product.default_commission_rate ?? 10),
       product_details: (product.product_details as any) || {},
     },
   })

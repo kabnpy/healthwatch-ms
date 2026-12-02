@@ -80,6 +80,12 @@ describe("DocumentPreviewDrawer", () => {
         target={{
           kind: "risk_note",
           riskNote: mockRiskNote,
+          client: {
+            id: "client-1",
+            name: "Test Client",
+            kra_pin: "A001234567Z",
+            phone: "+254700000000",
+          },
           policy: mockPolicy,
         }}
       />,

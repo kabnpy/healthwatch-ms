@@ -59,10 +59,10 @@ vi.mock("@/components/Clients/AddClient", () => ({
 }))
 
 vi.mock("@/components/Renewals/RenewalTransitionSheet", () => ({
-  RenewalTransitionSheet: ({ isOpen, policy, clientName }: any) =>
+  RenewalTransitionSheet: ({ isOpen, policyId, clientName }: any) =>
     isOpen ? (
       <div data-testid="renewal-transition-sheet">
-        {policy?.policy_number} - {clientName}
+        {policyId} - {clientName}
       </div>
     ) : null,
 }))
@@ -180,28 +180,35 @@ describe("AgencyDashboard summary seam & shared renewal workflow", () => {
     fireEvent.click(actionBtn)
 
     const sheet = screen.getByTestId("renewal-transition-sheet")
-    expect(sheet.textContent).toContain("POL-251 - Beta Ltd")
+    expect(sheet.textContent).toContain("pol-2 - Beta Ltd")
   })
 
   it("formats currency with fixed two-decimal KES precision, uses tabular numerals, and avoids hardcoded color classes", () => {
     mockDashboardState = {
       data: {
-        active_policies_count: 10,
-        expiring_within_30_days: [
+        active_count: 10,
+        lapsed_count: 0,
+        in_flight_renewals_count: 2,
+        expiring_30: [
           {
-            id: "pol-1",
-            policy_number: "POL-1",
-            client_id: "c-1",
-            display_name: "Acme Corp",
-            status: "Active",
-            inception_date: "2026-01-01",
-            expiry_date: "2026-12-01",
+            policy: {
+              id: "pol-1",
+              policy_number: "POL-1",
+              client_id: "c-1",
+              product_id: "p-1",
+              status: "Active",
+              inception_date: "2026-01-01",
+            },
+            client_name: "Acme Corp",
+            coverage_end: "2026-12-01",
             days_left: 5,
           },
         ],
-        in_flight_renewals_count: 2,
+        expiring_60: [],
+        expiring_90: [],
         in_flight_renewals: [],
-      },
+        as_of: "2026-12-01",
+      } as any,
       isLoading: false,
       isError: false,
       refetch: mockRefetchDashboard,

@@ -51,7 +51,7 @@ describe("MedicalPolicyView", () => {
     expect(screen.getByText(/200/)).toBeTruthy()
     expect(screen.getByText(/250/)).toBeTruthy()
     expect(screen.getByText(/100,450/)).toBeTruthy()
-    expect(screen.getByText(/KES 0\.00/)).toBeTruthy()
+    expect(screen.getAllByText(/KES 0\.00/).length).toBeGreaterThanOrEqual(1)
   })
 
   it("renders pending state '—' when calculation data is absent instead of hardcoded 94,000", () => {

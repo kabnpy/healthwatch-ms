@@ -8,7 +8,6 @@ import {
 } from "@tanstack/react-router"
 import { ArrowLeft, Check, Copy, Hash, Mail, Phone } from "lucide-react"
 import { Suspense } from "react"
-import { ClientsService } from "@/client"
 import { ClientHubSkeleton } from "@/components/Clients/ClientHubSkeleton"
 import ErrorComponent from "@/components/Common/ErrorComponent"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"

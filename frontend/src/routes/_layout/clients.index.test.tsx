@@ -37,6 +37,7 @@ describe("Clients directory", () => {
         {
           id: "client-1",
           name: "Acme Logistics",
+          kra_pin: "P051234567A",
           client_type: "Corporate",
           email: "ops@acme.co.ke",
           phone: "+254700000001",
@@ -49,7 +50,6 @@ describe("Clients directory", () => {
           client_id: "client-1",
           product_id: "prod-1",
           status: "Active",
-          total_premium: "10000.00",
         },
         {
           id: "pol-2",
@@ -57,7 +57,6 @@ describe("Clients directory", () => {
           client_id: "client-1",
           product_id: "prod-1",
           status: "Active",
-          total_premium: "20000.00",
         },
         {
           id: "pol-3",
@@ -65,7 +64,6 @@ describe("Clients directory", () => {
           client_id: "client-1",
           product_id: "prod-1",
           status: "Active",
-          total_premium: "30000.00",
         },
       ],
     })
@@ -99,6 +97,8 @@ describe("Clients directory", () => {
         {
           id: "client-1",
           name: "Recovered Client",
+          kra_pin: "A001234567B",
+          phone: "+254700000002",
           client_type: "Individual",
           active_policy_count: 1,
         },
