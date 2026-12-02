@@ -34,6 +34,10 @@ export type ActivityCreate = {
      * Renewal Id
      */
     renewal_id?: string | null;
+    /**
+     * Claim Id
+     */
+    claim_id?: string | null;
     activity_type?: ActivityType;
     /**
      * Body
@@ -57,6 +61,10 @@ export type ActivityPublic = {
      * Renewal Id
      */
     renewal_id?: string | null;
+    /**
+     * Claim Id
+     */
+    claim_id?: string | null;
     activity_type?: ActivityType;
     /**
      * Body
@@ -5872,6 +5880,10 @@ export type activitiesReadActivitiesData = {
          * Renewal Id
          */
         renewal_id?: string | null;
+        /**
+         * Claim Id
+         */
+        claim_id?: string | null;
     };
     url: '/api/v1/activities/';
 };

@@ -268,6 +268,12 @@ class ClientLedgerService:
             )
 
         db_invoice = Invoice.model_validate(invoice_in)
+        if db_invoice.balance_due is None or (
+            "balance_due" not in invoice_in.model_fields_set
+            and db_invoice.balance_due == Decimal("0.00")
+            and db_invoice.total_amount > Decimal("0.00")
+        ):
+            db_invoice.balance_due = db_invoice.total_amount
         session.add(db_invoice)
         session.commit()
         session.refresh(db_invoice)
