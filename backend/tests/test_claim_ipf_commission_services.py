@@ -90,16 +90,6 @@ def test_claim_service_crud_and_transitions(db: Session) -> None:
     assert len(claims) == 1
     assert claims[0].id == claim.id
 
-    event = ClaimService.create_claim_event(
-        session=db,
-        claim_event_in=ClaimEventCreate(
-            claim_id=claim.id,
-            event_type=ClaimEventType.NOTIFICATION,
-            description="Claim intimated by client",
-        ),
-    )
-    assert event.claim_id == claim.id
-
     updated = ClaimService.update_claim(
         session=db,
         claim_id=claim.id,

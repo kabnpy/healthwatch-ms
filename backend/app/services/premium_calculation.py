@@ -906,3 +906,14 @@ def _premium_calculation_base_query(
     if renewal_id is not None:
         statement = statement.where(PremiumCalculation.renewal_id == renewal_id)
     return statement
+
+
+def count_premium_calculations(
+    *,
+    session: Session,
+    policy_id: uuid.UUID | None = None,
+    renewal_id: uuid.UUID | None = None,
+) -> int:
+    """Count persisted PremiumCalculation records matching optional scope filters."""
+    base = _premium_calculation_base_query(policy_id=policy_id, renewal_id=renewal_id)
+    return int(session.exec(select(func.count()).select_from(base.subquery())).one())

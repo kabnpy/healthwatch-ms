@@ -548,8 +548,8 @@ def test_transition_renewal_completed_fallback_uses_decimal_strings_and_leap_yea
     assert successor.coverage_start == date(2024, 2, 29)
     assert successor.coverage_end == date(2025, 2, 27)
     assert successor.total_amount == Decimal("16500.50")
-    assert successor.financial_breakdown == {"total_amount": "16500.50"}
-    assert isinstance(successor.financial_breakdown["total_amount"], str)
+    assert successor.financial_breakdown["total_premium"] == "16500.50"
+    assert isinstance(successor.financial_breakdown["total_premium"], str)
 
 
 def test_transition_renewal_completed_rolls_back_atomically_on_risk_note_failure(

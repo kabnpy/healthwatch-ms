@@ -35,7 +35,7 @@ def test_polymorphic_documents(db: Session) -> None:
     doc1 = Document(
         entity_type=DocumentEntityType.CLIENT,
         entity_id=client.id,
-        document_type=DocumentType.ID,
+        document_type=DocumentType.NATIONAL_ID_PASSPORT,
         file_path="path/to/id.jpg",
     )
     db.add(doc1)
@@ -57,7 +57,7 @@ def test_polymorphic_documents(db: Session) -> None:
     # Filtering by entity should work
     client_docs, _ = DocumentService.list_documents(session=db, entity_id=client.id)
     assert len(client_docs) == 1
-    assert client_docs[0].document_type == DocumentType.ID
+    assert client_docs[0].document_type == DocumentType.NATIONAL_ID_PASSPORT
 
     # 4. Verify referential integrity (This will only work after specialized tables)
     # If we delete a client, its documents should be deleted or blocked
@@ -80,7 +80,7 @@ def test_document_service_lifecycle_and_filtering(db: Session) -> None:
         document_in=DocumentCreate(
             entity_type=DocumentEntityType.CLIENT,
             entity_id=entity_a,
-            document_type=DocumentType.ID,
+            document_type=DocumentType.NATIONAL_ID_PASSPORT,
             file_path=f"client/{entity_a}/id.pdf",
             mime_type="application/pdf",
             doc_metadata={"source": "upload"},
@@ -187,7 +187,7 @@ def test_store_document_validates_metadata_and_cleans_up_on_db_error(
         filename="id_card.pdf",
         entity_type=DocumentEntityType.CLIENT,
         entity_id=entity_id,
-        document_type=DocumentType.ID,
+        document_type=DocumentType.NATIONAL_ID_PASSPORT,
         mime_type="application/pdf",
         metadata='{"source": "upload"}',
     )
@@ -205,7 +205,7 @@ def test_store_document_validates_metadata_and_cleans_up_on_db_error(
             filename="bad.pdf",
             entity_type=DocumentEntityType.CLIENT,
             entity_id=entity_id,
-            document_type=DocumentType.ID,
+            document_type=DocumentType.NATIONAL_ID_PASSPORT,
             metadata="{not-json",
         )
 
@@ -218,7 +218,7 @@ def test_store_document_validates_metadata_and_cleans_up_on_db_error(
             filename="bad.pdf",
             entity_type=DocumentEntityType.CLIENT,
             entity_id=entity_id,
-            document_type=DocumentType.ID,
+            document_type=DocumentType.NATIONAL_ID_PASSPORT,
             metadata="[1, 2, 3]",
         )
 
@@ -232,7 +232,7 @@ def test_store_document_validates_metadata_and_cleans_up_on_db_error(
                 filename="orphan.pdf",
                 entity_type=DocumentEntityType.CLIENT,
                 entity_id=entity_id,
-                document_type=DocumentType.ID,
+                document_type=DocumentType.NATIONAL_ID_PASSPORT,
             )
     # Only the first happy-path file should remain in client/
     saved_files = list((tmp_path / "client").iterdir())
@@ -266,7 +266,7 @@ def test_resolve_download_filename_precedence_and_missing_errors(
         filename="a.pdf",
         entity_type=DocumentEntityType.CLIENT,
         entity_id=entity_id,
-        document_type=DocumentType.ID,
+        document_type=DocumentType.NATIONAL_ID_PASSPORT,
         mime_type="application/pdf",
         metadata={"filename": "custom.pdf", "original_filename": "orig.pdf"},
     )
@@ -286,7 +286,7 @@ def test_resolve_download_filename_precedence_and_missing_errors(
         filename="b.pdf",
         entity_type=DocumentEntityType.CLIENT,
         entity_id=entity_id,
-        document_type=DocumentType.ID,
+        document_type=DocumentType.NATIONAL_ID_PASSPORT,
         metadata={"original_filename": "orig.pdf"},
     )
     art2 = DocumentService.resolve_download(
@@ -302,7 +302,7 @@ def test_resolve_download_filename_precedence_and_missing_errors(
         filename="c.pdf",
         entity_type=DocumentEntityType.CLIENT,
         entity_id=entity_id,
-        document_type=DocumentType.ID,
+        document_type=DocumentType.NATIONAL_ID_PASSPORT,
     )
     art3 = DocumentService.resolve_download(
         session=db, document_id=doc3.id, storage_provider=provider
@@ -344,6 +344,8 @@ def test_remove_document_enforces_adr0006_and_deletes_file_after_commit(
     entity_id = uuid.uuid4()
 
     # 1. Document linked to a DocumentJob raises DocumentConflictError
+    from app.models import DocumentJob, DocumentJobResourceType, DocumentJobStatus
+
     job_doc = DocumentService.store_document(
         session=db,
         storage_provider=provider,
@@ -351,9 +353,18 @@ def test_remove_document_enforces_adr0006_and_deletes_file_after_commit(
         filename="job.pdf",
         entity_type=DocumentEntityType.CLIENT,
         entity_id=entity_id,
-        document_type=DocumentType.ID,
-        metadata={"document_job_id": str(uuid.uuid4())},
+        document_type=DocumentType.NATIONAL_ID_PASSPORT,
     )
+    db.add(
+        DocumentJob(
+            resource_type=DocumentJobResourceType.STATEMENT,
+            resource_id=entity_id,
+            status=DocumentJobStatus.SUCCEEDED,
+            idempotency_key=f"adr0006-{uuid.uuid4().hex}",
+            document_id=job_doc.id,
+        )
+    )
+    db.commit()
     with pytest.raises(DocumentConflictError):
         DocumentService.remove_document(
             session=db, document_id=job_doc.id, storage_provider=provider
@@ -368,7 +379,7 @@ def test_remove_document_enforces_adr0006_and_deletes_file_after_commit(
         filename="normal.pdf",
         entity_type=DocumentEntityType.CLIENT,
         entity_id=entity_id,
-        document_type=DocumentType.ID,
+        document_type=DocumentType.NATIONAL_ID_PASSPORT,
     )
     with patch.object(db, "commit", side_effect=RuntimeError("commit failed")):
         with pytest.raises(RuntimeError, match="commit failed"):
@@ -394,12 +405,12 @@ def test_remove_document_enforces_adr0006_and_deletes_file_after_commit(
 
 
 def test_document_renderer_preview_html_saved_and_draft_override(db: Session) -> None:
-    import uuid
-
     from app.models import DocumentJobResourceType
     from app.services.document_renderer import DocumentRenderer
+    from tests.utils.client import create_random_client
 
-    resource_id = uuid.uuid4()
+    client_obj = create_random_client(db)
+    resource_id = client_obj.id
     saved_preview = DocumentRenderer.preview_html(
         session=db,
         resource_type=DocumentJobResourceType.STATEMENT,
@@ -411,7 +422,7 @@ def test_document_renderer_preview_html_saved_and_draft_override(db: Session) ->
     draft_preview = DocumentRenderer.preview_html(
         session=db,
         resource_type=DocumentJobResourceType.STATEMENT,
-        resource_id=resource_id,
+        resource_id=None,
         snapshot_override={"client_name": "Draft Preview Client"},
     )
     assert "Draft Preview Client" in draft_preview.html

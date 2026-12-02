@@ -7,6 +7,7 @@ from sqlmodel import Session
 from app.core.config import settings
 from app.models import (
     DocumentEntityType,
+    DocumentJob,
     DocumentJobCreate,
     DocumentJobResourceType,
     DocumentJobStatus,
@@ -26,7 +27,7 @@ def test_documents_http_routes_lifecycle(
         data={
             "entity_type": DocumentEntityType.CLIENT.value,
             "entity_id": str(entity_id),
-            "document_type": DocumentType.ID.value,
+            "document_type": DocumentType.NATIONAL_ID_PASSPORT.value,
             "metadata_json": '{"source": "route-test"}',
         },
         files={"file": ("id_card.pdf", io.BytesIO(b"%PDF-1.4\n"), "application/pdf")},
@@ -76,6 +77,7 @@ def test_documents_http_routes_lifecycle(
 def test_documents_http_routes_error_mapping(
     client: TestClient,
     superuser_token_headers: dict[str, str],
+    db: Session,
 ) -> None:
     entity_id = uuid.uuid4()
 
@@ -86,7 +88,7 @@ def test_documents_http_routes_error_mapping(
         data={
             "entity_type": DocumentEntityType.CLIENT.value,
             "entity_id": str(entity_id),
-            "document_type": DocumentType.ID.value,
+            "document_type": DocumentType.NATIONAL_ID_PASSPORT.value,
             "metadata_json": "{not-valid-json",
         },
         files={"file": ("id_card.pdf", io.BytesIO(b"%PDF-1.4\n"), "application/pdf")},
@@ -100,13 +102,23 @@ def test_documents_http_routes_error_mapping(
         data={
             "entity_type": DocumentEntityType.CLIENT.value,
             "entity_id": str(entity_id),
-            "document_type": DocumentType.ID.value,
+            "document_type": DocumentType.NATIONAL_ID_PASSPORT.value,
             "metadata_json": f'{{"document_job_id": "{uuid.uuid4()}"}}',
         },
         files={"file": ("job.pdf", io.BytesIO(b"%PDF-1.4\n"), "application/pdf")},
     )
     assert job_upload.status_code == 200
     job_doc_id = job_upload.json()["id"]
+
+    job = DocumentJob(
+        resource_type=DocumentJobResourceType.STATEMENT,
+        resource_id=entity_id,
+        status=DocumentJobStatus.SUCCEEDED,
+        idempotency_key=f"doc-conflict-{uuid.uuid4().hex}",
+        document_id=uuid.UUID(job_doc_id),
+    )
+    db.add(job)
+    db.commit()
 
     conflict_del = client.delete(
         f"{settings.API_V1_STR}/documents/{job_doc_id}",

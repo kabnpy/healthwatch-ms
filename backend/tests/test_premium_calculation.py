@@ -9,7 +9,6 @@ from app.models import (
     BenefitCalculationType,
     MedicalTier,
     PricingMethod,
-    ,
     Product,
     RateBenefit,
     RateBracket,
@@ -153,13 +152,47 @@ def test_multi_component_calculation() -> None:
         pricing_method=PricingMethod.MULTI_COMPONENT,
         class_of_insurance="Domestic Package",
     )
+    rt.benefits = [
+        RateBenefit(
+            rate_table_version_id=rt.id,
+            code="buildings",
+            name="Buildings",
+            calculation_type=BenefitCalculationType.PERCENTAGE,
+            rate_value=Decimal("0.0012"),
+            min_amount=Decimal("0.00"),
+        ),
+        RateBenefit(
+            rate_table_version_id=rt.id,
+            code="contents",
+            name="Contents",
+            calculation_type=BenefitCalculationType.PERCENTAGE,
+            rate_value=Decimal("0.0075"),
+            min_amount=Decimal("0.00"),
+        ),
+        RateBenefit(
+            rate_table_version_id=rt.id,
+            code="all_risks",
+            name="All Risks",
+            calculation_type=BenefitCalculationType.PERCENTAGE,
+            rate_value=Decimal("0.0150"),
+            min_amount=Decimal("0.00"),
+        ),
+        RateBenefit(
+            rate_table_version_id=rt.id,
+            code="domestic_servant",
+            name="Domestic Servant",
+            calculation_type=BenefitCalculationType.FIXED_AMOUNT,
+            rate_value=Decimal("1000.00"),
+            min_amount=Decimal("0.00"),
+        ),
+    ]
     result = calculate_premium(
         rate_table=rt,
         inputs={
             "buildings_sum_insured": "5000000",
             "contents_sum_insured": "1000000",
             "all_risks_valuables": "200000",
-            "domestic_servants_count": 2,
+            "domestic_servants_indoor": 2,
         },
     )
     # 5M * 0.0012 = 6000; 1M * 0.0075 = 7500; 200k * 0.015 = 3000; 2 * 1000 = 2000 -> 18500
@@ -201,6 +234,32 @@ def test_wage_roll_calculation() -> None:
         pricing_method=PricingMethod.WAGE_ROLL,
         class_of_insurance="WIBA / Employers Liability",
     )
+    rt.benefits = [
+        RateBenefit(
+            rate_table_version_id=rt.id,
+            code="clerical",
+            name="Clerical",
+            calculation_type=BenefitCalculationType.PERCENTAGE,
+            rate_value=Decimal("0.0050"),
+            min_amount=Decimal("0.00"),
+        ),
+        RateBenefit(
+            rate_table_version_id=rt.id,
+            code="artisan",
+            name="Artisan",
+            calculation_type=BenefitCalculationType.PERCENTAGE,
+            rate_value=Decimal("0.0150"),
+            min_amount=Decimal("0.00"),
+        ),
+        RateBenefit(
+            rate_table_version_id=rt.id,
+            code="hazardous",
+            name="Hazardous",
+            calculation_type=BenefitCalculationType.PERCENTAGE,
+            rate_value=Decimal("0.0350"),
+            min_amount=Decimal("0.00"),
+        ),
+    ]
     result = calculate_premium(
         rate_table=rt,
         inputs={
@@ -219,12 +278,20 @@ def test_limit_of_indemnity_calculation() -> None:
         pricing_method=PricingMethod.LIMIT_OF_INDEMNITY,
         class_of_insurance="Fire & Perils",
     )
+    rt.brackets = [
+        RateBracket(
+            rate_table_version_id=rt.id,
+            min_value=Decimal("0.00"),
+            max_value=None,
+            rate_percent=Decimal("0.0040"),
+            minimum_premium=Decimal("30000.00"),
+            display_label="Standard LOI",
+        )
+    ]
     result = calculate_premium(
         rate_table=rt,
         inputs={
             "limit_of_indemnity": "10000000",
-            "rate_percent": "0.0040",
-            "minimum_premium": "30000.00",
         },
     )
     assert result.net_premium == Decimal("40000.00")
@@ -235,7 +302,8 @@ def test_manual_override_path_and_validation() -> None:
     manual_product = Product(
         name="Bespoke Commercial",
         class_of_insurance="Fire & Perils",
-        default_commission_rate=12.5,
+        is_manual_pricing=True,
+        default_commission_rate=Decimal("12.50"),
     )
 
     result = calculate_premium(
@@ -367,12 +435,12 @@ def test_calculate_premium_normalizes_and_validates_by_default() -> None:
         )
     ]
 
-    # Nested vehicle.sum_insured without registration_number fails validation by default
-    with pytest.raises(RatingValidationError):
-        calculate_premium(
-            rate_table=rt,
-            inputs={"vehicle": {"sum_insured": "1000000.00"}},
-        )
+    # Preliminary Motor Private quote with sum_insured only (no registration_number) succeeds (#249)
+    prelim_result = calculate_premium(
+        rate_table=rt,
+        inputs={"vehicle": {"sum_insured": "1000000.00"}},
+    )
+    assert prelim_result.net_premium == Decimal("40000.00")
 
     # With valid Motor Private risk details, nested vehicle.sum_insured is normalized and rated
     valid_result = calculate_premium(

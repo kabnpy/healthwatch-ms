@@ -13,6 +13,7 @@ from app.models import (
     TransactionType,
 )
 from app.services.policy import policy_service
+from tests.utils.insurance import seed_motor_rate_table
 
 
 def test_create_policy_atomic_snapshot(db: Session) -> None:
@@ -30,6 +31,7 @@ def test_create_policy_atomic_snapshot(db: Session) -> None:
     )
     db.add(product)
     db.commit()
+    seed_motor_rate_table(db, insurer.id)
 
     client = Client(name="Service Client", kra_pin="S111111111Z", phone="0711111111")
     db.add(client)
@@ -42,11 +44,9 @@ def test_create_policy_atomic_snapshot(db: Session) -> None:
             "sum_insured": 1000000,
         },
         "extensions": {"pvt": True},
-        "terms": {
-            "benefits_and_limits": "Included",
-            "excesses": "Standard",
-            "special_clauses": "None",
-        },
+        "benefits_and_limits": "Included",
+        "excesses": "Standard",
+        "special_clauses": "None",
     }
 
     policy_in = PolicyCreate(
@@ -96,6 +96,7 @@ def test_create_endorsement_atomic_snapshot(db: Session) -> None:
     )
     db.add(product)
     db.commit()
+    seed_motor_rate_table(db, insurer.id)
 
     client = Client(
         name="Endorsement Client", kra_pin="E111111111Z", phone="0722222222"

@@ -18,6 +18,7 @@ from app.models import (
 )
 from app.services.client_ledger import ClientLedgerService
 from app.services.policy import policy_service
+from tests.utils.insurance import seed_motor_rate_table
 
 
 def test_create_policy_no_automatic_invoice(db: Session) -> None:
@@ -35,6 +36,7 @@ def test_create_policy_no_automatic_invoice(db: Session) -> None:
     )
     db.add(product)
     db.commit()
+    seed_motor_rate_table(db, insurer.id)
 
     client = Client(name="No Invoice Client", kra_pin="N111111111Z", phone="0733333333")
     db.add(client)
@@ -105,6 +107,7 @@ def test_create_endorsement_no_automatic_invoice(db: Session) -> None:
     )
     db.add(product)
     db.commit()
+    seed_motor_rate_table(db, insurer.id)
 
     client = Client(
         name="Endorsement No Invoice Client", kra_pin="EN111111111Z", phone="0744444444"
@@ -188,6 +191,7 @@ def test_get_risk_notes_uninvoiced_filter(db: Session) -> None:
     )
     db.add(product)
     db.commit()
+    seed_motor_rate_table(db, insurer.id)
 
     client = Client(name="Filter Client", kra_pin="F111111111Z", phone="0755555555")
     db.add(client)
@@ -238,7 +242,9 @@ def test_get_risk_notes_uninvoiced_filter(db: Session) -> None:
     db.commit()
 
     # Verify both are returned by uninvoiced filter
-    uninvoiced, _ = policy_service.list_risk_notes(session=db, uninvoiced_only=True)
+    uninvoiced, _ = policy_service.list_risk_notes(
+        session=db, uninvoiced_only=True, limit=1000
+    )
     rn_ids = [rn.id for rn in uninvoiced]
     assert rn1.id in rn_ids
     assert rn2.id in rn_ids
@@ -268,7 +274,7 @@ def test_get_risk_notes_uninvoiced_filter(db: Session) -> None:
 
     # Verify only rn2 is now returned
     uninvoiced_after, _ = policy_service.list_risk_notes(
-        session=db, uninvoiced_only=True
+        session=db, uninvoiced_only=True, limit=1000
     )
     rn_ids_after = [rn.id for rn in uninvoiced_after]
     assert rn1.id not in rn_ids_after

@@ -200,15 +200,16 @@ def test_render_invoice_omits_duplicate_agency_row_and_renders_balance_due_and_r
 
 
 def test_render_fallback_resource_type(db: Session) -> None:
-    snapshot = DocumentRenderer.build_snapshot(
-        session=db, resource_type=DocumentJobResourceType.INVITATION, resource_id=None
-    )
-    result = DocumentRenderer.render_html(
-        snapshot, resource_type=DocumentJobResourceType.INVITATION
-    )
+    import pytest
 
-    assert "INVITATION" in result.html or "invitation" in result.html
-    assert result.fallback_title == "Document invitation"
+    from app.services.document_renderer import UnsupportedDocumentResourceError
+
+    with pytest.raises(UnsupportedDocumentResourceError):
+        DocumentRenderer.build_snapshot(
+            session=db,
+            resource_type=DocumentJobResourceType.INVITATION,
+            resource_id=None,
+        )
 
 
 def test_preview_html_endpoints_use_document_renderer(
@@ -220,8 +221,7 @@ def test_preview_html_endpoints_use_document_renderer(
         params={"resource_type": DocumentJobResourceType.INVITATION.value},
         headers=superuser_token_headers,
     )
-    assert get_resp.status_code == 200
-    assert "invitation" in get_resp.text
+    assert get_resp.status_code == 422
 
     post_resp = client.post(
         f"{settings.API_V1_STR}/document-jobs/preview/html",
@@ -282,6 +282,7 @@ def test_render_pdf_raises_on_invalid_pdf_output(
             session=db,
             resource_type=DocumentJobResourceType.STATEMENT,
             resource_id=None,
+            snapshot_override={"client_name": "Invalid PDF Client"},
         )
         DocumentRenderer.render_pdf(
             snapshot, resource_type=DocumentJobResourceType.STATEMENT
@@ -318,10 +319,13 @@ def test_render_pdf_uses_playwright_when_available(
     )
 
     snapshot = DocumentRenderer.build_snapshot(
-        session=db, resource_type=DocumentJobResourceType.INVITATION, resource_id=None
+        session=db,
+        resource_type=DocumentJobResourceType.STATEMENT,
+        resource_id=None,
+        snapshot_override={"client_name": "Playwright Client"},
     )
     result = DocumentRenderer.render_pdf(
-        snapshot, resource_type=DocumentJobResourceType.INVITATION
+        snapshot, resource_type=DocumentJobResourceType.STATEMENT
     )
 
     assert result.pdf_bytes == b"%PDF-1.4 playwright-output\n%%EOF\n"
@@ -634,20 +638,18 @@ def test_render_risk_note_compact_certification_and_pending_issue_fallback() -> 
 def test_build_snapshot_fallback_resource_type_is_frozen(db: Session) -> None:
     import uuid
 
-    resource_id = uuid.uuid4()
-    snapshot = DocumentRenderer.build_snapshot(
-        session=db,
-        resource_type=DocumentJobResourceType.INVITATION,
-        resource_id=resource_id,
-        snapshot_override={"custom_key": "custom_value"},
-    )
+    import pytest
 
-    assert "_frozen" not in snapshot
-    assert snapshot["found"] is False
-    assert snapshot["entity_type"] is None
-    assert snapshot["entity_id"] == str(resource_id)
-    assert snapshot["filename"] == f"invitation_{resource_id}.pdf"
-    assert snapshot["custom_key"] == "custom_value"
+    from app.services.document_renderer import UnsupportedDocumentResourceError
+
+    resource_id = uuid.uuid4()
+    with pytest.raises(UnsupportedDocumentResourceError):
+        DocumentRenderer.build_snapshot(
+            session=db,
+            resource_type=DocumentJobResourceType.INVITATION,
+            resource_id=resource_id,
+            snapshot_override={"custom_key": "custom_value"},
+        )
 
 
 def test_enqueue_job_freezes_risk_note_and_invoice_but_defers_statement(
@@ -655,23 +657,24 @@ def test_enqueue_job_freezes_risk_note_and_invoice_but_defers_statement(
 ) -> None:
     import uuid
 
+    import pytest
+
     from app.services.document_job import DocumentJobService
+    from app.services.document_renderer import DocumentResourceNotFoundError
 
-    rn_job = DocumentJobService.enqueue_job(
-        session=db,
-        resource_type=DocumentJobResourceType.RISK_NOTE,
-        resource_id=uuid.uuid4(),
-    )
-    assert "_frozen" not in rn_job.snapshot_data
-    assert rn_job.snapshot_data.get("found") is False
+    with pytest.raises(DocumentResourceNotFoundError):
+        DocumentJobService.enqueue_job(
+            session=db,
+            resource_type=DocumentJobResourceType.RISK_NOTE,
+            resource_id=uuid.uuid4(),
+        )
 
-    inv_job = DocumentJobService.enqueue_job(
-        session=db,
-        resource_type=DocumentJobResourceType.INVOICE,
-        resource_id=uuid.uuid4(),
-    )
-    assert "_frozen" not in inv_job.snapshot_data
-    assert inv_job.snapshot_data.get("found") is False
+    with pytest.raises(DocumentResourceNotFoundError):
+        DocumentJobService.enqueue_job(
+            session=db,
+            resource_type=DocumentJobResourceType.INVOICE,
+            resource_id=uuid.uuid4(),
+        )
 
     stmt_job = DocumentJobService.enqueue_job(
         session=db,

@@ -135,16 +135,10 @@ def test_seed_motor_tiers_normalizes_thresholds_and_rate_percent(db: object) -> 
     db.refresh(insurer)
 
     product = Product(
-        name="Motor Private Comprehensive Test",
+        name="Motor Private - Comprehensive",
         class_of_insurance="Motor Private",
         insurer_id=insurer.id,
-        default_commission_rate=10.0,
-            "tiers": [
-                {"max": 1500000, "rate": 5.0, "min": 60000},
-                {"max": 2500000, "rate": 4.0, "min": 75000},
-                {"max": None, "rate": 3.0, "min": 0},
-            ]
-        },
+        default_commission_rate=Decimal("10.00"),
     )
     db.add(product)
     db.commit()

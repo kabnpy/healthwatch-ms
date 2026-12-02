@@ -15,6 +15,7 @@ from app.models import (
     Renewal,
     RenewalStatus,
     RiskNote,
+    RiskNoteStatus,
     TransactionType,
 )
 
@@ -71,12 +72,14 @@ def test_dashboard_summary_counts_and_queues(
     exp_note = RiskNote(
         policy_id=expiring_policy.id,
         transaction_type=TransactionType.NEW_BUSINESS,
+        status=RiskNoteStatus.ISSUED,
         coverage_start=today - timedelta(days=355),
         coverage_end=today + timedelta(days=10),
     )
     lap_note = RiskNote(
         policy_id=lapsed_policy.id,
         transaction_type=TransactionType.NEW_BUSINESS,
+        status=RiskNoteStatus.ISSUED,
         coverage_start=today - timedelta(days=400),
         coverage_end=today - timedelta(days=35),
     )
@@ -149,6 +152,7 @@ def test_dashboard_summary_no_truncation_over_200_policies(
         RiskNote(
             policy_id=p.id,
             transaction_type=TransactionType.NEW_BUSINESS,
+            status=RiskNoteStatus.ISSUED,
             coverage_start=today - timedelta(days=180),
             coverage_end=today + timedelta(days=5)
             if idx == 204

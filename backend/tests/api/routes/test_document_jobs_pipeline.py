@@ -20,6 +20,7 @@ from app.models import (
     TransactionType,
 )
 from app.services.document_renderer import DocumentRenderer
+from tests.utils.client import create_random_client
 
 
 @pytest.fixture(autouse=True)
@@ -269,9 +270,11 @@ def test_document_job_idempotency_key_deduplication(
 
     from app.models import DocumentJob
 
+    client_obj = create_random_client(db)
     idem_key = f"idem-{uuid.uuid4().hex}"
     payload = {
         "resource_type": DocumentJobResourceType.STATEMENT.value,
+        "resource_id": str(client_obj.id),
         "snapshot_data": {"note": "first"},
     }
 
@@ -334,6 +337,7 @@ def test_document_job_idempotency_key_deduplication(
 def test_document_job_process_failure_marks_job_failed(
     client: TestClient,
     superuser_token_headers: dict[str, str],
+    db: Session,
     monkeypatch,
 ) -> None:
     class FailingPdfRasterizer:
@@ -341,11 +345,15 @@ def test_document_job_process_failure_marks_job_failed(
             raise RuntimeError("Playwright browser launch failed")
 
     monkeypatch.setattr(DocumentRenderer, "pdf_rasterizer", FailingPdfRasterizer())
+    client_obj = create_random_client(db)
 
     r_enq = client.post(
         f"{settings.API_V1_STR}/document-jobs/",
         headers=superuser_token_headers,
-        json={"resource_type": DocumentJobResourceType.STATEMENT.value},
+        json={
+            "resource_type": DocumentJobResourceType.STATEMENT.value,
+            "resource_id": str(client_obj.id),
+        },
     )
     assert r_enq.status_code == 202
     job_id = r_enq.json()["id"]
@@ -454,17 +462,22 @@ def test_risk_note_snapshot_frozen_at_enqueue_time(
 def test_enqueue_schedules_background_processing_and_process_rejects_succeeded(
     client: TestClient,
     superuser_token_headers: dict[str, str],
+    db: Session,
     monkeypatch,
 ) -> None:
     monkeypatch.setattr(
         "app.services.document.storage.save_file",
         lambda file, filename, folder="": f"{folder}/{filename}",
     )
+    client_obj = create_random_client(db)
 
     r_enq = client.post(
         f"{settings.API_V1_STR}/document-jobs/",
         headers=superuser_token_headers,
-        json={"resource_type": DocumentJobResourceType.STATEMENT.value},
+        json={
+            "resource_type": DocumentJobResourceType.STATEMENT.value,
+            "resource_id": str(client_obj.id),
+        },
     )
     assert r_enq.status_code == 202
     job_id = r_enq.json()["id"]
@@ -488,11 +501,16 @@ def test_enqueue_schedules_background_processing_and_process_rejects_succeeded(
 def test_delete_document_job_generated_document_returns_409_conflict(
     client: TestClient,
     superuser_token_headers: dict[str, str],
+    db: Session,
 ) -> None:
+    client_obj = create_random_client(db)
     r_enq = client.post(
         f"{settings.API_V1_STR}/document-jobs/",
         headers=superuser_token_headers,
-        json={"resource_type": DocumentJobResourceType.STATEMENT.value},
+        json={
+            "resource_type": DocumentJobResourceType.STATEMENT.value,
+            "resource_id": str(client_obj.id),
+        },
     )
     assert r_enq.status_code == 202
     job_id = r_enq.json()["id"]
@@ -524,10 +542,12 @@ def test_process_document_job_returns_failed_job_on_runtime_error(
         DocumentJobResourceType,
         DocumentJobStatus,
     )
+    from tests.utils.insurance import create_random_invoice
 
+    inv = create_random_invoice(db)
     job = DocumentJob(
         resource_type=DocumentJobResourceType.INVOICE,
-        resource_id=uuid.uuid4(),
+        resource_id=inv.id,
         status=DocumentJobStatus.FAILED,
         idempotency_key=f"retry-test-{uuid.uuid4()}",
         error_message="Initial failure",

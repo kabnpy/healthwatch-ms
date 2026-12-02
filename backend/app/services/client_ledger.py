@@ -653,8 +653,6 @@ class ClientLedgerService:
             .order_by(Invoice.date_issued.asc())
         ).all()
 
-        total_invoiced = sum((inv.total_amount for inv in invoices), Decimal("0.00"))
-
         invoice_ids = [inv.id for inv in invoices]
         if invoice_ids:
             allocations = session.exec(

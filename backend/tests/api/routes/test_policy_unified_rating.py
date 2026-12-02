@@ -12,7 +12,6 @@ from app.models import (
     Insurer,
     PremiumCalculation,
     PricingMethod,
-    ,
     Product,
     RateBracket,
     RateTableStatus,
@@ -24,7 +23,7 @@ from app.models import (
 def _create_insurer_and_product(
     db: Session,
     *,
-    pricing_strategy:  = .PERCENTAGE,
+    is_manual_pricing: bool = False,
     default_commission_rate: Decimal = Decimal("10.00"),
     class_of_insurance: str = "Motor Private",
 ) -> Product:
@@ -36,6 +35,7 @@ def _create_insurer_and_product(
         insurer_id=insurer.id,
         name=f"Product-{uuid.uuid4().hex[:6]}",
         class_of_insurance=class_of_insurance,
+        is_manual_pricing=is_manual_pricing,
         default_commission_rate=default_commission_rate,
     )
     db.add(product)

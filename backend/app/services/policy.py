@@ -261,11 +261,11 @@ class PolicyService:
             result=result,
             user_id=current_user_id,
         )
-        if product.class_of_insurance == "Motor":
+        if PolicyService.is_motor_product(product):
             PolicyService._sync_motor_vehicle(
                 session=session,
                 policy_id=policy.id,
-                risk_details=policy_in.risk_details or {},
+                risk_details=effective_snapshot,
             )
         session.commit()
         session.refresh(policy)
@@ -554,6 +554,13 @@ class PolicyService:
         )
 
     @staticmethod
+    def is_motor_product(product: Product | None) -> bool:
+        """Return True if the product belongs to a Motor insurance class."""
+        return bool(
+            product and "motor" in product.class_of_insurance.strip().lower()
+        )
+
+    @staticmethod
     def issue_risk_note(
         *,
         session: Session,
@@ -632,6 +639,8 @@ class PolicyService:
         coverage_start, coverage_end = calculate_annual_renewal_period(
             prior_note.coverage_end if prior_note else None
         )
+
+        from app.models import PremiumCalculation
 
         calc = (
             session.get(PremiumCalculation, calculation_id)
@@ -920,14 +929,21 @@ class PolicyService:
 
         # Active PremiumCalculation
         active_calc: PremiumCalculation | None = None
-        if active_rn is not None and active_rn.calculation_id is not None and session is not None:
-            active_calc = session.get(PremiumCalculation, active_rn.calculation_id)
-        elif session is not None:
+        if session is not None:
             active_calc = session.exec(
                 select(PremiumCalculation)
-                .where(PremiumCalculation.policy_id == policy.id)
+                .where(
+                    PremiumCalculation.policy_id == policy.id,
+                    PremiumCalculation.is_selected.is_(True),  # type: ignore[attr-defined]
+                )
                 .order_by(PremiumCalculation.created_at.desc())  # type: ignore[attr-defined]
             ).first()
+            if active_calc is None:
+                active_calc = session.exec(
+                    select(PremiumCalculation)
+                    .where(PremiumCalculation.policy_id == policy.id)
+                    .order_by(PremiumCalculation.created_at.desc())  # type: ignore[attr-defined]
+                ).first()
 
         if active_calc is not None:
             res.active_calculation = PremiumCalculationPublic.model_validate(active_calc)
@@ -977,21 +993,22 @@ class PolicyService:
         """Create or update the primary Vehicle record for a Motor Policy from risk_details."""
         from app.models import Vehicle
 
-        reg = (
-            risk_details.get("registration_number")
-            or risk_details.get("Registration")
-            or risk_details.get("reg_no")
+        vehicle_data = (
+            risk_details["vehicle"]
+            if isinstance(risk_details.get("vehicle"), dict)
+            else risk_details
         )
+        reg = vehicle_data.get("registration_number")
         if not reg or not str(reg).strip():
             return None
 
         reg_str = str(reg).strip().upper()
-        make = str(risk_details.get("make") or risk_details.get("Make") or "Unknown").strip()
-        model = str(risk_details.get("model") or risk_details.get("Model") or "Unknown").strip()
-        raw_year = risk_details.get("year") or risk_details.get("year_of_manufacture") or risk_details.get("Year")
+        make = str(vehicle_data.get("make") or "Unknown").strip()
+        model = str(vehicle_data.get("model") or "Unknown").strip()
+        raw_year = vehicle_data.get("year_of_manufacture") or vehicle_data.get("year")
         year = int(raw_year) if raw_year is not None else date.today().year
-        raw_sum = risk_details.get("sum_insured") or risk_details.get("Sum Insured") or 0
-        sum_insured = Decimal(str(raw_sum)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        raw_sum = vehicle_data.get("sum_insured") or vehicle_data.get("insured_value") or 0
+        insured_value = Decimal(str(raw_sum)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
         existing = session.exec(
             select(Vehicle).where(
@@ -1003,8 +1020,8 @@ class PolicyService:
         if existing is not None:
             existing.make = make
             existing.model = model
-            existing.year = year
-            existing.sum_insured = sum_insured
+            existing.year_of_manufacture = year
+            existing.insured_value = insured_value
             session.add(existing)
             return existing
 
@@ -1013,8 +1030,8 @@ class PolicyService:
             registration_number=reg_str,
             make=make,
             model=model,
-            year=year,
-            sum_insured=sum_insured,
+            year_of_manufacture=year,
+            insured_value=insured_value,
         )
         session.add(vehicle)
         return vehicle
@@ -1031,7 +1048,7 @@ class PolicyService:
             raise PolicyNotFoundError("Policy not found")
 
         product = session.get(Product, policy.product_id) if policy.product_id else None
-        if product is None or product.class_of_insurance != "Motor":
+        if not PolicyService.is_motor_product(product):
             raise PolicyValidationError("Vehicles can only be attached to Motor policies")
 
         db_vehicle = Vehicle.model_validate(vehicle_in)

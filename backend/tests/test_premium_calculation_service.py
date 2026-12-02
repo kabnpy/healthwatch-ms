@@ -164,8 +164,8 @@ def test_policy_and_renewal_is_selected_scoping(db: Session) -> None:
     db.refresh(renewal)
     assert pol_calc_1.is_selected is True
     assert ren_calc_1.is_selected is True
-    assert renewal.selected_calculation_id == ren_calc_1.id
-    assert renewal.proposed_premium == Decimal("45000.00")
+    # #253: PremiumCalculationService no longer directly mutates Renewal (owned by RenewalService.bind_calculation)
+    assert renewal.selected_calculation_id is None
 
     # 3. Record Policy-level calc 2 (selected) -> unselects pol_calc_1, keeps ren_calc_1 selected!
     pol_calc_2 = PremiumCalculationService.record_calculation(

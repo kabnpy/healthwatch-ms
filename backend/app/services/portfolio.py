@@ -250,6 +250,7 @@ class PortfolioService:
         client_id: uuid.UUID | None = None,
         policy_id: uuid.UUID | None = None,
         renewal_id: uuid.UUID | None = None,
+        claim_id: uuid.UUID | None = None,
     ) -> Any:
         statement = select(Activity)
         if client_id is not None:
@@ -258,6 +259,8 @@ class PortfolioService:
             statement = statement.where(Activity.policy_id == policy_id)
         if renewal_id is not None:
             statement = statement.where(Activity.renewal_id == renewal_id)
+        if claim_id is not None:
+            statement = statement.where(Activity.claim_id == claim_id)
         return statement
 
     @staticmethod
@@ -272,6 +275,7 @@ class PortfolioService:
             client_id=activity_in.client_id,
             policy_id=activity_in.policy_id,
             renewal_id=activity_in.renewal_id,
+            claim_id=activity_in.claim_id,
             activity_type=activity_in.activity_type,
             body=activity_in.body,
             created_by_id=created_by_id,
@@ -290,10 +294,14 @@ class PortfolioService:
         client_id: uuid.UUID | None = None,
         policy_id: uuid.UUID | None = None,
         renewal_id: uuid.UUID | None = None,
+        claim_id: uuid.UUID | None = None,
     ) -> tuple[list[Activity], int]:
         """Return paginated Activities ordered newest-first and total count."""
         base = PortfolioService._activity_base_query(
-            client_id=client_id, policy_id=policy_id, renewal_id=renewal_id
+            client_id=client_id,
+            policy_id=policy_id,
+            renewal_id=renewal_id,
+            claim_id=claim_id,
         )
         count = session.exec(select(func.count()).select_from(base.subquery())).one()
         items = list(

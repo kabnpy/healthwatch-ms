@@ -40,6 +40,7 @@ def _seed_client_and_product(
 
     client = Client(
         name=f"ProjClient-{uuid.uuid4().hex[:6]}",
+        kra_pin=f"A{uuid.uuid4().hex[:9].upper()}",
         email=f"proj-{uuid.uuid4().hex[:6]}@example.com",
         phone="0712345678",
     )
@@ -141,7 +142,7 @@ def test_policy_to_public_hydrates_motor_and_medical_consistently(
     summary = get_dashboard_summary(db, as_of=today)
     assert summary is not None
 
-    horizon = RenewalService.get_renewal_horizon(session=db, as_of=today)
+    horizon = RenewalService.get_horizon(session=db, as_of=today)
     assert horizon is not None
 
 
@@ -160,8 +161,8 @@ def test_vehicle_crud_validates_policy_and_motor_class(db: Session) -> None:
                 registration_number="KDA 999Z",
                 make="Toyota",
                 model="Corolla",
-                year=2020,
-                sum_insured=Decimal("1500000.00"),
+                year_of_manufacture=2020,
+                insured_value=Decimal("1500000.00"),
             ),
         )
 
@@ -184,8 +185,8 @@ def test_vehicle_crud_validates_policy_and_motor_class(db: Session) -> None:
                 registration_number="KDA 999Z",
                 make="Toyota",
                 model="Corolla",
-                year=2020,
-                sum_insured=Decimal("1500000.00"),
+                year_of_manufacture=2020,
+                insured_value=Decimal("1500000.00"),
             ),
         )
 
@@ -197,8 +198,12 @@ def test_motor_policy_issuance_auto_creates_vehicle(db: Session) -> None:
     from app.models import PolicyCreateExtended, Vehicle
 
     motor_client, motor_product = _seed_client_and_product(db, product_class="Motor")
+    motor_product.is_manual_pricing = True
+    db.add(motor_product)
+    db.commit()
     today = date.today()
     reg = f"KDB {uuid.uuid4().hex[:3].upper()}X"
+    cov_end = date(today.year + 1, today.month, today.day)
 
     policy = PolicyService.create_policy(
         session=db,
@@ -209,16 +214,26 @@ def test_motor_policy_issuance_auto_creates_vehicle(db: Session) -> None:
             status=PolicyStatus.ACTIVE,
             inception_date=today,
             coverage_start=today,
-            coverage_end=date(today.year + 1, today.month, today.day),
+            coverage_end=cov_end,
             risk_details={
                 "registration_number": reg,
                 "make": "Subaru",
                 "model": "Forester",
                 "year": 2021,
                 "sum_insured": 2500000,
-                "net_premium": 75000,
+                "manual_net_premium": "75000.00",
             },
         ),
+        risk_details={
+            "registration_number": reg,
+            "make": "Subaru",
+            "model": "Forester",
+            "year": 2021,
+            "sum_insured": 2500000,
+            "manual_net_premium": "75000.00",
+        },
+        coverage_start=today,
+        coverage_end=cov_end,
     )
 
     vehicles = db.exec(
@@ -228,4 +243,4 @@ def test_motor_policy_issuance_auto_creates_vehicle(db: Session) -> None:
     assert vehicles[0].registration_number == reg
     assert vehicles[0].make == "Subaru"
     assert vehicles[0].model == "Forester"
-    assert vehicles[0].sum_insured == Decimal("2500000.00")
+    assert vehicles[0].insured_value == Decimal("2500000.00")

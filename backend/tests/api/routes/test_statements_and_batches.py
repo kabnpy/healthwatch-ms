@@ -152,19 +152,19 @@ def test_document_job_async_contract(
     job_id = job["id"]
     assert job["status"] == DocumentJobStatus.PENDING.value
 
-    # 2. Poll status
+    # 2. Poll status (BackgroundTasks already processed the job to SUCCEEDED)
     r_poll = client.get(
         f"{settings.API_V1_STR}/document-jobs/{job_id}",
         headers=superuser_token_headers,
     )
     assert r_poll.status_code == 200
+    polled = r_poll.json()
+    assert polled["status"] == DocumentJobStatus.SUCCEEDED.value
+    assert polled["document_id"] is not None
 
-    # 3. Process Job -> triggers execution
+    # 3. Re-processing a SUCCEEDED job returns 409 Conflict
     r_proc = client.post(
         f"{settings.API_V1_STR}/document-jobs/{job_id}/process",
         headers=superuser_token_headers,
     )
-    assert r_proc.status_code == 200
-    processed = r_proc.json()
-    assert processed["status"] == DocumentJobStatus.SUCCEEDED.value
-    assert "pdf" in processed["snapshot_data"]["generated_storage_key"]
+    assert r_proc.status_code == 409

@@ -66,9 +66,9 @@ def test_prorata_midterm_increase():
     )
     assert res["delta_net"] == Decimal("5000.00")
     assert res["delta_comm"] == Decimal("500.00")
-    assert res["delta_levies"]["Training Levy"] == Decimal("10.00")
-    assert res["delta_levies"]["PHCF"] == Decimal("12.50")
-    assert res["delta_levies"]["Stamp Duty"] == Decimal("0.00")
+    assert res["delta_levies"]["training_levy"] == Decimal("10.00")
+    assert res["delta_levies"]["phcf"] == Decimal("12.50")
+    assert res["delta_levies"]["stamp_duty"] == Decimal("0.00")
     assert res["delta_total"] == Decimal("5022.50")
     assert (
         res["financial_breakdown"]["prorata_info"]["remaining_days"] == "180"
@@ -167,8 +167,8 @@ def test_prorata_coverage_reduction():
     )
     assert res["delta_net"] == Decimal("-5000.00")
     assert res["delta_comm"] == Decimal("-500.00")
-    assert res["delta_levies"]["Training Levy"] == Decimal("-10.00")
-    assert res["delta_levies"]["PHCF"] == Decimal("-12.50")
+    assert res["delta_levies"]["training_levy"] == Decimal("-10.00")
+    assert res["delta_levies"]["phcf"] == Decimal("-12.50")
     assert res["delta_total"] == Decimal("-5022.50")
 
 
@@ -236,7 +236,7 @@ def test_prorata_preserves_flat_stamp_duty():
         coverage_end=date(2026, 12, 27),  # 360 days
         effective_date=date(2026, 6, 30),  # 180 days remaining (factor 0.5)
     )
-    assert res["delta_levies"]["Training Levy"] == Decimal("10.00")
-    assert res["delta_levies"]["PHCF"] == Decimal("12.50")
-    assert res["delta_levies"]["Stamp Duty"] == Decimal("40.00")
+    assert res["delta_levies"]["training_levy"] == Decimal("10.00")
+    assert res["delta_levies"]["phcf"] == Decimal("12.50")
+    assert res["delta_levies"]["stamp_duty"] == Decimal("40.00")
     assert res["delta_total"] == Decimal("5062.50")

@@ -13,7 +13,6 @@ from app.models import (
     PolicyStatus,
     PremiumCalculation,
     PricingMethod,
-    ,
     Product,
     RateBracket,
     RateTableStatus,
@@ -650,7 +649,12 @@ def test_create_endorsement_supersedes_all_issued_risk_notes_and_chains_previous
 
 
 def test_create_risk_note_revision_rejects_medical_policy(db: Session) -> None:
-    from app.models import RiskNoteCreate, RiskNoteRevisionCreate, RiskNoteStatus, TransactionType
+    from app.models import (
+        RiskNoteCreate,
+        RiskNoteRevisionCreate,
+        RiskNoteStatus,
+        TransactionType,
+    )
 
     insurer = Insurer(name=f"MedRevIns-{uuid.uuid4().hex[:6]}")
     db.add(insurer)
@@ -702,7 +706,7 @@ def test_create_risk_note_revision_rejects_medical_policy(db: Session) -> None:
         ),
     )
 
-    from app.models import RiskNoteCreate, RiskNoteRevisionCreate, RiskNoteStatus, TransactionType, User
+    from app.models import RiskNoteCreate, RiskNoteStatus, TransactionType, User
     user = db.exec(select(User)).first()
     assert user is not None
 
@@ -718,7 +722,12 @@ def test_create_risk_note_revision_rejects_medical_policy(db: Session) -> None:
 def test_create_risk_note_revision_supersedes_all_issued_notes_and_guards_replaced(
     db: Session,
 ) -> None:
-    from app.models import RiskNoteCreate, RiskNoteRevisionCreate, RiskNoteStatus, TransactionType
+    from app.models import (
+        RiskNoteCreate,
+        RiskNoteRevisionCreate,
+        RiskNoteStatus,
+        TransactionType,
+    )
 
     client, product = _seed_rating_product(db)
     policy = policy_service.create_policy(
@@ -762,7 +771,7 @@ def test_create_risk_note_revision_supersedes_all_issued_notes_and_guards_replac
         ),
     )
 
-    from app.models import RiskNoteCreate, RiskNoteRevisionCreate, RiskNoteStatus, TransactionType, User
+    from app.models import RiskNoteCreate, RiskNoteStatus, TransactionType, User
     user = db.exec(select(User)).first()
     assert user is not None
 
