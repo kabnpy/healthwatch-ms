@@ -6,8 +6,10 @@ from fastapi.responses import FileResponse
 
 from app.api.deps import AnyStaff, SecurityDep, SessionDep
 from app.models import (
+    DocumentEntityType,
     DocumentPublic,
     DocumentsPublic,
+    DocumentType,
 )
 from app.services.document import (
     DocumentConflictError,
@@ -47,9 +49,9 @@ async def upload_document(
     session: SessionDep,
     _current_user: AnyStaff,
     file: UploadFile = File(...),
-    entity_type: str = Form(...),
+    entity_type: DocumentEntityType = Form(...),
     entity_id: uuid.UUID = Form(...),
-    document_type: str = Form(...),
+    document_type: DocumentType = Form(...),
     metadata_json: str = Form(""),
 ) -> Any:
     """

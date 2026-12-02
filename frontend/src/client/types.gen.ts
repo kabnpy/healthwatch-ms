@@ -149,18 +149,12 @@ export type Body_documents_upload_document = {
      * File
      */
     file: Blob | File;
-    /**
-     * Entity Type
-     */
-    entity_type: string;
+    entity_type: DocumentEntityType;
     /**
      * Entity Id
      */
     entity_id: string;
-    /**
-     * Document Type
-     */
-    document_type: string;
+    document_type: DocumentType;
     /**
      * Metadata Json
      */
