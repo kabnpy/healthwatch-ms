@@ -71,6 +71,14 @@ class RenderedDocument:
     pdf_bytes: bytes | None = None
 
 
+class DocumentResourceNotFoundError(Exception):
+    """Raised when a document's target resource does not exist."""
+
+
+class UnsupportedDocumentResourceError(Exception):
+    """Raised when a document resource type is not yet implemented."""
+
+
 class PdfRasterizer(Protocol):
     """Adapter seam for rasterizing HTML into PDF bytes."""
 
@@ -169,36 +177,44 @@ class DocumentRenderer:
         override = dict(snapshot_override or {})
 
         if resource_type == DocumentJobResourceType.STATEMENT:
-            return cls._build_statement_snapshot(
+            snap = cls._build_statement_snapshot(
                 session=session,
                 target_id=resource_id,
                 override=override,
             )
+            if not snap.get("found", True):
+                raise DocumentResourceNotFoundError(
+                    f"Statement target {resource_id} not found"
+                )
+            return snap
 
         if resource_type == DocumentJobResourceType.RISK_NOTE:
-            return cls._build_risk_note_snapshot(
+            snap = cls._build_risk_note_snapshot(
                 session=session,
                 target_id=resource_id,
                 override=override,
             )
+            if not snap.get("found", True):
+                raise DocumentResourceNotFoundError(
+                    f"RiskNote {resource_id} not found"
+                )
+            return snap
 
         if resource_type == DocumentJobResourceType.INVOICE:
-            return cls._build_invoice_snapshot(
+            snap = cls._build_invoice_snapshot(
                 session=session,
                 target_id=resource_id,
                 override=override,
             )
+            if not snap.get("found", True):
+                raise DocumentResourceNotFoundError(
+                    f"Invoice {resource_id} not found"
+                )
+            return snap
 
-        # Invitation, InvoiceBatch, or other non-Statement resources
-        return {
-            "found": False,
-            "resource_type": resource_type.value,
-            "resource_id": str(resource_id) if resource_id else None,
-            "entity_type": None,
-            "entity_id": str(resource_id) if resource_id else None,
-            "filename": f"{resource_type.value}_{resource_id or 'preview'}.pdf",
-            **jsonable_encoder(override),
-        }
+        raise UnsupportedDocumentResourceError(
+            f"Document resource type '{resource_type.value}' is not yet supported"
+        )
 
     @classmethod
     def _build_risk_note_snapshot(

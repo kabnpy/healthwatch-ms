@@ -17,7 +17,11 @@ from app.services.document_job import (
     DocumentJobNotFoundError,
     DocumentJobService,
 )
-from app.services.document_renderer import DocumentRenderer
+from app.services.document_renderer import (
+    DocumentRenderer,
+    DocumentResourceNotFoundError,
+    UnsupportedDocumentResourceError,
+)
 
 router = APIRouter()
 
@@ -47,13 +51,18 @@ def enqueue_document_job(
     idempotency_key_header: str | None = Header(default=None, alias="Idempotency-Key"),
 ) -> Any:
     """Enqueue an asynchronous document generation job (202 Accepted)."""
-    job = DocumentJobService.enqueue_job(
-        session=session,
-        resource_type=request.resource_type,
-        resource_id=request.resource_id,
-        snapshot_data=request.snapshot_data,
-        idempotency_key=idempotency_key_header or request.idempotency_key,
-    )
+    try:
+        job = DocumentJobService.enqueue_job(
+            session=session,
+            resource_type=request.resource_type,
+            resource_id=request.resource_id,
+            snapshot_data=request.snapshot_data,
+            idempotency_key=idempotency_key_header or request.idempotency_key,
+        )
+    except DocumentResourceNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except UnsupportedDocumentResourceError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     if job.status == DocumentJobStatus.PENDING:
         background_tasks.add_task(DocumentJobService.process_job_in_background, job.id)
     return job
@@ -82,11 +91,16 @@ def preview_document_html(
     resource_id: uuid.UUID | None = None,
 ) -> Any:
     """Renders the canonical Jinja2 document HTML for instant browser preview with 100% print fidelity."""
-    rendered = DocumentRenderer.preview_html(
-        session=session,
-        resource_type=resource_type,
-        resource_id=resource_id,
-    )
+    try:
+        rendered = DocumentRenderer.preview_html(
+            session=session,
+            resource_type=resource_type,
+            resource_id=resource_id,
+        )
+    except DocumentResourceNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except UnsupportedDocumentResourceError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return HTMLResponse(content=rendered.html)
 
 
@@ -98,12 +112,17 @@ def preview_document_html_draft(
     request: DocumentPreviewDraftRequest,
 ) -> Any:
     """Renders the canonical Jinja2 document HTML with live draft snapshot overrides."""
-    rendered = DocumentRenderer.preview_html(
-        session=session,
-        resource_type=request.resource_type,
-        resource_id=request.resource_id,
-        snapshot_override=request.snapshot_data,
-    )
+    try:
+        rendered = DocumentRenderer.preview_html(
+            session=session,
+            resource_type=request.resource_type,
+            resource_id=request.resource_id,
+            snapshot_override=request.snapshot_data,
+        )
+    except DocumentResourceNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except UnsupportedDocumentResourceError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return HTMLResponse(content=rendered.html)
 
 
