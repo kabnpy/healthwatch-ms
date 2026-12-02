@@ -67,7 +67,10 @@ async def upload_document(
             document_type=document_type,
             mime_type=file.content_type,
             metadata=metadata_json,
+            verify_entity=True,
         )
+    except DocumentNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e))
     except DocumentValidationError as e:
         raise HTTPException(status_code=422, detail=str(e))
     except Exception as e:

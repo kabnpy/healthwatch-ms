@@ -50,6 +50,45 @@ class DocumentService:
     """Owns Document persistence, queries, and mutations."""
 
     @staticmethod
+    def verify_entity_exists(
+        *,
+        session: Session,
+        entity_type: str,
+        entity_id: uuid.UUID,
+    ) -> None:
+        """Verify the target domain entity exists before attaching an uploaded Document."""
+        from app.models import (
+            Claim,
+            Client,
+            DocumentEntityType,
+            PaymentRecord,
+            Policy,
+            Renewal,
+            RiskNote,
+            User,
+        )
+
+        entity_model_map = {
+            DocumentEntityType.CLIENT: Client,
+            DocumentEntityType.POLICY: Policy,
+            DocumentEntityType.RENEWAL: Renewal,
+            DocumentEntityType.CLAIM: Claim,
+            DocumentEntityType.USER: User,
+            DocumentEntityType.RISK_NOTE: RiskNote,
+            DocumentEntityType.PAYMENT: PaymentRecord,
+        }
+        try:
+            typed_entity = DocumentEntityType(entity_type)
+        except ValueError as exc:
+            raise DocumentValidationError(f"Unsupported entity_type: {entity_type}") from exc
+
+        model_cls = entity_model_map.get(typed_entity)
+        if model_cls is not None and session.get(model_cls, entity_id) is None:
+            raise DocumentNotFoundError(
+                f"{typed_entity.value} {entity_id} not found"
+            )
+
+    @staticmethod
     def store_document(
         *,
         session: Session,
@@ -63,8 +102,15 @@ class DocumentService:
         folder: str | None = None,
         storage_provider: StorageProvider = storage,
         commit: bool = True,
+        verify_entity: bool = False,
     ) -> Document:
         """Save binary to storage and persist Document metadata atomically."""
+        if verify_entity:
+            DocumentService.verify_entity_exists(
+                session=session,
+                entity_type=entity_type,
+                entity_id=entity_id,
+            )
         parsed_metadata = _parse_metadata(metadata)
         target_folder = folder if folder is not None else entity_type.lower()
         relative_path = storage_provider.save_file(

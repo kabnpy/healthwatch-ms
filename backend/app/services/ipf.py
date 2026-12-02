@@ -127,6 +127,22 @@ class IPFService:
     def create_ipf_agreement(
         *, session: Session, ipf_in: IPFAgreementCreate
     ) -> IPFAgreement:
+        from app.models import Client, Invoice, Policy
+
+        client = session.get(Client, ipf_in.client_id)
+        if not client:
+            raise IPFValidationError("Client not found for IPF agreement.")
+        policy = session.get(Policy, ipf_in.policy_id)
+        if not policy or policy.client_id != ipf_in.client_id:
+            raise IPFValidationError(
+                "Policy does not exist or does not belong to the specified client."
+            )
+        invoice = session.get(Invoice, ipf_in.invoice_id)
+        if not invoice or invoice.client_id != ipf_in.client_id:
+            raise IPFValidationError(
+                "Invoice does not exist or does not belong to the specified client."
+            )
+
         terms = IPFService.validate_and_calculate_terms(
             total_financed_amount=ipf_in.total_financed_amount,
             deposit_amount=ipf_in.deposit_amount,
@@ -139,6 +155,27 @@ class IPFService:
         session.commit()
         session.refresh(db_ipf)
         return db_ipf
+
+    @staticmethod
+    def _cleared_deposit_total(session: Session, invoice_id: uuid.UUID) -> Decimal:
+        from app.models import (
+            PaymentAllocation,
+            PaymentAllocationStatus,
+            PaymentRecord,
+            PaymentStatus,
+        )
+
+        total = session.exec(
+            select(func.coalesce(func.sum(PaymentAllocation.amount), 0))
+            .join(PaymentRecord, PaymentAllocation.payment_record_id == PaymentRecord.id)
+            .where(
+                PaymentAllocation.invoice_id == invoice_id,
+                PaymentAllocation.status == PaymentAllocationStatus.ACTIVE,
+                PaymentRecord.deleted_at.is_(None),  # type: ignore[union-attr]
+                PaymentRecord.status == PaymentStatus.ACTIVE,
+            )
+        ).one()
+        return Decimal(str(total))
 
     @staticmethod
     def update_ipf_agreement(
@@ -165,6 +202,14 @@ class IPFService:
                         else ""
                     )
                 )
+            if ipf_in.status == IPFStatus.GUARANTEED:
+                cleared_total = IPFService._cleared_deposit_total(
+                    session, db_ipf.invoice_id
+                )
+                if cleared_total < db_ipf.deposit_amount:
+                    raise IPFValidationError(
+                        f"Cleared deposit allocations ({cleared_total}) are less than required deposit ({db_ipf.deposit_amount}) for GUARANTEE."
+                    )
 
         update_data = ipf_in.model_dump(exclude_unset=True)
         db_ipf.sqlmodel_update(update_data)

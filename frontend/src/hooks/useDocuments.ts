@@ -28,18 +28,18 @@ export const useUploadDocument = () => {
   return useMutation({
     mutationFn: async (data: {
       file: File
-      entity_type: string
+      entity_type: DocumentEntityType
       entity_id: string
-      document_type: string
+      document_type: DocumentType
       metadata?: Record<string, any>
     }) => {
       return (
         await DocumentsService.uploadDocument({
           body: {
             file: data.file,
-            entity_type: data.entity_type as DocumentEntityType,
+            entity_type: data.entity_type,
             entity_id: data.entity_id,
-            document_type: data.document_type as DocumentType,
+            document_type: data.document_type,
             metadata_json: data.metadata ? JSON.stringify(data.metadata) : "",
           },
         })

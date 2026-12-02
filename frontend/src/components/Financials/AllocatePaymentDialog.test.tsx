@@ -93,14 +93,14 @@ describe("AllocatePaymentDialog", () => {
     fireEvent.click(opt1)
 
     const amountInput = screen.getByRole("spinbutton") as HTMLInputElement
-    expect(amountInput.value).toBe("3000")
+    expect(amountInput.value).toBe("3000.00")
 
-    // Select INV-002 (due 1200, available 3000 -> auto-filled to 1200)
+    // Select INV-002 (due 1200, available 3000 -> auto-filled to 1200.00)
     fireEvent.click(screen.getByRole("combobox"))
     const opt2 = screen.getByRole("option", { name: /INV-002/ })
     fireEvent.pointerDown(opt2)
     fireEvent.click(opt2)
-    expect(amountInput.value).toBe("1200")
+    expect(amountInput.value).toBe("1200.00")
 
     fireEvent.click(screen.getByRole("button", { name: "Post Allocation" }))
 

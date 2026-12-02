@@ -198,7 +198,7 @@ export function RecordPaymentModal({
           file: selectedFile,
           entity_type: "Client",
           entity_id: clientId,
-          document_type: "Proof of Payment",
+          document_type: "proof_of_payment",
           metadata: {
             method: paymentMethod,
             reference: validation.referenceNumber,

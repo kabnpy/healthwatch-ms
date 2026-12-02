@@ -21,24 +21,12 @@ import {
 } from "@/components/ui/select"
 import useCustomToast from "@/hooks/useCustomToast"
 import { useAllocatePayment } from "@/hooks/usePayments"
+import { toCents } from "@/utils/paymentRecording"
 
 export interface AllocatePaymentDialogProps {
   record: PaymentRecordPublic | null
   invoices: InvoicePublic[]
   onOpenChange: (open: boolean) => void
-}
-
-function toCents(value: string | number | null | undefined): number | null {
-  if (value === null || value === undefined) return null
-  const str = String(value).trim()
-  if (str === "") return null
-  const match = /^([+-])?(?:(\d+)(?:\.(\d*))?|\.(\d+))$/.exec(str)
-  if (!match) return null
-  const sign = match[1] === "-" ? -1 : 1
-  const whole = Number(match[2] ?? "0")
-  const fracStr = match[3] ?? match[4] ?? ""
-  const frac = fracStr.padEnd(2, "0").slice(0, 2)
-  return sign * (whole * 100 + Number(frac))
 }
 
 function formatKesFromCents(cents: number): string {
@@ -188,11 +176,11 @@ export function AllocatePaymentDialog({
                     setTargetInvoiceId(val)
                     const inv = availableInvoices.find((i) => i.id === val)
                     if (inv) {
-                      const maxAvail = Number(
-                        record.unallocated_amount || record.amount,
-                      )
-                      const due = Number(inv.balance_due || 0)
-                      setAmount(String(Math.min(maxAvail, due)))
+                      const availCents =
+                        toCents(record.unallocated_amount || record.amount) ?? 0
+                      const dueCents = toCents(inv.balance_due || 0) ?? 0
+                      const defaultCents = Math.min(availCents, dueCents)
+                      setAmount((defaultCents / 100).toFixed(2))
                     }
                   }}
                 >

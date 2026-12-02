@@ -32,28 +32,33 @@ import {
 import { DocumentViewerModal } from "./DocumentViewerModal"
 import { FileUploadZone } from "./FileUploadZone"
 
+import type { DocumentEntityType, DocumentType } from "@/client"
+
 interface DocumentManagerProps {
   entityId: string
-  entityType: "Client" | "Policy" | "Claim" | "Receipt"
+  entityType: DocumentEntityType
   title?: string
 }
 
-const DOCUMENT_PRESETS: Record<string, string[]> = {
+const DOCUMENT_PRESETS: Partial<Record<DocumentEntityType, DocumentType[]>> = {
   Policy: [
-    "Logbook",
-    "Valuation Report",
-    "Police Abstract",
-    "Policy Schedule",
-    "Cover Note",
+    "logbook",
+    "valuation_report",
+    "police_abstract",
+    "policy_schedule",
+    "cover_note",
+    "insurer_receipt",
+    "ipf_commitment_letter",
   ],
   Client: [
-    "KRA PIN Certificate",
-    "National ID / Passport",
-    "Certificate of Incorporation",
-    "Utility Bill",
+    "kra_pin_certificate",
+    "national_id_passport",
+    "certificate_of_incorporation",
+    "utility_bill",
   ],
-  Claim: ["Accident Photos", "Repair Estimate", "Claim Form", "Police Report"],
-  Receipt: ["Proof of Payment", "Bank Slip", "M-Pesa Screenshot"],
+  Claim: ["accident_photos", "repair_estimate", "claim_form", "police_abstract"],
+  Payment: ["proof_of_payment", "insurer_receipt"],
+  Renewal: ["carrier_renewal_notice"],
 }
 
 function formatDocumentType(type: string): string {
@@ -84,7 +89,7 @@ export function DocumentManager({
   const form = useForm<z.infer<typeof uploadSchema>>({
     resolver: zodResolver(uploadSchema),
     defaultValues: {
-      document_type: DOCUMENT_PRESETS[entityType]?.[0] || "",
+      document_type: DOCUMENT_PRESETS[entityType]?.[0] || "other",
     },
   })
 
@@ -93,7 +98,7 @@ export function DocumentManager({
       file: values.file,
       entity_type: entityType,
       entity_id: entityId,
-      document_type: values.document_type,
+      document_type: values.document_type as DocumentType,
     })
     form.reset()
     setIsUploadOpen(false)
@@ -206,7 +211,7 @@ export function DocumentManager({
                             {formatDocumentType(type)}
                           </SelectItem>
                         ))}
-                        <SelectItem value="Other">Other</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
                       </SelectContent>
                     </Select>
                     {fieldState.invalid && (

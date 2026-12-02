@@ -69,7 +69,7 @@ def test_document_service_lifecycle_and_filtering(db: Session) -> None:
 
     import pytest
 
-    from app.models import DocumentCreate, DocumentEntityType, DocumentUpdate
+    from app.models import DocumentCreate, DocumentEntityType
     from app.services.document import DocumentNotFoundError, DocumentService
 
     entity_a = uuid.uuid4()
@@ -108,19 +108,20 @@ def test_document_service_lifecycle_and_filtering(db: Session) -> None:
     assert count_a == 1
     assert [d.id for d in docs_a] == [doc_a.id]
 
-    updated = DocumentService.update_document(
-        session=db,
-        document_id=doc_a.id,
-        document_in=DocumentUpdate(mime_type="image/png"),
-    )
-    assert updated.mime_type == "image/png"
-
     deleted = DocumentService.remove_document(session=db, document_id=doc_b.id)
     assert deleted.id == doc_b.id
     assert DocumentService.get_document(session=db, document_id=doc_b.id) is None
 
     with pytest.raises(DocumentNotFoundError):
         DocumentService.remove_document(session=db, document_id=doc_b.id)
+
+    # Entity existence verification rejects missing target entity
+    with pytest.raises(DocumentNotFoundError):
+        DocumentService.verify_entity_exists(
+            session=db,
+            entity_type=DocumentEntityType.CLIENT,
+            entity_id=uuid.uuid4(),
+        )
 
 
 def test_document_job_service_reads_and_retry_guards(db: Session) -> None:

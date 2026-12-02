@@ -94,7 +94,7 @@ describe("RecordPaymentModal", () => {
         file,
         entity_type: "Client",
         entity_id: "client-1",
-        document_type: "Proof of Payment",
+        document_type: "proof_of_payment",
         metadata: {
           method: "mpesa",
           reference: "MPESA123",

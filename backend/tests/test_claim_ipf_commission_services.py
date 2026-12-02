@@ -241,6 +241,43 @@ def test_ipf_service_crud_and_validation(db: Session) -> None:
     db.commit()
     db.refresh(doc)
 
+    # Commitment letter without cleared deposit allocations must still fail
+    with pytest.raises(IPFValidationError, match="Cleared deposit allocations"):
+        IPFService.update_ipf_agreement(
+            session=db,
+            ipf_id=agreement.id,
+            ipf_in=IPFAgreementUpdate(
+                status=IPFStatus.GUARANTEED,
+                commitment_letter_document_id=doc.id,
+            ),
+        )
+
+    # Record cleared deposit payment allocation >= deposit_amount
+    from app.models import (
+        PaymentAllocation,
+        PaymentMethod,
+        PaymentRecord,
+        PaymentStatus,
+    )
+
+    payment = PaymentRecord(
+        client_id=client_obj.id,
+        amount=Decimal("20000.00"),
+        unallocated_amount=Decimal("0.00"),
+        payment_method=PaymentMethod.MPESA,
+        reference_number=f"MPESA-IPF-{uuid.uuid4().hex[:6]}",
+        status=PaymentStatus.ACTIVE,
+    )
+    db.add(payment)
+    db.flush()
+    alloc = PaymentAllocation(
+        payment_record_id=payment.id,
+        invoice_id=invoice.id,
+        amount=Decimal("20000.00"),
+    )
+    db.add(alloc)
+    db.commit()
+
     updated = IPFService.update_ipf_agreement(
         session=db,
         ipf_id=agreement.id,
@@ -250,6 +287,24 @@ def test_ipf_service_crud_and_validation(db: Session) -> None:
         ),
     )
     assert updated.status == IPFStatus.GUARANTEED
+
+    # Cross-client ownership mismatch fails validation
+    other_client, _ = _seed_client_and_policy(db, "ipf-other")
+    with pytest.raises(IPFValidationError, match="does not belong"):
+        IPFService.create_ipf_agreement(
+            session=db,
+            ipf_in=IPFAgreementCreate(
+                client_id=other_client.id,
+                policy_id=policy.id,
+                invoice_id=invoice.id,
+                financier_name="NCBA IPF",
+                agreement_reference=f"IPF-OWN-{uuid.uuid4().hex[:6]}",
+                total_financed_amount=Decimal("100000.00"),
+                deposit_amount=Decimal("20000.00"),
+                number_of_installments=10,
+                monthly_installment=Decimal("8000.00"),
+            ),
+        )
 
     with pytest.raises(IPFNotFoundError):
         IPFService.get_ipf_agreement(session=db, ipf_id=uuid.uuid4())
@@ -448,3 +503,16 @@ def test_commission_service_and_routes(
     )
     assert r_list.status_code == 200
     assert r_list.json()["count"] == 2
+
+    # ADR-0002: Commission recognition eligibility gated on verified Insurer Receipt
+    _, policy = _seed_client_and_policy(db, "comm-elig")
+    assert CommissionService.is_recognition_eligible(session=db, policy_id=policy.id) is False
+    receipt_doc = Document(
+        entity_type=DocumentEntityType.POLICY,
+        entity_id=policy.id,
+        document_type=DocumentType.INSURER_RECEIPT,
+        file_path="uploads/insurer_receipt.pdf",
+    )
+    db.add(receipt_doc)
+    db.commit()
+    assert CommissionService.is_recognition_eligible(session=db, policy_id=policy.id) is True
