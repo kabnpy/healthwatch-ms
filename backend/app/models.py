@@ -66,7 +66,6 @@ class RiskNoteStatus(str, Enum):
     ISSUED = "Issued"
     REPLACED = "Replaced"  # superseded by a newer note on same policy
     CANCELLED = "Cancelled"
-    ACTIVE = "Issued"  # Alias for backward compatibility
 
 
 class RenewalStatus(str, Enum):
@@ -107,7 +106,6 @@ class PaymentAllocationStatus(str, Enum):
 class ActivityType(str, Enum):
     NOTE = "note"
     CALL = "call"
-    PHONE_CALL = "phone_call"
     EMAIL = "email"
     MEETING = "meeting"
     REMINDER = "reminder"
@@ -186,11 +184,6 @@ class ClaimStatus(str, Enum):
     SETTLED = "settled"
     DECLINED = "declined"
     CLOSED = "closed"
-    # Legacy aliases
-    REPORTED = "Reported"
-    ASSESSED = "Assessed"
-    PAID = "Paid"
-    REJECTED = "Rejected"
 
 
 class ClaimEventType(str, Enum):
@@ -211,43 +204,23 @@ class DocumentEntityType(str, Enum):
 
 
 class DocumentType(str, Enum):
-    INSURER_RECEIPT = "insurer_receipt"
-    PROOF_OF_PAYMENT = "proof_of_payment"
-    CARRIER_RENEWAL_NOTICE = "carrier_renewal_notice"
-    KYC_DOCUMENT = "kyc_document"
+    KRA_PIN_CERTIFICATE = "kra_pin_certificate"
+    NATIONAL_ID_PASSPORT = "national_id_passport"
+    CERTIFICATE_OF_INCORPORATION = "certificate_of_incorporation"
+    UTILITY_BILL = "utility_bill"
+    LOGBOOK = "logbook"
     VALUATION_REPORT = "valuation_report"
-    LOGBOOK = "Logbook"
-    ID = "ID"
-    VALUATION = "Valuation"
-    POLICE_ABSTRACT = "PoliceAbstract"
-    OTHER = "Other"
-    # Document Presets for UI consistency
-    KRA_PIN_CERTIFICATE = "KRA PIN Certificate"
-    NATIONAL_ID_PASSPORT = "National ID / Passport"
-    CERTIFICATE_OF_INCORPORATION = "Certificate of Incorporation"
-    UTILITY_BILL = "Utility Bill"
-    POLICY_SCHEDULE = "Policy Schedule"
-    COVER_NOTE = "Cover Note"
-    ACCIDENT_PHOTOS = "Accident Photos"
-    REPAIR_ESTIMATE = "Repair Estimate"
-    CLAIM_FORM = "Claim Form"
-    POLICE_REPORT = "Police Report"
-    BANK_SLIP = "Bank Slip"
-    MPESA_SCREENSHOT = "M-Pesa Screenshot"
-
-
-class InsuranceClass(str, Enum):
-    MOTOR_PRIVATE = "Motor Private"
-    MOTOR_COMMERCIAL = "Motor Commercial"
-    DOMESTIC_PACKAGE = "Domestic Package"
-    WIBA = "WIBA / Employers Liability"
-    FIRE_PERILS = "Fire & Perils"
-    BURGLARY = "Burglary & Theft"
-    MARINE_CARGO = "Marine Cargo"
-    MEDICAL = "Medical"
-    PERSONAL_ACCIDENT = "Personal Accident"
-    PROFESSIONAL_INDEMNITY = "Professional Indemnity"
-    TRAVEL = "Travel Insurance"
+    POLICY_SCHEDULE = "policy_schedule"
+    COVER_NOTE = "cover_note"
+    CARRIER_RENEWAL_NOTICE = "carrier_renewal_notice"
+    PROOF_OF_PAYMENT = "proof_of_payment"
+    INSURER_RECEIPT = "insurer_receipt"
+    IPF_COMMITMENT_LETTER = "ipf_commitment_letter"
+    POLICE_ABSTRACT = "police_abstract"
+    ACCIDENT_PHOTOS = "accident_photos"
+    REPAIR_ESTIMATE = "repair_estimate"
+    CLAIM_FORM = "claim_form"
+    OTHER = "other"
 
 
 # ==========================================

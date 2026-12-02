@@ -79,7 +79,7 @@ def test_get_active_policy_expirations_returns_latest_risk_note_and_utc_days_lef
     newer_rn = RiskNote(
         policy_id=active_policy.id,
         risk_note_number=f"RN-{uuid.uuid4().hex[:8]}",
-        status=RiskNoteStatus.ACTIVE,
+        status=RiskNoteStatus.ISSUED,
         transaction_type=TransactionType.NEW_BUSINESS,
         coverage_start=as_of - timedelta(days=350),
         coverage_end=as_of + timedelta(days=15),
@@ -115,7 +115,7 @@ def test_get_active_policy_expirations_returns_latest_risk_note_and_utc_days_lef
     lapsed_rn = RiskNote(
         policy_id=lapsed_policy.id,
         risk_note_number=f"RN-{uuid.uuid4().hex[:8]}",
-        status=RiskNoteStatus.ACTIVE,
+        status=RiskNoteStatus.ISSUED,
         transaction_type=TransactionType.NEW_BUSINESS,
         coverage_start=as_of - timedelta(days=350),
         coverage_end=as_of + timedelta(days=10),
@@ -162,7 +162,7 @@ def test_horizon_and_dashboard_produce_identical_expirations_and_delegate_renewa
         RiskNote(
             policy_id=policy_10d.id,
             risk_note_number=f"RN-{uuid.uuid4().hex[:8]}",
-            status=RiskNoteStatus.ACTIVE,
+            status=RiskNoteStatus.ISSUED,
             transaction_type=TransactionType.NEW_BUSINESS,
             coverage_start=as_of - timedelta(days=355),
             coverage_end=as_of + timedelta(days=10),

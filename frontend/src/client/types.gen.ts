@@ -79,7 +79,7 @@ export type ActivityPublic = {
 /**
  * ActivityType
  */
-export type ActivityType = 'note' | 'call' | 'phone_call' | 'email' | 'meeting' | 'reminder' | 'system';
+export type ActivityType = 'note' | 'call' | 'email' | 'meeting' | 'reminder' | 'system';
 
 /**
  * AdvisoryQuoteRequest
@@ -417,7 +417,7 @@ export type ClaimPublic = {
 /**
  * ClaimStatus
  */
-export type ClaimStatus = 'intimated' | 'documents_pending' | 'adjuster_appointed' | 'repairs_authorized' | 'discharge_voucher' | 'settled' | 'declined' | 'closed' | 'Reported' | 'Assessed' | 'Paid' | 'Rejected';
+export type ClaimStatus = 'intimated' | 'documents_pending' | 'adjuster_appointed' | 'repairs_authorized' | 'discharge_voucher' | 'settled' | 'declined' | 'closed';
 
 /**
  * ClaimUpdate
@@ -1069,7 +1069,7 @@ export type DocumentPublic = {
 /**
  * DocumentType
  */
-export type DocumentType = 'insurer_receipt' | 'proof_of_payment' | 'carrier_renewal_notice' | 'kyc_document' | 'valuation_report' | 'Logbook' | 'ID' | 'Valuation' | 'PoliceAbstract' | 'Other' | 'KRA PIN Certificate' | 'National ID / Passport' | 'Certificate of Incorporation' | 'Utility Bill' | 'Policy Schedule' | 'Cover Note' | 'Accident Photos' | 'Repair Estimate' | 'Claim Form' | 'Police Report' | 'Bank Slip' | 'M-Pesa Screenshot';
+export type DocumentType = 'kra_pin_certificate' | 'national_id_passport' | 'certificate_of_incorporation' | 'utility_bill' | 'logbook' | 'valuation_report' | 'policy_schedule' | 'cover_note' | 'carrier_renewal_notice' | 'proof_of_payment' | 'insurer_receipt' | 'ipf_commitment_letter' | 'police_abstract' | 'accident_photos' | 'repair_estimate' | 'claim_form' | 'other';
 
 /**
  * DocumentsPublic
@@ -3097,7 +3097,7 @@ export type RiskNoteRevisionCreate = {
 /**
  * RiskNoteStatus
  */
-export type RiskNoteStatus = 'Draft' | 'Issued' | 'Replaced' | 'Cancelled' | 'Issued';
+export type RiskNoteStatus = 'Draft' | 'Issued' | 'Replaced' | 'Cancelled';
 
 /**
  * RiskNotesPublic

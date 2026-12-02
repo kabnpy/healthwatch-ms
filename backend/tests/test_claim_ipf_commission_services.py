@@ -366,7 +366,7 @@ def test_claims_advocacy_summary_open_claims_and_issued_risk_notes(
             claim_number=f"CLM-OPEN-{uuid.uuid4().hex[:6]}",
             date_of_loss=datetime.now(UTC),
             description="Open claim",
-            status=ClaimStatus.REPORTED,
+            status=ClaimStatus.INTIMATED,
             reserve_amount=Decimal("25000.00"),
         )
     )

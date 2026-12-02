@@ -39,7 +39,7 @@ def test_claims_lifecycle_and_advocacy_summary(
     risk_note = RiskNote(
         policy_id=policy.id,
         transaction_type=TransactionType.NEW_BUSINESS,
-        status=RiskNoteStatus.ACTIVE,
+        status=RiskNoteStatus.ISSUED,
         coverage_start=date(2026, 1, 1),
         coverage_end=date(2026, 12, 31),
         net_premium=Decimal("200000.00"),  # 200,000 net earned premium
