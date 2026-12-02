@@ -7,7 +7,7 @@ from typing import Any, BinaryIO
 from sqlmodel import Session, func, select
 
 from app.core.storage import StorageProvider, storage
-from app.models import Document, DocumentCreate, DocumentUpdate
+from app.models import Document, DocumentCreate
 
 
 class DocumentNotFoundError(LookupError):
@@ -160,25 +160,6 @@ class DocumentService:
         ).one()
         items = list(session.exec(statement.offset(skip).limit(limit)).all())
         return items, count
-
-    @staticmethod
-    def update_document(
-        *,
-        session: Session,
-        document_id: uuid.UUID,
-        document_in: DocumentUpdate,
-    ) -> Document:
-        """Update an existing Document atomically."""
-        db_document = session.get(Document, document_id)
-        if not db_document:
-            raise DocumentNotFoundError("Document not found")
-
-        document_data = document_in.model_dump(exclude_unset=True)
-        db_document.sqlmodel_update(document_data)
-        session.add(db_document)
-        session.commit()
-        session.refresh(db_document)
-        return db_document
 
     @staticmethod
     def remove_document(

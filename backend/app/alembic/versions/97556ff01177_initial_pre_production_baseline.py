@@ -670,4 +670,28 @@ def downgrade():
     op.drop_index(op.f('ix_taxraterule_code'), table_name='taxraterule')
     op.drop_table('taxraterule')
     op.drop_table('document')
+    for enum_name in (
+        'activitytype',
+        'benefitcalculationtype',
+        'businessevent',
+        'claimstatus',
+        'documententitytype',
+        'documentjobresourcetype',
+        'documentjobstatus',
+        'documenttype',
+        'invoicestatus',
+        'ipfstatus',
+        'paymentallocationstatus',
+        'paymentmethod',
+        'paymentstatus',
+        'policystatus',
+        'pricingmethod',
+        'productline',
+        'ratetablestatus',
+        'renewalstatus',
+        'risknotestatus',
+        'transactiontype',
+        'userrole',
+    ):
+        op.execute(f"DROP TYPE IF EXISTS {enum_name}")
     # ### end Alembic commands ###
