@@ -705,8 +705,8 @@
         </tbody>
       </table>
     </div>
-    {% elif vehicle or (risk_note.cover_snapshot and (risk_note.cover_snapshot.vehicle or risk_note.cover_snapshot['VEHICLE DETAILS'])) %}
-    {% set v = vehicle or (risk_note.cover_snapshot.vehicle if risk_note.cover_snapshot.vehicle is mapping else risk_note.cover_snapshot['VEHICLE DETAILS']) %}
+    {% elif vehicle or (risk_note.cover_snapshot and risk_note.cover_snapshot.vehicle) %}
+    {% set v = vehicle or risk_note.cover_snapshot.vehicle %}
     <h2 class="section-title">Insured Vehicle Schedule</h2>
     <div class="grid-2">
       <div class="grid-col">
