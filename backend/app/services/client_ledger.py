@@ -645,7 +645,11 @@ class ClientLedgerService:
 
         invoices = session.exec(
             select(Invoice)
-            .where(Invoice.client_id == client_id)
+            .where(
+                Invoice.client_id == client_id,
+                Invoice.deleted_at.is_(None),
+                Invoice.status != InvoiceStatus.CANCELLED,
+            )
             .order_by(Invoice.date_issued.asc())
         ).all()
 
@@ -667,6 +671,7 @@ class ClientLedgerService:
         active_unallocated_payments = session.exec(
             select(PaymentRecord).where(
                 PaymentRecord.client_id == client_id,
+                PaymentRecord.deleted_at.is_(None),
                 PaymentRecord.status == PaymentStatus.ACTIVE,
                 PaymentRecord.unallocated_amount > Decimal("0.00"),
             )
@@ -835,9 +840,15 @@ class ClientLedgerService:
         inv_stmt = select(
             func.coalesce(func.sum(Invoice.total_amount), Decimal("0.00")),
             func.coalesce(func.sum(Invoice.balance_due), Decimal("0.00")),
+        ).where(
+            Invoice.deleted_at.is_(None),
+            Invoice.status != InvoiceStatus.CANCELLED,
         )
         pmt_stmt = select(
             func.coalesce(func.sum(PaymentRecord.unallocated_amount), Decimal("0.00"))
+        ).where(
+            PaymentRecord.deleted_at.is_(None),
+            PaymentRecord.status == PaymentStatus.ACTIVE,
         )
         if client_id is not None:
             inv_stmt = inv_stmt.where(Invoice.client_id == client_id)

@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { ExternalLink, Mail, Phone, Search, Users } from "lucide-react"
 import { useMemo, useState } from "react"
-import { ClientsService } from "@/client"
 import { AddClient } from "@/components/Clients/AddClient"
 import { ClientsTableSkeleton } from "@/components/Clients/ClientsTableSkeleton"
 import { type ClientRow, columns } from "@/components/Clients/columns"
@@ -14,22 +13,15 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { usePolicies } from "@/hooks/usePolicies"
+import { clientDataQueries } from "@/data/client"
 import { queryClient } from "@/queryClient"
-
-function getClientsQueryOptions() {
-  return {
-    queryFn: async () =>
-      (await ClientsService.readClients({ query: { skip: 0, limit: 100 } }))
-        .data,
-    queryKey: ["clients"],
-    staleTime: 1000 * 60 * 2, // 2 minutes fresh cache
-  }
-}
 
 export const Route = createFileRoute("/_layout/clients/")({
   component: Clients,
-  loader: () => queryClient.ensureQueryData(getClientsQueryOptions()),
+  loader: () =>
+    queryClient.ensureQueryData(
+      clientDataQueries.clients.list({ skip: 0, limit: 100 }),
+    ),
   head: () => ({
     meta: [
       {
@@ -57,26 +49,14 @@ function ClientsTable() {
     isLoading,
     isError,
     refetch,
-  } = useQuery(getClientsQueryOptions())
-
-  const { data: policies } = usePolicies(undefined, 0, 500)
-
-  const activePolicyCounts = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const policy of policies?.data ?? []) {
-      if (policy.status === "Active") {
-        counts.set(policy.client_id, (counts.get(policy.client_id) ?? 0) + 1)
-      }
-    }
-    return counts
-  }, [policies?.data])
+  } = useQuery(clientDataQueries.clients.list({ skip: 0, limit: 100 }))
 
   const enrichedClients: ClientRow[] = useMemo(() => {
     return (clients?.data ?? []).map((client) => ({
       ...client,
-      activePoliciesCount: activePolicyCounts.get(client.id) ?? 0,
+      activePoliciesCount: client.active_policy_count ?? 0,
     }))
-  }, [clients?.data, activePolicyCounts])
+  }, [clients?.data])
 
   const filteredClients = useMemo(() => {
     return enrichedClients.filter((client) => {

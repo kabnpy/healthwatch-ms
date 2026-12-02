@@ -286,61 +286,42 @@ export function PricingRulesInspector({ product }: PricingRulesInspectorProps) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                <TableRow>
-                  <TableCell className="font-medium text-xs">
-                    Section A: Residential Buildings
-                  </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
-                    Declared replacement reconstruction value
-                  </TableCell>
-                  <TableCell className="font-mono tabular-nums text-xs font-semibold text-right">
-                    0.12%
-                  </TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell className="font-medium text-xs">
-                    Section B: Household Contents
-                  </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
-                    Declared furniture, fixtures, and interior contents
-                  </TableCell>
-                  <TableCell className="font-mono tabular-nums text-xs font-semibold text-right">
-                    0.85%
-                  </TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell className="font-medium text-xs">
-                    Section C: All Risks Valuables
-                  </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
-                    Jewelry, portable electronics, mobile cameras
-                  </TableCell>
-                  <TableCell className="font-mono tabular-nums text-xs font-semibold text-right">
-                    1.75%
-                  </TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell className="font-medium text-xs">
-                    Section D: Domestic Servants (WIBA)
-                  </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
-                    Cooks, gardeners, housekeepers, security guards
-                  </TableCell>
-                  <TableCell className="font-mono tabular-nums text-xs font-semibold text-right">
-                    KES 1,200.00 / servant
-                  </TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell className="font-medium text-xs">
-                    Section E: Owners / Occupiers Liability
-                  </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
-                    Third-party bodily injury / property damage (KES 5M limit)
-                  </TableCell>
-                  <TableCell className="font-mono tabular-nums text-xs font-semibold text-right">
-                    KES 1,500.00 flat
-                  </TableCell>
-                </TableRow>
+                {brackets.length > 0 ? (
+                  brackets.map((bracket, idx) => {
+                    const rateNum = Number(bracket.rate_percent ?? 0)
+                    const flatNum = Number(
+                      bracket.flat_amount ?? bracket.minimum_premium ?? 0,
+                    )
+                    const rateDisplay =
+                      rateNum > 0
+                        ? `${(rateNum * 100).toFixed(2)}%`
+                        : `KES ${flatNum.toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                    return (
+                      <TableRow key={bracket.id ?? idx}>
+                        <TableCell className="font-medium text-xs">
+                          {bracket.bracket_name ?? `Section ${idx + 1}`}
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          {rateNum > 0
+                            ? "Percentage of declared sum insured"
+                            : "Flat / per-unit tariff"}
+                        </TableCell>
+                        <TableCell className="font-mono tabular-nums text-xs font-semibold text-right">
+                          {rateDisplay}
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })
+                ) : (
+                  <TableRow>
+                    <TableCell
+                      colSpan={3}
+                      className="text-center text-xs text-muted-foreground py-4"
+                    >
+                      No published RateTableVersion found for Domestic Package.
+                    </TableCell>
+                  </TableRow>
+                )}
               </TableBody>
             </Table>
           </CardContent>

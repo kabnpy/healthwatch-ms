@@ -37,10 +37,14 @@ vi.mock("@tanstack/react-router", async () => {
 })
 
 vi.mock("@/components/Renewals/RenewalTransitionSheet", () => ({
-  RenewalTransitionSheet: ({ isOpen, policy }: any) =>
-    isOpen ? (
-      <div data-testid="renewal-transition-sheet">{policy?.policy_number}</div>
-    ) : null,
+  RenewalTransitionSheet: ({
+    isOpen,
+    policyId,
+  }: {
+    isOpen: boolean
+    policyId?: string | null
+  }) =>
+    isOpen ? <div data-testid="renewal-transition-sheet">{policyId}</div> : null,
 }))
 
 import { Route } from "./renewals.index"
@@ -279,7 +283,7 @@ describe("RenewalsDeskPage data accuracy and terminology", () => {
     fireEvent.click(startBtn)
     expect(
       screen.getByTestId("renewal-transition-sheet").textContent,
-    ).toContain("POL-001")
+    ).toContain("pol-1")
   })
 })
 
@@ -394,5 +398,36 @@ describe("RenewalsDeskPage layout, calm zero-states, and responsive triage", () 
     expect(card.textContent).toContain("5d left")
     expect(card.textContent).toContain("Not Initiated")
     expect(card.textContent).toContain("Start Renewal")
+  })
+
+  it("exposes 61–90d horizon tab and displays 61–90 day policies", () => {
+    mockHorizonState = {
+      data: {
+        overdue: [],
+        "0_30": [],
+        "31_60": [],
+        "61_90": [
+          {
+            policy_id: "pol-90",
+            policy_number: "POL-090",
+            client_id: "c-90",
+            client_name: "Horizon 90 Client",
+            coverage_end: "2026-08-01",
+            days_left: 75,
+            renewal: null,
+          },
+        ],
+      },
+      isLoading: false,
+      isError: false,
+      refetch: mockRefetch,
+    }
+    const Component = Route.options.component!
+    render(<Component />)
+
+    const tab90 = screen.getByRole("tab", { name: /61–90/i })
+    expect(tab90).toBeDefined()
+    expect(tab90.textContent).toContain("61–90d")
+    expect(tab90.textContent).toContain("1")
   })
 })

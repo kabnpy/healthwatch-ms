@@ -4,7 +4,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel
 
-from app.api.deps import CurrentUser, SessionDep, StaffUser
+from app.api.deps import CurrentUser, FinanceUser, SessionDep
 from app.models import (
     InvoiceBatchesPublic,
     InvoiceBatchPublic,
@@ -57,7 +57,7 @@ def read_invoice_batch(
 def create_monthly_batch(
     *,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: FinanceUser,
     request: InvoiceBatchCreateRequest,
 ) -> Any:
     """Consolidate monthly client invoices into a single batch enforcing UNIQUE(client_id, billing_month)."""

@@ -11,10 +11,10 @@ from decimal import Decimal
 from sqlmodel import Session, select
 
 from app.models import (
+    Activity,
+    ActivityType,
     Claim,
     ClaimCreate,
-    ClaimEventCreate,
-    ClaimEventType,
     ClaimStatus,
     Client,
     Policy,
@@ -48,7 +48,7 @@ def seed_claims(
         reserve_amount: Decimal,
         settled_amount: Decimal | None,
         adjuster: str | None,
-        events: list[tuple[ClaimEventType, str]],
+        events: list[tuple[ActivityType, str]],
     ) -> Claim | None:
         policy = policies.get(policy_number)
         client = clients.get(client_pin)
@@ -82,8 +82,7 @@ def seed_claims(
                     date_reported=date_reported,
                     description=description,
                     loss_type=loss_type,
-                    loss_description=description,
-                    status=status,
+                                        status=status,
                     reserve_amount=reserve_amount,
                     settled_amount=settled_amount,
                     assigned_adjuster=adjuster,
@@ -126,19 +125,19 @@ def seed_claims(
         adjuster="AutoGlass Kenya Ltd.",
         events=[
             (
-                ClaimEventType.NOTIFICATION,
+                ActivityType.SYSTEM,
                 "Claim intimated by client with photographs of shattered front windscreen and driver statement.",
             ),
             (
-                ClaimEventType.ASSESSMENT,
+                ActivityType.NOTE,
                 "Inspection completed at AutoGlass Westlands branch. Certified OEM laminated replacement recommended.",
             ),
             (
-                ClaimEventType.CORRESPONDENCE,
+                ActivityType.EMAIL,
                 "Old Mutual claims advocacy team issued repair authorization voucher under free windscreen limit (KES 50,000).",
             ),
             (
-                ClaimEventType.PAYMENT,
+                ActivityType.SYSTEM,
                 "Underwriter remitted direct settlement of KES 35,000 to AutoGlass Kenya. Discharge voucher signed and closed.",
             ),
         ],
@@ -163,15 +162,15 @@ def seed_claims(
         adjuster="Inter-Ocean Loss Assessors Ltd.",
         events=[
             (
-                ClaimEventType.NOTIFICATION,
+                ActivityType.SYSTEM,
                 "Fleet supervisor reported collision at Mombasa container terminal with police abstract OB 42/18/10/2026.",
             ),
             (
-                ClaimEventType.ASSESSMENT,
+                ActivityType.NOTE,
                 "Independent assessor inspected vehicle at Mombasa yard; recommended OEM bumper replacement and chassis alignment check.",
             ),
             (
-                ClaimEventType.CORRESPONDENCE,
+                ActivityType.EMAIL,
                 "Old Mutual commercial lines claims adjuster authorized repairs at Associated Vehicle Assemblers (AVA) Mombasa.",
             ),
         ],
@@ -196,11 +195,11 @@ def seed_claims(
         adjuster="Prism Loss Adjusters Ltd.",
         events=[
             (
-                ClaimEventType.NOTIFICATION,
+                ActivityType.SYSTEM,
                 "Client notified agency of parking scratch; submitted third party driver contact details and police abstract.",
             ),
             (
-                ClaimEventType.ASSESSMENT,
+                ActivityType.NOTE,
                 "Adjuster appointed to inspect third party vehicle damage and verify garage estimate.",
             ),
         ],

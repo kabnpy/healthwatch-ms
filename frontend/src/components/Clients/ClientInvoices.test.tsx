@@ -50,6 +50,24 @@ vi.mock("@/hooks/usePayments", () => ({
     data: { data: [samplePayment], count: 1 },
     isLoading: false,
   }),
+  usePaymentAllocations: (_paymentRecordId?: string, invoiceId?: string) => ({
+    data: invoiceId
+      ? {
+          data: [
+            {
+              id: "alloc-1",
+              payment_record_id: "pay-1",
+              invoice_id: invoiceId,
+              amount: "2500.00",
+              allocated_at: "2026-01-16T10:00:00Z",
+              status: "ACTIVE",
+            },
+          ],
+          count: 1,
+        }
+      : { data: [], count: 0 },
+    isLoading: false,
+  }),
   useAllocatePayment: () => ({
     mutateAsync: mockAllocateMutateAsync,
     isPending: false,
@@ -133,5 +151,18 @@ describe("ClientInvoices", () => {
         data: { reversal_reason: "Duplicate MPESA entry" },
       })
     })
+  })
+
+  it("opens allocation history dialog when View Payment History is clicked on an invoice", async () => {
+    render(<ClientInvoices clientId="client-1" />)
+
+    fireEvent.click(screen.getByRole("button", { name: /open menu/i }))
+    fireEvent.click(await screen.findByText("View Payment History"))
+
+    expect(
+      await screen.findByText(/Payment History — INV-2026-001/i),
+    ).toBeTruthy()
+    expect(screen.getByText("ACTIVE")).toBeTruthy()
+    expect(screen.getAllByText(/2,500/).length).toBeGreaterThanOrEqual(2)
   })
 })

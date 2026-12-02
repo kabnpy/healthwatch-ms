@@ -39,7 +39,7 @@ export interface ProductClassification {
 export function classifyProduct(
   product?: Pick<
     EnhancedProduct,
-    "class_of_insurance" | "pricing_strategy"
+    "class_of_insurance" | "is_manual_pricing"
   > | null,
 ): ProductClassification {
   const insuranceClass = product?.class_of_insurance?.toLowerCase() ?? ""
@@ -47,7 +47,7 @@ export function classifyProduct(
     isPA: insuranceClass.includes("personal accident"),
     isMotor: insuranceClass.includes("motor"),
     isMotorPrivate: insuranceClass.includes("motor private"),
-    isManual: product?.pricing_strategy === "Manual",
+    isManual: Boolean(product?.is_manual_pricing),
   }
 }
 

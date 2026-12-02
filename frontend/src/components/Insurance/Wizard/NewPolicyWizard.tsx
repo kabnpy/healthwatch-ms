@@ -6,7 +6,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import useCustomToast from "@/hooks/useCustomToast"
-import { useCreatePolicy, useProducts } from "@/hooks/usePolicies"
+import { useProducts } from "@/hooks/useCatalog"
+import { useCreatePolicy } from "@/hooks/usePolicies"
 import { cn } from "@/lib/utils"
 import type { EnhancedProduct, WizardState } from "@/types/insurance"
 import { extractSumInsured } from "@/utils/coverSnapshot"

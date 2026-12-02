@@ -658,3 +658,93 @@ def test_get_ledger_summary_global_and_by_client(db: Session) -> None:
     assert summary_all.total_paid >= Decimal("400.25")
     assert summary_all.total_due >= Decimal("1100.25")
     assert summary_all.total_unallocated >= Decimal("200.00")
+
+
+def test_statement_and_ledger_summary_exclude_soft_deleted_and_cancelled(
+    db: Session,
+) -> None:
+    from datetime import date, timedelta
+    from decimal import Decimal
+
+    from app.models import (
+        Client,
+        Invoice,
+        InvoiceStatus,
+        PaymentMethod,
+        PaymentRecord,
+        PaymentStatus,
+        get_datetime_utc,
+    )
+
+    client = Client(
+        name="Soft Delete Filter Client",
+        kra_pin="A009876543Z",
+        email="soft-del@example.com",
+        phone="0700000099",
+    )
+    db.add(client)
+    db.flush()
+
+    active_inv = Invoice(
+        invoice_number="INV-SD-ACTIVE",
+        client_id=client.id,
+        date_issued=date.today(),
+        due_date=date.today() + timedelta(days=30),
+        total_amount=Decimal("1000.00"),
+        balance_due=Decimal("1000.00"),
+        status=InvoiceStatus.UNPAID,
+    )
+    deleted_inv = Invoice(
+        invoice_number="INV-SD-DELETED",
+        client_id=client.id,
+        date_issued=date.today(),
+        due_date=date.today() + timedelta(days=30),
+        total_amount=Decimal("2000.00"),
+        balance_due=Decimal("2000.00"),
+        status=InvoiceStatus.UNPAID,
+        deleted_at=get_datetime_utc(),
+    )
+    cancelled_inv = Invoice(
+        invoice_number="INV-SD-CANCELLED",
+        client_id=client.id,
+        date_issued=date.today(),
+        due_date=date.today() + timedelta(days=30),
+        total_amount=Decimal("3000.00"),
+        balance_due=Decimal("3000.00"),
+        status=InvoiceStatus.CANCELLED,
+    )
+    db.add_all([active_inv, deleted_inv, cancelled_inv])
+
+    active_pmt = PaymentRecord(
+        client_id=client.id,
+        amount=Decimal("500.00"),
+        unallocated_amount=Decimal("500.00"),
+        payment_method=PaymentMethod.MPESA,
+        payment_reference="MPESA-ACTIVE-001",
+        payment_date=date.today(),
+        status=PaymentStatus.ACTIVE,
+    )
+    deleted_pmt = PaymentRecord(
+        client_id=client.id,
+        amount=Decimal("700.00"),
+        unallocated_amount=Decimal("700.00"),
+        payment_method=PaymentMethod.MPESA,
+        payment_reference="MPESA-DELETED-001",
+        payment_date=date.today(),
+        status=PaymentStatus.ACTIVE,
+        deleted_at=get_datetime_utc(),
+    )
+    db.add_all([active_pmt, deleted_pmt])
+    db.commit()
+
+    statement = ClientLedgerService.generate_statement(db, client.id)
+    assert statement.invoice_count == 1
+    assert Decimal(str(statement.total_invoiced)) == Decimal("1000.00")
+    assert Decimal(str(statement.unallocated_credits)) == Decimal("500.00")
+
+    summary = ClientLedgerService.get_ledger_summary(
+        session=db, client_id=client.id
+    )
+    assert summary.total_invoiced == Decimal("1000.00")
+    assert summary.total_due == Decimal("1000.00")
+    assert summary.total_unallocated == Decimal("500.00")

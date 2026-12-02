@@ -6,78 +6,23 @@ import pydantic
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
-class BenefitLineItem(BaseModel):
-    name: str
-    amount: Decimal
-
-
-class BaseFinancialBreakdown(BaseModel):
-    type: Literal["base"] = "base"
-    net_premium: Decimal
-    taxes: dict[str, Decimal] = Field(default_factory=dict)
-    commission_amount: Decimal
-    total_amount: Decimal
-
-
-class MotorFinancialBreakdown(BaseFinancialBreakdown):
-    type: Literal["motor"] = "motor"
-    benefits: list[BenefitLineItem] = Field(default_factory=list)
-    basic_rate: Decimal | None = None
-    is_high_end: bool = False
-
-
-class DomesticFinancialBreakdown(BaseFinancialBreakdown):
-    type: Literal["domestic"] = "domestic"
-    section_premiums: dict[str, Decimal] = Field(default_factory=dict)
-    buildings_sum_insured: Decimal = Field(default=Decimal("0.00"))
-    contents_sum_insured: Decimal = Field(default=Decimal("0.00"))
-    all_risks_valuables: Decimal = Field(default=Decimal("0.00"))
-
-
-class WIBAFinancialBreakdown(BaseFinancialBreakdown):
-    type: Literal["wiba"] = "wiba"
-    payroll_totals: dict[str, Decimal] = Field(default_factory=dict)
-    employee_count: int = 1
-
-
-class CommercialFireFinancialBreakdown(BaseFinancialBreakdown):
-    type: Literal["fire"] = "fire"
-    total_sum_insured: Decimal = Field(default=Decimal("0.00"))
-    special_perils_included: bool = True
-
-
-class MarineFinancialBreakdown(BaseFinancialBreakdown):
-    type: Literal["marine"] = "marine"
-    cif_value: Decimal = Field(default=Decimal("0.00"))
-    uplifted_value: Decimal = Field(default=Decimal("0.00"))
-    clause: str = "Clause A"
-
-
-class MedicalFinancialBreakdown(BaseFinancialBreakdown):
-    type: Literal["medical"] = "medical"
-    inpatient_limit: Decimal = Field(default=Decimal("0.00"))
-    inpatient_premium: Decimal = Field(default=Decimal("0.00"))
-    outpatient_premium: Decimal = Field(default=Decimal("0.00"))
-    family_size: int = 1
-
-
-BreakdownUnion = (
-    MotorFinancialBreakdown
-    | DomesticFinancialBreakdown
-    | WIBAFinancialBreakdown
-    | CommercialFireFinancialBreakdown
-    | MarineFinancialBreakdown
-    | MedicalFinancialBreakdown
-    | BaseFinancialBreakdown
-)
+class StatutoryTaxes(BaseModel):
+    training_levy: Decimal = Field(default=Decimal("0.00"))
+    phcf: Decimal = Field(default=Decimal("0.00"))
+    stamp_duty: Decimal = Field(default=Decimal("0.00"))
 
 
 class FinancialBreakdown(BaseModel):
-    product_class: str
-    breakdown: Annotated[
-        BreakdownUnion,
-        Field(discriminator="type"),
-    ]
+    basic_premium: Decimal = Field(default=Decimal("0.00"))
+    net_premium: Decimal = Field(default=Decimal("0.00"))
+    taxes: StatutoryTaxes = Field(default_factory=StatutoryTaxes)
+    total_taxes: Decimal = Field(default=Decimal("0.00"))
+    stamp_duty_exempt: bool = False
+    commission_amount: Decimal = Field(default=Decimal("0.00"))
+    total_premium: Decimal = Field(default=Decimal("0.00"))
+    components: list[dict[str, Any]] = Field(default_factory=list)
+    benefits: list[dict[str, Any]] = Field(default_factory=list)
+    prorata_info: dict[str, Any] | None = None
 
 
 class MotorVehicleDetails(BaseModel):

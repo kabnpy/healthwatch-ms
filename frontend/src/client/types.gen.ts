@@ -79,7 +79,7 @@ export type ActivityPublic = {
 /**
  * ActivityType
  */
-export type ActivityType = 'note' | 'call' | 'phone_call' | 'email' | 'meeting' | 'reminder' | 'system';
+export type ActivityType = 'note' | 'call' | 'email' | 'meeting' | 'reminder' | 'system';
 
 /**
  * AdvisoryQuoteRequest
@@ -320,10 +320,6 @@ export type ClaimCreate = {
      * Loss Type
      */
     loss_type?: string | null;
-    /**
-     * Loss Description
-     */
-    loss_description?: string | null;
     status?: ClaimStatus;
     /**
      * Reserve Amount
@@ -391,10 +387,6 @@ export type ClaimPublic = {
      * Loss Type
      */
     loss_type?: string | null;
-    /**
-     * Loss Description
-     */
-    loss_description?: string | null;
     status?: ClaimStatus;
     /**
      * Reserve Amount
@@ -417,7 +409,7 @@ export type ClaimPublic = {
 /**
  * ClaimStatus
  */
-export type ClaimStatus = 'intimated' | 'documents_pending' | 'adjuster_appointed' | 'repairs_authorized' | 'discharge_voucher' | 'settled' | 'declined' | 'closed' | 'Reported' | 'Assessed' | 'Paid' | 'Rejected';
+export type ClaimStatus = 'intimated' | 'documents_pending' | 'adjuster_appointed' | 'repairs_authorized' | 'discharge_voucher' | 'settled' | 'declined' | 'closed';
 
 /**
  * ClaimUpdate
@@ -455,10 +447,6 @@ export type ClaimUpdate = {
      * Loss Type
      */
     loss_type?: string | null;
-    /**
-     * Loss Description
-     */
-    loss_description?: string | null;
     status?: ClaimStatus | null;
     /**
      * Reserve Amount
@@ -618,6 +606,10 @@ export type ClientPublic = {
      * Id
      */
     id: string;
+    /**
+     * Active Policy Count
+     */
+    active_policy_count?: number;
 };
 
 /**
@@ -1065,7 +1057,7 @@ export type DocumentPublic = {
 /**
  * DocumentType
  */
-export type DocumentType = 'insurer_receipt' | 'proof_of_payment' | 'carrier_renewal_notice' | 'kyc_document' | 'valuation_report' | 'Logbook' | 'ID' | 'Valuation' | 'PoliceAbstract' | 'Other' | 'KRA PIN Certificate' | 'National ID / Passport' | 'Certificate of Incorporation' | 'Utility Bill' | 'Policy Schedule' | 'Cover Note' | 'Accident Photos' | 'Repair Estimate' | 'Claim Form' | 'Police Report' | 'Bank Slip' | 'M-Pesa Screenshot';
+export type DocumentType = 'kra_pin_certificate' | 'national_id_passport' | 'certificate_of_incorporation' | 'utility_bill' | 'logbook' | 'valuation_report' | 'policy_schedule' | 'cover_note' | 'carrier_renewal_notice' | 'proof_of_payment' | 'insurer_receipt' | 'ipf_commitment_letter' | 'police_abstract' | 'accident_photos' | 'repair_estimate' | 'claim_form' | 'other';
 
 /**
  * DocumentsPublic
@@ -2122,6 +2114,15 @@ export type PolicyPublic = {
     id: string;
     product?: ProductPublic | null;
     active_note?: RiskNotePublic | null;
+    active_calculation?: PremiumCalculationPublic | null;
+    /**
+     * Coverage Start
+     */
+    coverage_start?: string | null;
+    /**
+     * Coverage End
+     */
+    coverage_end?: string | null;
     /**
      * Vehicles
      */
@@ -2237,11 +2238,6 @@ export type PremiumCalculationsPublic = {
 export type PricingMethod = 'bracketed_percentage' | 'multi_component' | 'fixed_tier' | 'wage_roll' | 'limit_of_indemnity' | 'packaged';
 
 /**
- * PricingStrategy
- */
-export type PricingStrategy = 'Percentage' | 'FixedTiered' | 'Manual';
-
-/**
  * PrivateUserCreate
  */
 export type PrivateUserCreate = {
@@ -2301,17 +2297,14 @@ export type ProductCreate = {
     product_details?: {
         [key: string]: unknown;
     };
-    pricing_strategy?: PricingStrategy;
     /**
-     * Pricing Rules
+     * Is Manual Pricing
      */
-    pricing_rules?: {
-        [key: string]: unknown;
-    };
+    is_manual_pricing?: boolean;
     /**
      * Default Commission Rate
      */
-    default_commission_rate?: number;
+    default_commission_rate?: number | string;
     /**
      * Default Benefits And Limits
      */
@@ -2369,17 +2362,14 @@ export type ProductPublic = {
     product_details?: {
         [key: string]: unknown;
     };
-    pricing_strategy?: PricingStrategy;
     /**
-     * Pricing Rules
+     * Is Manual Pricing
      */
-    pricing_rules?: {
-        [key: string]: unknown;
-    };
+    is_manual_pricing?: boolean;
     /**
      * Default Commission Rate
      */
-    default_commission_rate?: number;
+    default_commission_rate?: string;
     /**
      * Default Benefits And Limits
      */
@@ -2421,17 +2411,14 @@ export type ProductUpdate = {
     product_details?: {
         [key: string]: unknown;
     } | null;
-    pricing_strategy?: PricingStrategy | null;
     /**
-     * Pricing Rules
+     * Is Manual Pricing
      */
-    pricing_rules?: {
-        [key: string]: unknown;
-    } | null;
+    is_manual_pricing?: boolean | null;
     /**
      * Default Commission Rate
      */
-    default_commission_rate?: number | null;
+    default_commission_rate?: number | string | null;
 };
 
 /**
@@ -2725,6 +2712,20 @@ export type RateTableVersionsPublic = {
      * Count
      */
     count: number;
+};
+
+/**
+ * RenewalBindCalculation
+ */
+export type RenewalBindCalculation = {
+    /**
+     * Calculation Id
+     */
+    calculation_id: string;
+    /**
+     * Expected Version
+     */
+    expected_version?: number;
 };
 
 /**
@@ -3084,7 +3085,7 @@ export type RiskNoteRevisionCreate = {
 /**
  * RiskNoteStatus
  */
-export type RiskNoteStatus = 'Draft' | 'Issued' | 'Replaced' | 'Cancelled' | 'Issued';
+export type RiskNoteStatus = 'Draft' | 'Issued' | 'Replaced' | 'Cancelled';
 
 /**
  * RiskNotesPublic
@@ -3238,7 +3239,7 @@ export type UserRegister = {
 /**
  * UserRole
  */
-export type UserRole = 'Admin' | 'Underwriter' | 'Cashier' | 'Operations' | 'Viewer';
+export type UserRole = 'Admin' | 'Agent' | 'Finance' | 'Viewer';
 
 /**
  * UserUpdate
@@ -5822,6 +5823,36 @@ export type renewalsTransitionRenewalResponses = {
 };
 
 export type renewalsTransitionRenewalResponse = renewalsTransitionRenewalResponses[keyof renewalsTransitionRenewalResponses];
+
+export type renewalsBindCalculationData = {
+    body: RenewalBindCalculation;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/renewals/{id}/bind-calculation';
+};
+
+export type renewalsBindCalculationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type renewalsBindCalculationError = renewalsBindCalculationErrors[keyof renewalsBindCalculationErrors];
+
+export type renewalsBindCalculationResponses = {
+    /**
+     * Successful Response
+     */
+    200: RenewalPublic;
+};
+
+export type renewalsBindCalculationResponse = renewalsBindCalculationResponses[keyof renewalsBindCalculationResponses];
 
 export type activitiesReadActivitiesData = {
     body?: never;

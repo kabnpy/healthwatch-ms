@@ -9,7 +9,7 @@ from app.models import (
     Insurer,
     Policy,
     PolicyStatus,
-    PricingStrategy,
+    ,
     Product,
     Renewal,
     RenewalStatus,
@@ -31,7 +31,6 @@ def _seed_client_and_product(db: Session, *, class_of_insurance: str = "Motor Pr
         insurer_id=insurer.id,
         name=f"Product-{uuid.uuid4().hex[:6]}",
         class_of_insurance=class_of_insurance,
-        pricing_strategy=PricingStrategy.PERCENTAGE,
         default_commission_rate=Decimal("10.00"),
     )
     db.add(product)
@@ -80,7 +79,7 @@ def test_get_active_policy_expirations_returns_latest_risk_note_and_utc_days_lef
     newer_rn = RiskNote(
         policy_id=active_policy.id,
         risk_note_number=f"RN-{uuid.uuid4().hex[:8]}",
-        status=RiskNoteStatus.ACTIVE,
+        status=RiskNoteStatus.ISSUED,
         transaction_type=TransactionType.NEW_BUSINESS,
         coverage_start=as_of - timedelta(days=350),
         coverage_end=as_of + timedelta(days=15),
@@ -91,12 +90,13 @@ def test_get_active_policy_expirations_returns_latest_risk_note_and_utc_days_lef
     db.add(older_rn)
     db.add(newer_rn)
 
-    # RiskNote-exempt Medical policy (active, no RiskNote) -> must not be synthesized
+    # RiskNote-exempt Medical policy (active, no RiskNote) -> derived from inception_date + 1 year - 1 day
     medical_policy = Policy(
         policy_number=f"POL-{uuid.uuid4().hex[:8]}",
         client_id=client.id,
         product_id=medical_product.id,
         status=PolicyStatus.ACTIVE,
+        inception_date=date(2025, 12, 10),
         risk_details={},
     )
     db.add(medical_policy)
@@ -115,7 +115,7 @@ def test_get_active_policy_expirations_returns_latest_risk_note_and_utc_days_lef
     lapsed_rn = RiskNote(
         policy_id=lapsed_policy.id,
         risk_note_number=f"RN-{uuid.uuid4().hex[:8]}",
-        status=RiskNoteStatus.ACTIVE,
+        status=RiskNoteStatus.ISSUED,
         transaction_type=TransactionType.NEW_BUSINESS,
         coverage_start=as_of - timedelta(days=350),
         coverage_end=as_of + timedelta(days=10),
@@ -129,8 +129,12 @@ def test_get_active_policy_expirations_returns_latest_risk_note_and_utc_days_lef
     by_id = {p.policy.id: p for p in projections}
 
     assert active_policy.id in by_id
-    assert medical_policy.id not in by_id
+    assert medical_policy.id in by_id
     assert lapsed_policy.id not in by_id
+
+    med_proj = by_id[medical_policy.id]
+    assert med_proj.coverage_end == date(2026, 12, 9)
+    assert med_proj.days_left == 12
 
     proj = by_id[active_policy.id]
     assert proj.coverage_end == as_of + timedelta(days=15)
@@ -158,7 +162,7 @@ def test_horizon_and_dashboard_produce_identical_expirations_and_delegate_renewa
         RiskNote(
             policy_id=policy_10d.id,
             risk_note_number=f"RN-{uuid.uuid4().hex[:8]}",
-            status=RiskNoteStatus.ACTIVE,
+            status=RiskNoteStatus.ISSUED,
             transaction_type=TransactionType.NEW_BUSINESS,
             coverage_start=as_of - timedelta(days=355),
             coverage_end=as_of + timedelta(days=10),
@@ -200,4 +204,72 @@ def test_horizon_and_dashboard_produce_identical_expirations_and_delegate_renewa
     assert dashboard.in_flight_renewals_count == len(dashboard.in_flight_renewals)
     for item in dashboard.in_flight_renewals:
         assert item.renewal.status not in TERMINAL_STATUSES
+
+
+def test_draft_risk_note_does_not_override_issued_and_medical_uses_completed_renewal(
+    db: Session,
+) -> None:
+    client, motor_product = _seed_client_and_product(db, class_of_insurance="Motor Private")
+    _, medical_product = _seed_client_and_product(db, class_of_insurance="Medical")
+    as_of = date(2026, 11, 27)
+
+    motor_policy = Policy(
+        policy_number=f"POL-{uuid.uuid4().hex[:8]}",
+        client_id=client.id,
+        product_id=motor_product.id,
+        status=PolicyStatus.ACTIVE,
+        risk_details={"registration": "KCC 789C"},
+    )
+    medical_policy = Policy(
+        policy_number=f"POL-{uuid.uuid4().hex[:8]}",
+        client_id=client.id,
+        product_id=medical_product.id,
+        status=PolicyStatus.ACTIVE,
+        inception_date=date(2024, 1, 1),
+        risk_details={},
+    )
+    db.add(motor_policy)
+    db.add(medical_policy)
+    db.flush()
+
+    issued_rn = RiskNote(
+        policy_id=motor_policy.id,
+        risk_note_number=f"RN-{uuid.uuid4().hex[:8]}",
+        status=RiskNoteStatus.ISSUED,
+        transaction_type=TransactionType.NEW_BUSINESS,
+        coverage_start=as_of - timedelta(days=345),
+        coverage_end=as_of + timedelta(days=20),
+        net_premium=Decimal("10000.00"),
+        total_amount=Decimal("10040.00"),
+        created_at=datetime(2026, 1, 1, tzinfo=UTC),
+    )
+    draft_rn = RiskNote(
+        policy_id=motor_policy.id,
+        risk_note_number=f"RN-{uuid.uuid4().hex[:8]}",
+        status=RiskNoteStatus.DRAFT,
+        transaction_type=TransactionType.ENDORSEMENT,
+        coverage_start=as_of,
+        coverage_end=as_of + timedelta(days=120),
+        net_premium=Decimal("2000.00"),
+        total_amount=Decimal("2000.00"),
+        created_at=datetime(2026, 11, 1, tzinfo=UTC),
+    )
+    db.add(issued_rn)
+    db.add(draft_rn)
+
+    completed_renewal = Renewal(
+        policy_id=medical_policy.id,
+        renewal_period_start=date(2025, 12, 15),
+        renewal_period_end=date(2026, 12, 14),
+        status=RenewalStatus.COMPLETED,
+    )
+    db.add(completed_renewal)
+    db.commit()
+
+    projections = policy_service.get_active_policy_expirations(session=db, as_of=as_of)
+    by_id = {p.policy.id: p for p in projections}
+
+    assert by_id[motor_policy.id].coverage_end == as_of + timedelta(days=20)
+    assert by_id[medical_policy.id].coverage_end == date(2026, 12, 14)
+    assert by_id[medical_policy.id].days_left == 17
 

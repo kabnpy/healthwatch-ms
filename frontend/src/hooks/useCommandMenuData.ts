@@ -1,11 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
-import {
-  ClientsService,
-  DashboardService,
-  FinancialsService,
-  PaymentRecordsService,
-  PoliciesService,
-} from "@/client"
+import { DashboardService } from "@/client"
+import { clientDataQueries } from "@/data/client"
 
 /**
  * Loads command-palette datasets only when the palette is open (`enabled: open`),
@@ -13,43 +8,34 @@ import {
  */
 export function useCommandMenuData(open: boolean) {
   const clientsQuery = useQuery({
-    queryKey: ["clients", { skip: 0, limit: 50 }],
-    queryFn: async () =>
-      (await ClientsService.readClients({ query: { skip: 0, limit: 50 } }))
-        .data,
+    ...clientDataQueries.clients.list({ skip: 0, limit: 50 }),
     enabled: open,
   })
 
   const policiesQuery = useQuery({
-    queryKey: ["policies", { clientId: undefined, skip: 0, limit: 100 }],
-    queryFn: async () =>
-      (
-        await PoliciesService.readPolicies({
-          query: { client_id: undefined, skip: 0, limit: 100 },
-        })
-      ).data,
+    ...clientDataQueries.policies.list({
+      clientId: undefined,
+      skip: 0,
+      limit: 100,
+    }),
     enabled: open,
   })
 
   const invoicesQuery = useQuery({
-    queryKey: ["invoices", { clientId: undefined, skip: 0, limit: 50 }],
-    queryFn: async () =>
-      (
-        await FinancialsService.readInvoices({
-          query: { client_id: undefined, skip: 0, limit: 50 },
-        })
-      ).data,
+    ...clientDataQueries.ledger.invoices({
+      clientId: undefined,
+      skip: 0,
+      limit: 50,
+    }),
     enabled: open,
   })
 
   const paymentsQuery = useQuery({
-    queryKey: ["payment-records", { clientId: undefined, skip: 0, limit: 50 }],
-    queryFn: async () =>
-      (
-        await PaymentRecordsService.recordsReadPaymentRecords({
-          query: { client_id: undefined, skip: 0, limit: 50 },
-        })
-      ).data,
+    ...clientDataQueries.ledger.payments({
+      clientId: undefined,
+      skip: 0,
+      limit: 50,
+    }),
     enabled: open,
   })
 

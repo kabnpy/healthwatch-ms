@@ -5,7 +5,7 @@ from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, status
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
 
-from app.api.deps import CurrentUser, SessionDep, StaffUser
+from app.api.deps import AnyStaff, CurrentUser, SessionDep
 from app.models import (
     DocumentJobPublic,
     DocumentJobResourceType,
@@ -148,7 +148,7 @@ def download_document_job_artifact(
 def process_document_job(
     id: uuid.UUID,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: AnyStaff,
 ) -> Any:
     """Trigger staff retry processing for a FAILED or stuck PENDING document job."""
     try:

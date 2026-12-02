@@ -97,50 +97,51 @@ def calculate_endorsement_prorata(
     )
 
     new_levies = {
-        "Training Levy": new_result.training_levy,
-        "PHCF": new_result.phcf,
-        "Stamp Duty": new_result.stamp_duty,
+        "training_levy": new_result.training_levy,
+        "phcf": new_result.phcf,
+        "stamp_duty": new_result.stamp_duty,
     }
     old_levies = {
-        "Training Levy": old_result.training_levy,
-        "PHCF": old_result.phcf,
-        "Stamp Duty": old_result.stamp_duty,
+        "training_levy": old_result.training_levy,
+        "phcf": old_result.phcf,
+        "stamp_duty": old_result.stamp_duty,
     }
-    all_levy_keys = set(new_levies.keys()) | set(old_levies.keys())
+    all_levy_keys = ("training_levy", "phcf", "stamp_duty")
     delta_levies = {
         k: (
             (new_levies.get(k, Decimal("0")) - old_levies.get(k, Decimal("0")))
+            if k == "stamp_duty"
+            else (new_levies.get(k, Decimal("0")) - old_levies.get(k, Decimal("0")))
             * prorata_factor
         ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         for k in all_levy_keys
     }
 
-    delta_total = delta_net + sum(delta_levies.values())
+    delta_taxes_total = sum(delta_levies.values(), Decimal("0.00"))
+    delta_total = delta_net + delta_taxes_total
 
-    new_state_breakdown = {
-        "type": "base",
-        "net_premium": new_result.net_premium,
-        "taxes": new_levies,
-        "commission_amount": new_comm,
-        "total_amount": new_result.total_premium,
-    }
+    from app.schemas import FinancialBreakdown, StatutoryTaxes
 
-    financial_breakdown = PolicyService.to_numeric_dict(
-        {
-            "new_state": new_state_breakdown,
-            "delta": {
-                "net_premium": delta_net,
-                "total_amount": delta_total,
-                "commission_amount": delta_comm,
-                "levies": delta_levies,
-            },
-            "prorata_info": {
-                "remaining_days": remaining_days,
-                "total_days": total_days,
-                "factor": prorata_factor,
-            },
-        }
-    )
+    financial_breakdown = FinancialBreakdown(
+        basic_premium=delta_net,
+        net_premium=delta_net,
+        taxes=StatutoryTaxes(
+            training_levy=delta_levies["training_levy"],
+            phcf=delta_levies["phcf"],
+            stamp_duty=delta_levies["stamp_duty"],
+        ),
+        total_taxes=delta_taxes_total,
+        stamp_duty_exempt=new_result.exempt_stamp_duty,
+        commission_amount=delta_comm,
+        total_premium=delta_total,
+        components=new_result.calculation_detail.get("components", []),
+        benefits=new_result.calculation_detail.get("benefits", []),
+        prorata_info={
+            "remaining_days": remaining_days,
+            "total_days": total_days,
+            "factor": str(prorata_factor),
+        },
+    ).model_dump(mode="json")
 
     return {
         "delta_net": delta_net,
@@ -209,19 +210,23 @@ class PolicyService:
         session.add(policy)
         session.flush()
 
-        financial_breakdown = PolicyService.to_numeric_dict(
-            {
-                "type": "base",
-                "net_premium": result.net_premium,
-                "taxes": {
-                    "Training Levy": result.training_levy,
-                    "PHCF": result.phcf,
-                    "Stamp Duty": result.stamp_duty,
-                },
-                "commission_amount": result.commission_amount or Decimal("0.00"),
-                "total_amount": result.total_premium,
-            }
-        )
+        from app.schemas import FinancialBreakdown, StatutoryTaxes
+
+        financial_breakdown = FinancialBreakdown(
+            basic_premium=result.basic_premium,
+            net_premium=result.net_premium,
+            taxes=StatutoryTaxes(
+                training_levy=result.training_levy,
+                phcf=result.phcf,
+                stamp_duty=result.stamp_duty,
+            ),
+            total_taxes=result.total_taxes,
+            stamp_duty_exempt=result.exempt_stamp_duty,
+            commission_amount=result.commission_amount or Decimal("0.00"),
+            total_premium=result.total_premium,
+            components=result.calculation_detail.get("components", []),
+            benefits=result.calculation_detail.get("benefits", []),
+        ).model_dump(mode="json")
 
         risk_note_in = RiskNoteCreate(
             policy_id=policy.id,
@@ -256,6 +261,12 @@ class PolicyService:
             result=result,
             user_id=current_user_id,
         )
+        if product.class_of_insurance == "Motor":
+            PolicyService._sync_motor_vehicle(
+                session=session,
+                policy_id=policy.id,
+                risk_details=policy_in.risk_details or {},
+            )
         session.commit()
         session.refresh(policy)
 
@@ -627,12 +638,29 @@ class PolicyService:
             if calculation_id is not None
             else None
         )
+        from app.schemas import FinancialBreakdown, StatutoryTaxes
+
         if calc is not None:
             detail = calc.calculation_detail or {}
             total_amount = calc.total_premium
             net_premium = Decimal(str(detail.get("net_premium", total_amount)))
             commission_amount = Decimal(str(detail.get("commission_amount", "0.00")))
-            financial_breakdown = PolicyService.to_numeric_dict(dict(detail))
+            raw_taxes = detail.get("taxes") or {}
+            financial_breakdown = FinancialBreakdown(
+                basic_premium=Decimal(str(detail.get("basic_premium", net_premium))),
+                net_premium=net_premium,
+                taxes=StatutoryTaxes(
+                    training_levy=Decimal(str(raw_taxes.get("training_levy", "0.00"))),
+                    phcf=Decimal(str(raw_taxes.get("phcf", "0.00"))),
+                    stamp_duty=Decimal(str(raw_taxes.get("stamp_duty", "0.00"))),
+                ),
+                total_taxes=Decimal(str(detail.get("total_taxes", "0.00"))),
+                stamp_duty_exempt=bool(detail.get("stamp_duty_exempt", False)),
+                commission_amount=commission_amount,
+                total_premium=total_amount,
+                components=detail.get("components", []),
+                benefits=detail.get("benefits", []),
+            ).model_dump(mode="json")
             cover_snapshot = PolicyService.to_numeric_dict(
                 dict(calc.input_snapshot or {})
             )
@@ -643,9 +671,11 @@ class PolicyService:
             total_amount = resolved_total
             net_premium = resolved_total
             commission_amount = Decimal("0.00")
-            financial_breakdown = PolicyService.to_numeric_dict(
-                {"total_amount": resolved_total}
-            )
+            financial_breakdown = FinancialBreakdown(
+                basic_premium=resolved_total,
+                net_premium=resolved_total,
+                total_premium=resolved_total,
+            ).model_dump(mode="json")
             cover_snapshot = dict(prior_note.cover_snapshot) if prior_note else {}
 
         risk_note_in = RiskNoteCreate(
@@ -787,7 +817,9 @@ class PolicyService:
     def get_active_policy_expirations(
         *, session: Session, as_of: date | None = None
     ) -> list["ActivePolicyExpiration"]:  # noqa: UP037
-        """Project active policies with their latest RiskNote coverage_end and days_left in one query."""
+        """Project active policies with their latest ISSUED RiskNote, completed Renewal, or inception_date."""
+        from app.models import Renewal, RenewalStatus
+
         effective_as_of = as_of or get_datetime_utc().date()
         latest_rn = (
             select(
@@ -795,27 +827,277 @@ class PolicyService:
                 RiskNote.coverage_end.label("coverage_end"),
             )
             .where(RiskNote.deleted_at.is_(None))  # type: ignore[union-attr]
+            .where(RiskNote.status == RiskNoteStatus.ISSUED)
             .where(RiskNote.coverage_end.is_not(None))  # type: ignore[union-attr]
             .distinct(RiskNote.policy_id)
             .order_by(RiskNote.policy_id, RiskNote.created_at.desc())  # type: ignore[attr-defined]
             .subquery()
         )
+        latest_completed_renewal = (
+            select(
+                Renewal.policy_id.label("policy_id"),
+                Renewal.renewal_period_end.label("renewal_period_end"),
+            )
+            .where(Renewal.deleted_at.is_(None))  # type: ignore[union-attr]
+            .where(Renewal.status == RenewalStatus.COMPLETED)
+            .where(Renewal.renewal_period_end.is_not(None))  # type: ignore[union-attr]
+            .distinct(Renewal.policy_id)
+            .order_by(Renewal.policy_id, Renewal.renewal_period_end.desc())  # type: ignore[attr-defined]
+            .subquery()
+        )
         rows = session.exec(
-            select(Policy, Client.name, latest_rn.c.coverage_end)
+            select(
+                Policy,
+                Client.name,
+                latest_rn.c.coverage_end,
+                latest_completed_renewal.c.renewal_period_end,
+            )
             .join(Client, Policy.client_id == Client.id)  # type: ignore[arg-type]
-            .join(latest_rn, latest_rn.c.policy_id == Policy.id)  # type: ignore[arg-type]
+            .outerjoin(latest_rn, latest_rn.c.policy_id == Policy.id)  # type: ignore[arg-type]
+            .outerjoin(
+                latest_completed_renewal,
+                latest_completed_renewal.c.policy_id == Policy.id,  # type: ignore[arg-type]
+            )
             .where(Policy.deleted_at.is_(None))  # type: ignore[union-attr]
             .where(Policy.status == PolicyStatus.ACTIVE)
         ).all()
-        return [
-            ActivePolicyExpiration(
-                policy=policy,
-                client_name=client_name,
-                coverage_end=coverage_end,
-                days_left=(coverage_end - effective_as_of).days,
+
+        results: list[ActivePolicyExpiration] = []
+        for policy, client_name, rn_coverage_end, renewal_period_end in rows:
+            if rn_coverage_end is not None:
+                coverage_end = rn_coverage_end
+            elif renewal_period_end is not None:
+                coverage_end = renewal_period_end
+            elif policy.inception_date is not None:
+                coverage_end = _add_one_year_minus_one_day(policy.inception_date)
+            else:
+                continue
+            results.append(
+                ActivePolicyExpiration(
+                    policy=policy,
+                    client_name=client_name,
+                    coverage_end=coverage_end,
+                    days_left=(coverage_end - effective_as_of).days,
+                )
             )
-            for policy, client_name, coverage_end in rows
+        return results
+
+    @staticmethod
+    def to_public(
+        policy: Policy, *, session: Session | None = None
+    ) -> Any:
+        """Hydrate PolicyPublic with active term dates, active_note, active_calculation, and vehicles."""
+        from app.models import (
+            PolicyPublic,
+            PremiumCalculation,
+            PremiumCalculationPublic,
+            Renewal,
+            RenewalStatus,
+            RiskNotePublic,
+            VehiclePublic,
+        )
+
+        res = PolicyPublic.model_validate(policy)
+
+        # Filter soft-deleted vehicles
+        active_vehicles = [
+            VehiclePublic.model_validate(v)
+            for v in (policy.vehicles or [])
+            if v.deleted_at is None
         ]
+        res.vehicles = active_vehicles
+
+        # Active RiskNote: latest ISSUED, else most recent
+        active_rn = next(
+            (rn for rn in (policy.risk_notes or []) if rn.status == RiskNoteStatus.ISSUED),
+            None,
+        )
+        if not active_rn and policy.risk_notes:
+            active_rn = policy.risk_notes[0]
+
+        if active_rn is not None:
+            res.active_note = RiskNotePublic.model_validate(active_rn)
+
+        # Active PremiumCalculation
+        active_calc: PremiumCalculation | None = None
+        if active_rn is not None and active_rn.calculation_id is not None and session is not None:
+            active_calc = session.get(PremiumCalculation, active_rn.calculation_id)
+        elif session is not None:
+            active_calc = session.exec(
+                select(PremiumCalculation)
+                .where(PremiumCalculation.policy_id == policy.id)
+                .order_by(PremiumCalculation.created_at.desc())  # type: ignore[attr-defined]
+            ).first()
+
+        if active_calc is not None:
+            res.active_calculation = PremiumCalculationPublic.model_validate(active_calc)
+
+        # Active term dates (coverage_start, coverage_end)
+        if active_rn is not None and active_rn.coverage_start is not None and active_rn.coverage_end is not None:
+            res.coverage_start = active_rn.coverage_start
+            res.coverage_end = active_rn.coverage_end
+        else:
+            latest_renewal = next(
+                (
+                    r
+                    for r in (policy.renewals or [])
+                    if r.deleted_at is None
+                    and r.status == RenewalStatus.COMPLETED
+                    and r.renewal_period_start is not None
+                    and r.renewal_period_end is not None
+                ),
+                None,
+            )
+            if latest_renewal is None and session is not None:
+                latest_renewal = session.exec(
+                    select(Renewal)
+                    .where(Renewal.policy_id == policy.id)
+                    .where(Renewal.deleted_at.is_(None))  # type: ignore[union-attr]
+                    .where(Renewal.status == RenewalStatus.COMPLETED)
+                    .where(Renewal.renewal_period_end.is_not(None))  # type: ignore[union-attr]
+                    .order_by(Renewal.renewal_period_end.desc())  # type: ignore[attr-defined]
+                ).first()
+
+            if latest_renewal is not None:
+                res.coverage_start = latest_renewal.renewal_period_start
+                res.coverage_end = latest_renewal.renewal_period_end
+            elif policy.inception_date is not None:
+                res.coverage_start = policy.inception_date
+                res.coverage_end = _add_one_year_minus_one_day(policy.inception_date)
+
+        return res
+
+    @staticmethod
+    def _sync_motor_vehicle(
+        *,
+        session: Session,
+        policy_id: uuid.UUID,
+        risk_details: dict[str, Any],
+    ) -> Any:
+        """Create or update the primary Vehicle record for a Motor Policy from risk_details."""
+        from app.models import Vehicle
+
+        reg = (
+            risk_details.get("registration_number")
+            or risk_details.get("Registration")
+            or risk_details.get("reg_no")
+        )
+        if not reg or not str(reg).strip():
+            return None
+
+        reg_str = str(reg).strip().upper()
+        make = str(risk_details.get("make") or risk_details.get("Make") or "Unknown").strip()
+        model = str(risk_details.get("model") or risk_details.get("Model") or "Unknown").strip()
+        raw_year = risk_details.get("year") or risk_details.get("year_of_manufacture") or risk_details.get("Year")
+        year = int(raw_year) if raw_year is not None else date.today().year
+        raw_sum = risk_details.get("sum_insured") or risk_details.get("Sum Insured") or 0
+        sum_insured = Decimal(str(raw_sum)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+        existing = session.exec(
+            select(Vehicle).where(
+                Vehicle.policy_id == policy_id,
+                Vehicle.registration_number == reg_str,
+                Vehicle.deleted_at.is_(None),  # type: ignore[union-attr]
+            )
+        ).first()
+        if existing is not None:
+            existing.make = make
+            existing.model = model
+            existing.year = year
+            existing.sum_insured = sum_insured
+            session.add(existing)
+            return existing
+
+        vehicle = Vehicle(
+            policy_id=policy_id,
+            registration_number=reg_str,
+            make=make,
+            model=model,
+            year=year,
+            sum_insured=sum_insured,
+        )
+        session.add(vehicle)
+        return vehicle
+
+    @staticmethod
+    def create_vehicle(*, session: Session, vehicle_in: Any) -> Any:
+        """Register a Vehicle asset, validating Policy existence and Motor class."""
+        from app.models import Vehicle
+
+        policy = session.exec(
+            select(Policy).where(Policy.id == vehicle_in.policy_id, Policy.deleted_at.is_(None))  # type: ignore[union-attr]
+        ).first()
+        if policy is None:
+            raise PolicyNotFoundError("Policy not found")
+
+        product = session.get(Product, policy.product_id) if policy.product_id else None
+        if product is None or product.class_of_insurance != "Motor":
+            raise PolicyValidationError("Vehicles can only be attached to Motor policies")
+
+        db_vehicle = Vehicle.model_validate(vehicle_in)
+        session.add(db_vehicle)
+        session.commit()
+        session.refresh(db_vehicle)
+        return db_vehicle
+
+    @staticmethod
+    def get_vehicle(*, session: Session, vehicle_id: uuid.UUID) -> Any:
+        from app.models import Vehicle
+
+        return session.exec(
+            select(Vehicle).where(Vehicle.id == vehicle_id, Vehicle.deleted_at.is_(None))  # type: ignore[union-attr]
+        ).first()
+
+    @staticmethod
+    def get_vehicle_or_raise(*, session: Session, vehicle_id: uuid.UUID) -> Any:
+        vehicle = PolicyService.get_vehicle(session=session, vehicle_id=vehicle_id)
+        if vehicle is None:
+            raise PolicyNotFoundError("Vehicle not found")
+        return vehicle
+
+    @staticmethod
+    def list_vehicles(
+        *,
+        session: Session,
+        skip: int = 0,
+        limit: int = 100,
+        policy_id: uuid.UUID | None = None,
+    ) -> tuple[list[Any], int]:
+        from app.models import Vehicle
+
+        base = select(Vehicle).where(Vehicle.deleted_at.is_(None))  # type: ignore[union-attr]
+        if policy_id is not None:
+            base = base.where(Vehicle.policy_id == policy_id)
+        count = session.exec(select(func.count()).select_from(base.subquery())).one()
+        items = list(session.exec(base.offset(skip).limit(limit)).all())
+        return items, count
+
+    @staticmethod
+    def update_vehicle(
+        *, session: Session, vehicle_id: uuid.UUID, vehicle_in: Any
+    ) -> Any:
+        vehicle = PolicyService.get_vehicle_or_raise(session=session, vehicle_id=vehicle_id)
+        update_data = vehicle_in.model_dump(exclude_unset=True)
+        vehicle.sqlmodel_update(update_data)
+        session.add(vehicle)
+        session.commit()
+        session.refresh(vehicle)
+        return vehicle
+
+    @staticmethod
+    def delete_vehicle(*, session: Session, vehicle_id: uuid.UUID) -> None:
+        vehicle = PolicyService.get_vehicle_or_raise(session=session, vehicle_id=vehicle_id)
+        vehicle.deleted_at = get_datetime_utc()
+        session.add(vehicle)
+        session.commit()
+
+
+def _add_one_year_minus_one_day(d: date) -> date:
+    try:
+        next_year = d.replace(year=d.year + 1)
+    except ValueError:
+        next_year = d.replace(year=d.year + 1, day=28)
+    return next_year - timedelta(days=1)
 
 
 @dataclass(frozen=True)

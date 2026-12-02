@@ -9,13 +9,14 @@ import {
   Shield,
   User,
 } from "lucide-react"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import type { ActivityType } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
 import useCustomToast from "@/hooks/useCustomToast"
 import { useActivities, useCreateActivity } from "@/hooks/usePolicies"
+import { useStaffLookup } from "@/hooks/useStaffLookup"
 import { cn } from "@/lib/utils"
 
 interface ActivityTimelineProps {
@@ -89,6 +90,16 @@ export function ActivityTimeline({
   const [content, setContent] = useState("")
 
   const activities = activitiesData?.data || []
+
+  const { data: usersData } = useStaffLookup()
+
+  const staffNameById = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const user of usersData?.data || []) {
+      map.set(user.id, user.full_name || user.email)
+    }
+    return map
+  }, [usersData])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -249,7 +260,8 @@ export function ActivityTimeline({
                         {act.created_by_id && (
                           <span className="text-[11px] font-medium text-muted-foreground flex items-center gap-1 font-mono">
                             <User className="size-3 text-muted-foreground" />
-                            Staff ({act.created_by_id.substring(0, 8)})
+                            {staffNameById.get(act.created_by_id) ||
+                              `Staff (${act.created_by_id.substring(0, 8)})`}
                           </span>
                         )}
                       </div>

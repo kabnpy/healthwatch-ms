@@ -3,8 +3,9 @@ from typing import Any, NoReturn
 
 from fastapi import APIRouter, HTTPException, status
 
-from app.api.deps import CurrentUser, SessionDep
+from app.api.deps import AgentUser, CurrentUser, SessionDep
 from app.models import (
+    RenewalBindCalculation,
     RenewalCreate,
     RenewalHorizonResponse,
     RenewalPublic,
@@ -91,7 +92,7 @@ def read_renewal(
 def create_renewal(
     *,
     session: SessionDep,
-    _current_user: CurrentUser,
+    _current_user: AgentUser,
     renewal_in: RenewalCreate,
 ) -> Any:
     """Initiate an annual renewal for a policy (enforces single active renewal invariant)."""
@@ -106,7 +107,7 @@ def transition_renewal(
     *,
     id: uuid.UUID,
     session: SessionDep,
-    current_user: CurrentUser,
+    current_user: AgentUser,
     transition_in: RenewalTransition,
 ) -> Any:
     """
@@ -129,13 +130,30 @@ def update_renewal(
     *,
     id: uuid.UUID,
     session: SessionDep,
-    _current_user: CurrentUser,
+    _current_user: AgentUser,
     renewal_in: RenewalUpdate,
 ) -> Any:
     """Update renewal metadata with OCC verification."""
     try:
         return RenewalService.update_renewal(
             session=session, renewal_id=id, renewal_in=renewal_in
+        )
+    except RenewalError as exc:
+        _raise_http_for_renewal_error(exc)
+
+
+@router.post("/{id}/bind-calculation", response_model=RenewalPublic)
+def bind_calculation(
+    *,
+    id: uuid.UUID,
+    session: SessionDep,
+    _current_user: AgentUser,
+    bind_in: RenewalBindCalculation,
+) -> Any:
+    """Bind a PremiumCalculation to a Renewal with OCC verification."""
+    try:
+        return RenewalService.bind_calculation(
+            session=session, renewal_id=id, bind_in=bind_in
         )
     except RenewalError as exc:
         _raise_http_for_renewal_error(exc)

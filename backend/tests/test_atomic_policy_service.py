@@ -27,7 +27,6 @@ def test_create_policy_atomic_snapshot(db: Session) -> None:
         name="Service Product",
         class_of_insurance="Motor Private",
         insurer_id=insurer.id,
-        pricing_rules={"tiers": []},
     )
     db.add(product)
     db.commit()
@@ -94,7 +93,6 @@ def test_create_endorsement_atomic_snapshot(db: Session) -> None:
         name="Endorsement Product",
         class_of_insurance="Motor Private",
         insurer_id=insurer.id,
-        pricing_rules={"tiers": []},
     )
     db.add(product)
     db.commit()

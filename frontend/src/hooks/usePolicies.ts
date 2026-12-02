@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect, useState } from "react"
 import {
   ActivitiesService,
   type ActivityCreate,
@@ -8,7 +9,6 @@ import {
   PoliciesService,
   type PolicyCreateExtended,
   type PolicyUpdate,
-  ProductsService,
   type RiskNoteRevisionCreate,
   RiskNotesService,
 } from "../client"
@@ -141,19 +141,6 @@ export const useCreateRiskNoteRevision = () => {
   })
 }
 
-// PRODUCTS
-export const useProducts = (insurerId?: string, skip = 0, limit = 100) => {
-  return useQuery({
-    queryKey: ["products", { insurerId, skip, limit }],
-    queryFn: async () =>
-      (
-        await ProductsService.readProducts({
-          query: { insurer_id: insurerId, skip, limit },
-        })
-      ).data,
-  })
-}
-
 // DASHBOARD AGGREGATOR
 export const usePolicyDashboard = (policyId: string) => {
   const policyQuery = usePolicy(policyId)
@@ -203,6 +190,25 @@ export const useQuoteQuery = (data: AdvisoryQuoteRequest | null) => {
     enabled: !!data && (!!data.product_id || !!data.rate_table_id),
     staleTime: 1000 * 60 * 5, // 5 minutes
   })
+}
+
+export const useDebouncedQuoteQuery = (
+  data: AdvisoryQuoteRequest | null,
+  delayMs = 500,
+) => {
+  const [debouncedData, setDebouncedData] =
+    useState<AdvisoryQuoteRequest | null>(data)
+  const serialized = JSON.stringify(data)
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedData(data)
+    }, delayMs)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serialized, delayMs])
+
+  return useQuoteQuery(debouncedData)
 }
 
 // ACTIVITIES (Timeline)

@@ -17,11 +17,10 @@ import {
   User,
 } from "lucide-react"
 import { useEffect, useState } from "react"
-import type {
-  CalculationQuoteResponse,
-  PolicyPublic,
-  RenewalPublic,
-  RenewalStatus,
+import {
+  type CalculationQuoteResponse,
+  CalculationsService,
+  type RenewalStatus,
 } from "@/client"
 import { AdvisoryRatingCalculator } from "@/components/Insurance/AdvisoryRatingCalculator"
 import {
@@ -29,6 +28,7 @@ import {
   buildRenewalInitiationPayload,
   buildRenewalTransitionPayload,
   calculateRenewalPremiumDelta,
+  computeRenewalPeriodStart,
   formatAdvisoryRatingNote,
   isOptimisticConcurrencyConflict,
 } from "@/components/Renewals/renewalWorkflow"
@@ -48,8 +48,12 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { usePolicyClaimsAdvocacySummary } from "@/hooks/useClaims"
 import useCustomToast from "@/hooks/useCustomToast"
+import { usePolicy } from "@/hooks/usePolicies"
 import {
+  useBindRenewalCalculation,
   useCreateRenewal,
+  useRenewal,
+  useRenewals,
   useTransitionRenewal,
   useUpdateRenewal,
 } from "@/hooks/useRenewals"
@@ -61,24 +65,38 @@ import { RENEWAL_WORKFLOW_STAGES } from "./renewalWorkflow"
 interface RenewalTransitionSheetProps {
   isOpen: boolean
   onOpenChange: (open: boolean) => void
-  policy: PolicyPublic | null
+  policyId: string | null | undefined
+  renewalId?: string | null
   clientName?: string
-  renewal: RenewalPublic | null
   coverageEnd?: string | null
 }
 
 export function RenewalTransitionSheet({
   isOpen,
   onOpenChange,
-  policy,
+  policyId,
+  renewalId,
   clientName,
-  renewal,
   coverageEnd,
 }: RenewalTransitionSheetProps) {
   const { showSuccessToast, showErrorToast } = useCustomToast()
+  const { data: policy } = usePolicy(policyId ?? "")
+  const { data: directRenewal } = useRenewal(renewalId ?? "")
+  const { data: policyRenewals } = useRenewals(
+    !renewalId && policyId ? policyId : undefined,
+  )
+  const renewal =
+    directRenewal ??
+    policyRenewals?.data?.find(
+      (r) => r.status !== "completed" && r.status !== "cancelled",
+    ) ??
+    policyRenewals?.data?.[0] ??
+    null
+
   const createRenewalMutation = useCreateRenewal()
   const transitionMutation = useTransitionRenewal()
   const updateMutation = useUpdateRenewal()
+  const bindCalculationMutation = useBindRenewalCalculation()
   const { data: claimsSummary } = usePolicyClaimsAdvocacySummary(policy?.id)
 
   const [proposedPremium, setProposedPremium] = useState<number>(0)
@@ -87,14 +105,51 @@ export function RenewalTransitionSheet({
   const [notes, setNotes] = useState<string>("")
   const [ratingCalcOpen, setRatingCalcOpen] = useState<boolean>(false)
 
-  const handleApplyRating = (result: CalculationQuoteResponse) => {
+  const handleApplyRating = async (result: CalculationQuoteResponse) => {
     const grossTotal = Number(result.total_amount || 0)
     const netPremium = Number(result.net_premium || 0)
     const totalLevies = Number(result.total_taxes || 0)
     setProposedPremium(grossTotal)
-    setAgreedPremium(grossTotal)
+    if (!agreedPremium || agreedPremium === Number(renewal?.proposed_premium || 0)) {
+      setAgreedPremium(grossTotal)
+    }
     const breakdownNote = `Advisory rating calculated: Gross KES ${grossTotal.toLocaleString()} (Net KES ${netPremium.toLocaleString()}, Levies KES ${totalLevies.toLocaleString()})`
     setNotes((prev) => (prev ? `${prev}\n${breakdownNote}` : breakdownNote))
+
+    const rateTableId =
+      typeof result.rule_provenance?.rate_table_id === "string"
+        ? result.rule_provenance.rate_table_id
+        : undefined
+    if (policy && renewal && rateTableId) {
+      try {
+        const created = await CalculationsService.createCalculation({
+          body: {
+            policy_id: policy.id,
+            renewal_id: renewal.id,
+            business_event: "renewal",
+            rate_table_id: rateTableId,
+            inputs: (result.calculation_detail ?? {}) as Record<string, unknown>,
+            is_selected: false,
+          },
+        })
+        if (created.data?.id) {
+          await bindCalculationMutation.mutateAsync({
+            id: renewal.id,
+            data: {
+              calculation_id: created.data.id,
+              expected_version: renewal.version,
+            },
+          })
+          showSuccessToast("Calculated quote persisted and bound to renewal.")
+        }
+      } catch (err: unknown) {
+        showErrorToast(
+          err instanceof Error
+            ? err.message
+            : "Failed to bind calculated quote to renewal.",
+        )
+      }
+    }
   }
 
   // Sync state when renewal opens
@@ -131,7 +186,7 @@ export function RenewalTransitionSheet({
       await createRenewalMutation.mutateAsync(
         buildRenewalInitiationPayload({
           policyId: policy.id,
-          startDate: activeNote.coverage_end,
+          startDate: computeRenewalPeriodStart(activeNote.coverage_end),
           previousPremium: prevPremium,
           proposedPremium,
           notes,
@@ -669,13 +724,28 @@ export function RenewalTransitionSheet({
               </Link>
             }
           />
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onOpenChange(false)}
-          >
-            Close
-          </Button>
+          <div className="flex items-center gap-2">
+            {renewal &&
+              currentStatus !== "completed" &&
+              currentStatus !== "cancelled" && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                  disabled={transitionMutation.isPending}
+                  onClick={() => handleTransition("cancelled")}
+                >
+                  Cancel Renewal
+                </Button>
+              )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onOpenChange(false)}
+            >
+              Close
+            </Button>
+          </div>
         </SheetFooter>
       </SheetContent>
 
@@ -685,7 +755,7 @@ export function RenewalTransitionSheet({
         productId={policy?.product?.id}
         initialClass={policy?.product?.class_of_insurance || "Motor Private"}
         initialSumInsured={
-          extractCoverSummary(activeNote?.cover_snapshot).sumInsured || 2000000
+          extractCoverSummary(activeNote?.cover_snapshot).sumInsured || 0
         }
         onApplyCalculation={handleApplyRating}
       />

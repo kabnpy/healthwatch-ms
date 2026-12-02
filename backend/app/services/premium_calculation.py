@@ -15,12 +15,10 @@ from app.models import (
     PremiumCalculation,
     PremiumCalculationCreate,
     PricingMethod,
-    PricingStrategy,
     Product,
     RateBracket,
     RateTableStatus,
     RateTableVersion,
-    Renewal,
 )
 from app.services.rate_table import RateTableService
 from app.utils import parse_decimal
@@ -167,65 +165,146 @@ def _calculate_bracketed_percentage(
 
 
 def _calculate_fixed_tier(
-    rate_table: RateTableVersion, _inputs: dict[str, Any]
+    rate_table: RateTableVersion, inputs: dict[str, Any]
 ) -> dict[str, Any]:
-    if not rate_table.brackets:
-        raise RatingValidationError("Fixed tier rate table has no configured brackets.")
-    tariff_amount = _quantize_cent(rate_table.brackets[0].minimum_premium)
-    return {
-        "basic_premium": tariff_amount,
-        "net_premium": tariff_amount,
-        "components": [
-            {
-                "name": "Fixed Tariff Statutory Premium",
-                "amount": str(tariff_amount),
-            }
-        ],
-        "benefits": [],
-    }
+    if rate_table.brackets:
+        tariff_amount = _quantize_cent(rate_table.brackets[0].minimum_premium)
+        return {
+            "basic_premium": tariff_amount,
+            "net_premium": tariff_amount,
+            "components": [
+                {
+                    "name": rate_table.brackets[0].display_label
+                    or "Fixed Tariff Statutory Premium",
+                    "amount": str(tariff_amount),
+                }
+            ],
+            "benefits": [],
+        }
+
+    if rate_table.benefits:
+        requested = (
+            inputs.get("tier_code")
+            or inputs.get("occupational_tier")
+            or inputs.get("occupation")
+        )
+        selected_benefit = None
+        if requested:
+            req_norm = str(requested).strip().lower()
+            selected_benefit = next(
+                (
+                    b
+                    for b in rate_table.benefits
+                    if b.code.lower() == req_norm or b.name.lower() == req_norm
+                ),
+                None,
+            )
+            if selected_benefit is None:
+                raise RatingValidationError(
+                    f"Fixed tier '{requested}' not found in rate table."
+                )
+        else:
+            selected_benefit = next(
+                (b for b in rate_table.benefits if b.is_mandatory),
+                rate_table.benefits[0] if len(rate_table.benefits) == 1 else None,
+            )
+            if selected_benefit is None:
+                raise RatingValidationError(
+                    "Fixed tier selection (tier_code) is required."
+                )
+
+        tariff_amount = _quantize_cent(selected_benefit.rate_value)
+        return {
+            "basic_premium": tariff_amount,
+            "net_premium": tariff_amount,
+            "components": [
+                {
+                    "name": selected_benefit.name,
+                    "code": selected_benefit.code,
+                    "amount": str(tariff_amount),
+                }
+            ],
+            "benefits": [],
+        }
+
+    raise RatingValidationError(
+        "Fixed tier rate table has no configured brackets or benefits."
+    )
+
+
+def _min_premium_from_brackets(
+    rate_table: RateTableVersion, default: Decimal = ZERO
+) -> Decimal:
+    if rate_table.brackets:
+        return _quantize_cent(rate_table.brackets[0].minimum_premium)
+    return default
 
 
 def _calculate_multi_component(
-    _rate_table: RateTableVersion, inputs: dict[str, Any]
+    rate_table: RateTableVersion, inputs: dict[str, Any]
 ) -> dict[str, Any]:
-    buildings_si = parse_decimal(inputs.get("buildings_sum_insured", 0))
-    contents_si = parse_decimal(inputs.get("contents_sum_insured", 0))
-    all_risks_si = parse_decimal(inputs.get("all_risks_valuables", 0))
-    servants_count = int(inputs.get("domestic_servants_count", 0))
+    if not rate_table.benefits:
+        raise RatingValidationError(
+            "Multi-component rate table has no configured benefit rates."
+        )
 
-    buildings_premium = _quantize_cent(buildings_si * Decimal("0.0012"))
-    contents_premium = _quantize_cent(contents_si * Decimal("0.0075"))
-    all_risks_premium = _quantize_cent(all_risks_si * Decimal("0.0150"))
-    servants_premium = _quantize_cent(Decimal(str(servants_count)) * Decimal("1000.00"))
+    benefit_map = {b.code.lower(): b for b in rate_table.benefits}
+    components: list[dict[str, Any]] = []
+    total = ZERO
 
-    net_premium = _quantize_cent(
-        buildings_premium + contents_premium + all_risks_premium + servants_premium
-    )
-    return {
-        "basic_premium": net_premium,
-        "net_premium": net_premium,
-        "components": [
+    # Percentage-based sum-insured components (Domestic Package & Fire & Special Perils)
+    si_mappings: list[tuple[tuple[str, ...], tuple[str, ...]]] = [
+        (("buildings", "building"), ("buildings_sum_insured",)),
+        (("contents",), ("contents_sum_insured",)),
+        (("all_risks",), ("all_risks_valuables", "all_risks_sum_insured")),
+        (("machinery",), ("plant_machinery_sum_insured", "machinery_sum_insured")),
+        (("stock",), ("stock_sum_insured",)),
+    ]
+    for codes, input_keys in si_mappings:
+        benefit = next((benefit_map[c] for c in codes if c in benefit_map), None)
+        if benefit is None:
+            continue
+        si = ZERO
+        for key in input_keys:
+            if key in inputs and inputs[key] is not None:
+                si = parse_decimal(inputs[key])
+                break
+        amount = _quantize_cent(si * benefit.rate_value)
+        total += amount
+        components.append(
             {
-                "name": "Buildings",
-                "sum_insured": str(buildings_si),
-                "amount": str(buildings_premium),
-            },
-            {
-                "name": "Contents",
-                "sum_insured": str(contents_si),
-                "amount": str(contents_premium),
-            },
-            {
-                "name": "All Risks Valuables",
-                "sum_insured": str(all_risks_si),
-                "amount": str(all_risks_premium),
-            },
+                "name": benefit.name,
+                "sum_insured": str(si),
+                "amount": str(amount),
+            }
+        )
+
+    servant_benefit = benefit_map.get("domestic_servant")
+    if servant_benefit is not None:
+        servants_count = int(inputs.get("domestic_servants_count", 0))
+        if servants_count == 0:
+            servants_count = int(inputs.get("domestic_servants_indoor", 0)) + int(
+                inputs.get("domestic_servants_outdoor", 0)
+            )
+        servants_amount = _quantize_cent(
+            Decimal(str(servants_count)) * servant_benefit.rate_value
+        )
+        total += servants_amount
+        components.append(
             {
                 "name": "Domestic Servants (WIBA)",
                 "count": servants_count,
-                "amount": str(servants_premium),
-            },
-        ],
+                "amount": str(servants_amount),
+            }
+        )
+
+    computed = _quantize_cent(total)
+    min_prem = _min_premium_from_brackets(rate_table)
+    net_premium = max(computed, min_prem)
+    return {
+        "basic_premium": computed,
+        "net_premium": net_premium,
+        "components": components,
         "benefits": [],
     }
 
@@ -272,57 +351,71 @@ def _calculate_packaged_medical(
 
 
 def _calculate_wage_roll(
-    _rate_table: RateTableVersion, inputs: dict[str, Any]
+    rate_table: RateTableVersion, inputs: dict[str, Any]
 ) -> dict[str, Any]:
-    clerical_payroll = parse_decimal(inputs.get("clerical_payroll", 0))
-    artisan_payroll = parse_decimal(inputs.get("artisan_payroll", 0))
-    hazardous_payroll = parse_decimal(inputs.get("hazardous_payroll", 0))
+    if not rate_table.benefits:
+        raise RatingValidationError(
+            "Wage roll rate table has no configured benefit rates."
+        )
 
-    clerical_p = _quantize_cent(clerical_payroll * Decimal("0.0050"))
-    artisan_p = _quantize_cent(artisan_payroll * Decimal("0.0150"))
-    hazardous_p = _quantize_cent(hazardous_payroll * Decimal("0.0350"))
+    benefit_map = {b.code.lower(): b for b in rate_table.benefits}
+    payroll_mappings: list[tuple[tuple[str, ...], tuple[str, ...]]] = [
+        (("clerical",), ("clerical_payroll",)),
+        (("artisan", "manual"), ("artisan_payroll", "manual_payroll")),
+        (("hazardous",), ("hazardous_payroll",)),
+    ]
 
-    computed = _quantize_cent(clerical_p + artisan_p + hazardous_p)
-    net_premium = max(computed, Decimal("25000.00"))
+    components: list[dict[str, Any]] = []
+    total = ZERO
+    for codes, input_keys in payroll_mappings:
+        benefit = next((benefit_map[c] for c in codes if c in benefit_map), None)
+        if benefit is None:
+            continue
+        payroll = ZERO
+        for key in input_keys:
+            if key in inputs and inputs[key] is not None:
+                payroll = parse_decimal(inputs[key])
+                break
+        amount = _quantize_cent(payroll * benefit.rate_value)
+        total += amount
+        components.append(
+            {
+                "name": benefit.name,
+                "declared_payroll": str(payroll),
+                "amount": str(amount),
+            }
+        )
+
+    computed = _quantize_cent(total)
+    min_prem = _min_premium_from_brackets(rate_table)
+    net_premium = max(computed, min_prem)
     return {
         "basic_premium": computed,
         "net_premium": net_premium,
-        "components": [
-            {
-                "name": "Clerical Payroll",
-                "declared_payroll": str(clerical_payroll),
-                "amount": str(clerical_p),
-            },
-            {
-                "name": "Artisan Payroll",
-                "declared_payroll": str(artisan_payroll),
-                "amount": str(artisan_p),
-            },
-            {
-                "name": "Hazardous Payroll",
-                "declared_payroll": str(hazardous_payroll),
-                "amount": str(hazardous_p),
-            },
-        ],
+        "components": components,
         "benefits": [],
     }
 
 
 def _calculate_limit_of_indemnity(
-    _rate_table: RateTableVersion, inputs: dict[str, Any]
+    rate_table: RateTableVersion, inputs: dict[str, Any]
 ) -> dict[str, Any]:
-    limit = parse_decimal(inputs.get("limit_of_indemnity", 10000000))
-    rate_percent = parse_decimal(inputs.get("rate_percent", Decimal("0.0040")))
-    min_premium = parse_decimal(inputs.get("minimum_premium", Decimal("30000.00")))
+    if not rate_table.brackets:
+        raise RatingValidationError(
+            "Limit of indemnity rate table has no configured brackets."
+        )
 
-    computed = _quantize_cent(limit * rate_percent)
-    net_premium = max(computed, _quantize_cent(min_premium))
+    bracket = rate_table.brackets[0]
+    limit = parse_decimal(inputs.get("limit_of_indemnity", 0))
+    computed = _quantize_cent(limit * bracket.rate_percent)
+    min_prem = _quantize_cent(bracket.minimum_premium)
+    net_premium = max(computed, min_prem)
     return {
         "basic_premium": computed,
         "net_premium": net_premium,
         "components": [
             {
-                "name": "Limit of Indemnity Base",
+                "name": bracket.display_label or "Limit of Indemnity Base",
                 "limit": str(limit),
                 "amount": str(net_premium),
             }
@@ -360,8 +453,6 @@ def _compute_levies_and_result(
         "training_levy": str(training_levy),
         "phcf": str(phcf),
         "stamp_duty": str(stamp_duty),
-        "total_taxes": str(total_taxes),
-        "stamp_duty_exempt": exempt_stamp_duty,
     }
 
     calculation_detail = {
@@ -370,6 +461,8 @@ def _compute_levies_and_result(
         "basic_premium": str(basic_premium),
         "net_premium": str(net_premium),
         "taxes": taxes_dict,
+        "total_taxes": str(total_taxes),
+        "stamp_duty_exempt": exempt_stamp_duty,
         "exact_total": str(exact_total),
         "total_premium": str(total_premium),
     }
@@ -486,16 +579,16 @@ def calculate_premium(
     if (
         rate_table is None
         and product is not None
-        and product.pricing_strategy == PricingStrategy.MANUAL
+        and product.is_manual_pricing
     ):
         if effective_manual_net_premium is None:
             raise RatingValidationError(
-                "A valid manual net premium is required for MANUAL pricing_strategy products."
+                "A valid manual net premium is required for manual-pricing products."
             )
         manual_dec = _quantize_cent(parse_decimal(effective_manual_net_premium))
         if manual_dec <= ZERO:
             raise RatingValidationError(
-                "A valid positive manual net premium is required for MANUAL pricing_strategy products."
+                "A valid positive manual net premium is required for manual-pricing products."
             )
         return _compute_levies_and_result(
             basic_premium=manual_dec,
@@ -553,9 +646,24 @@ def validate_risk_details(
     """Validate class-specific risk details against their Pydantic schema when applicable."""
     class_name = class_of_insurance.lower()
     if "motor private" in class_name:
-        from app.schemas import MotorPrivateRiskDetails
+        vehicle = risk_details.get("vehicle")
+        has_asset_identity = any(
+            k in risk_details
+            for k in ("registration_number", "make", "Reg. No", "Make")
+        ) or (
+            isinstance(vehicle, dict)
+            and any(k in vehicle for k in ("registration_number", "make", "Reg. No", "Make"))
+        )
+        if has_asset_identity:
+            from app.schemas import MotorPrivateRiskDetails
 
-        return MotorPrivateRiskDetails(**risk_details).model_dump(mode="python")
+            validated = MotorPrivateRiskDetails(**risk_details).model_dump(mode="python")
+            if "selected_benefits" in risk_details:
+                validated["selected_benefits"] = risk_details["selected_benefits"]
+            if "manual_net_premium" in risk_details:
+                validated["manual_net_premium"] = risk_details["manual_net_premium"]
+            return validated
+        return risk_details
     if "domestic" in class_name and any(
         k in risk_details
         for k in (
@@ -609,7 +717,7 @@ def normalize_rating_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
 
 
 def _apply_selection(session: Session, calc: PremiumCalculation) -> None:
-    """Mark *calc* selected, unselect scoped siblings, and sync Renewal atomically."""
+    """Mark *calc* selected and unselect scoped siblings."""
     if calc.renewal_id is not None:
         other_calcs = session.exec(
             select(PremiumCalculation).where(
@@ -620,12 +728,6 @@ def _apply_selection(session: Session, calc: PremiumCalculation) -> None:
         for other in other_calcs:
             other.is_selected = False
             session.add(other)
-
-        renewal = session.get(Renewal, calc.renewal_id)
-        if renewal:
-            renewal.selected_calculation_id = calc.id
-            renewal.proposed_premium = calc.total_premium
-            session.add(renewal)
     elif calc.policy_id is not None:
         other_calcs = session.exec(
             select(PremiumCalculation).where(

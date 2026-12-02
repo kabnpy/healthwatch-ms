@@ -13,6 +13,7 @@ import { PolicyDashboardSkeleton } from "@/components/Policies/Dashboard/PolicyD
 import { PolicyHeader } from "@/components/Policies/Dashboard/PolicyHeader"
 import { MedicalPolicyView } from "@/components/Policies/MedicalPolicyView"
 import { VehicleAssetCard } from "@/components/Policies/VehicleAssetCard"
+import { RenewalTransitionSheet } from "@/components/Renewals/RenewalTransitionSheet"
 import { getColumns as getRiskNoteColumns } from "@/components/RiskNotes/columns"
 import { Button } from "@/components/ui/button"
 import {
@@ -23,8 +24,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { clientDataQueries } from "@/data/client"
 import { useClient } from "@/hooks/useClients"
 import { usePolicyDashboard } from "@/hooks/usePolicies"
+import { useRenewals } from "@/hooks/useRenewals"
 import { queryClient } from "@/queryClient"
 import type { EnhancedPolicy, EnhancedRiskNote } from "@/types/insurance"
 import { formatCurrency } from "@/utils"
@@ -38,12 +41,9 @@ export const Route = createFileRoute(
   component: PolicyDashboard,
   errorComponent: ErrorComponent,
   loader: ({ params }) =>
-    queryClient.ensureQueryData({
-      queryKey: ["policies", params.policyId],
-      queryFn: async () =>
-        (await PoliciesService.readPolicy({ path: { id: params.policyId } }))
-          .data,
-    }),
+    queryClient.ensureQueryData(
+      clientDataQueries.policies.detail(params.policyId),
+    ),
 })
 
 // --- Main Page Component ---
@@ -72,8 +72,15 @@ function PolicyDashboardContent({
 
   // We need client name for breadcrumbs
   const { data: client } = useClient(clientId)
+  const { data: renewalsData } = useRenewals(policyId)
+  const activeRenewal = renewalsData?.data?.find(
+    (r) => r.status !== "completed" && r.status !== "cancelled",
+  )
 
   const [previewDrawerOpen, setPreviewDrawerOpen] = useState(false)
+  const [renewalSheetOpen, setRenewalSheetOpen] = useState(false)
+  const [selectedRiskNote, setSelectedRiskNote] =
+    useState<EnhancedRiskNote | null>(null)
 
   // State for Risk Note Form
   const [riskNoteFormOpen, setRiskNoteFormOpen] = useState(false)
@@ -81,14 +88,19 @@ function PolicyDashboardContent({
   const [, setEditingRiskNoteId] = useState<string | undefined>()
 
   // Handlers
-  const handleViewRiskNote = useCallback(() => {
-    setPreviewDrawerOpen(true)
-  }, [])
+  const handleViewRiskNote = useCallback(
+    (riskNoteId?: string, _mode?: string) => {
+      const matched = riskNoteId
+        ? riskNotes.find((rn) => rn.id === riskNoteId)
+        : undefined
+      setSelectedRiskNote((matched as EnhancedRiskNote) ?? null)
+      setPreviewDrawerOpen(true)
+    },
+    [riskNotes],
+  )
 
   const handleRenew = () => {
-    setTransactionType("Renewal")
-    setEditingRiskNoteId(undefined)
-    setRiskNoteFormOpen(true)
+    setRenewalSheetOpen(true)
   }
 
   const handleEndorse = () => {
@@ -135,6 +147,30 @@ function PolicyDashboardContent({
         onRenew={handleRenew}
         onEndorse={handleEndorse}
       />
+
+      {activeRenewal && (
+        <div
+          data-testid="active-renewal-banner"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm"
+        >
+          <div className="flex flex-col gap-0.5">
+            <span className="font-semibold text-foreground">
+              Renewal in progress (
+              {(activeRenewal.status ?? "").replace(/_/g, " ")})
+            </span>
+            <span className="text-xs text-muted-foreground">
+              Target renewal start: {activeRenewal.renewal_period_start ?? "—"}
+            </span>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setRenewalSheetOpen(true)}
+          >
+            Open Renewal Workspace
+          </Button>
+        </div>
+      )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList
@@ -207,7 +243,7 @@ function PolicyDashboardContent({
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => setPreviewDrawerOpen(true)}
+                      onClick={() => handleViewRiskNote()}
                       disabled={!latestRiskNote?.id}
                       className="gap-2 h-8 cursor-pointer text-xs font-semibold"
                     >
@@ -420,15 +456,30 @@ function PolicyDashboardContent({
         </DialogContent>
       </Dialog>
 
+      {/* Renewal Workspace Sheet */}
+      <RenewalTransitionSheet
+        renewalId={activeRenewal?.id}
+        policyId={policy.id}
+        clientName={client.name}
+        isOpen={renewalSheetOpen}
+        onOpenChange={setRenewalSheetOpen}
+      />
+
       {/* Outbound A4 Document Engine Drawer */}
       <DocumentPreviewDrawer
         isOpen={previewDrawerOpen}
-        onOpenChange={setPreviewDrawerOpen}
+        onOpenChange={(open) => {
+          setPreviewDrawerOpen(open)
+          if (!open) {
+            setSelectedRiskNote(null)
+          }
+        }}
         target={
-          latestRiskNote
+          selectedRiskNote || latestRiskNote
             ? {
                 kind: "risk_note",
-                riskNote: latestRiskNote as EnhancedRiskNote,
+                riskNote: (selectedRiskNote ||
+                  latestRiskNote) as EnhancedRiskNote,
                 client,
                 policy: policy as EnhancedPolicy,
               }

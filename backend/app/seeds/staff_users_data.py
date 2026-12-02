@@ -1,7 +1,7 @@
 """
 Staff Users Seed Data.
-Seeds staff users across all five UserRole permissions:
-Admin, Underwriter, Cashier, Operations, Viewer.
+Seeds staff users across all four UserRole permissions:
+Admin, Agent, Finance, Viewer.
 """
 
 import logging
@@ -23,23 +23,16 @@ STAFF_USERS_DATA: list[dict[str, Any]] = [
         "password": "changethis123",
     },
     {
-        "email": "underwriter@healthwatch.co.ke",
-        "full_name": "Grace Muthoni - Senior Underwriter",
-        "role": UserRole.UNDERWRITER,
+        "email": "agent@healthwatch.co.ke",
+        "full_name": "Grace Muthoni - Senior Agent",
+        "role": UserRole.AGENT,
         "is_superuser": False,
         "password": "changethis123",
     },
     {
-        "email": "cashier@healthwatch.co.ke",
-        "full_name": "Kelvin Mwangi - Finance & Cashier",
-        "role": UserRole.CASHIER,
-        "is_superuser": False,
-        "password": "changethis123",
-    },
-    {
-        "email": "operations@healthwatch.co.ke",
-        "full_name": "Daniel Otieno - Operations Manager",
-        "role": UserRole.OPERATIONS,
+        "email": "finance@healthwatch.co.ke",
+        "full_name": "Kelvin Mwangi - Finance Officer",
+        "role": UserRole.FINANCE,
         "is_superuser": False,
         "password": "changethis123",
     },

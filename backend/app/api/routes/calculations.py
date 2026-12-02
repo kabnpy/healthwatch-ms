@@ -5,7 +5,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
 
-from app.api.deps import CurrentUser, SessionDep, StaffUser
+from app.api.deps import AgentUser, CurrentUser, SessionDep
 from app.models import (
     BusinessEvent,
     PremiumCalculationPublic,
@@ -95,7 +95,7 @@ def quote_preview(
 def create_calculation(
     *,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: AgentUser,
     request: PersistQuoteRequest,
 ) -> Any:
     """Calculate and persist an immutable advisory PremiumCalculation snapshot."""
@@ -153,7 +153,7 @@ def read_calculation(
 def select_calculation(
     id: uuid.UUID,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: AgentUser,
 ) -> Any:
     """Select this calculation as agreed calculation for policy / renewal."""
     try:

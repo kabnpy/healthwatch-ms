@@ -131,6 +131,7 @@ export function getRenewalActionLabel(status?: RenewalStatus | null): string {
 export interface PartitionedRenewalHorizon {
   expiring30: RenewalHorizonItem[]
   expiring60: RenewalHorizonItem[]
+  expiring90: RenewalHorizonItem[]
   expired: RenewalHorizonItem[]
   inWorkflow: RenewalHorizonItem[]
   completedRenewals: RenewalHorizonItem[]
@@ -148,12 +149,13 @@ export function partitionRenewalHorizon(
     (item) => !item.renewal || isTerminalStatus(item.renewal.status),
   )
   const expiring60 = horizonData?.["31_60"] ?? []
+  const expiring90 = horizonData?.["61_90"] ?? []
   const expired = horizonData?.overdue ?? []
   const allItems = [
     ...expired,
     ...(horizonData?.["0_30"] ?? []),
     ...expiring60,
-    ...(horizonData?.["61_90"] ?? []),
+    ...expiring90,
   ]
   const inWorkflow: RenewalHorizonItem[] = []
   const completedRenewals: RenewalHorizonItem[] = []
@@ -191,10 +193,22 @@ export function partitionRenewalHorizon(
   return {
     expiring30,
     expiring60,
+    expiring90,
     expired,
     inWorkflow,
     completedRenewals,
   }
+}
+
+/**
+ * Computes the renewal period start date as prior coverage end plus one day
+ * from the given ISO date string (YYYY-MM-DD).
+ */
+export function computeRenewalPeriodStart(priorCoverageEnd: string): string {
+  const [year, month, day] = priorCoverageEnd.split("-").map(Number)
+  const start = new Date(Date.UTC(year, month - 1, day))
+  start.setUTCDate(start.getUTCDate() + 1)
+  return start.toISOString().split("T")[0]
 }
 
 /**

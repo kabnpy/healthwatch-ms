@@ -771,7 +771,6 @@ def test_calculations_quote_with_product_id_and_rate_table_id_and_medical_exempt
         insurer_id=insurer.id,
         name="Motor Private Comprehensive",
         class_of_insurance="Motor Private",
-        pricing_rules={
             "rate": 0.05,
             "minimum_premium": 30000,
             "commission_rate": 0.10,
@@ -781,7 +780,6 @@ def test_calculations_quote_with_product_id_and_rate_table_id_and_medical_exempt
         insurer_id=insurer.id,
         name="Afya Individual Medical",
         class_of_insurance="Medical Individual",
-        pricing_rules={"base_premium": 20000, "commission_rate": 0.10},
     )
     db.add(motor_product)
     db.add(medical_product)

@@ -17,7 +17,7 @@ from app.models import (
     PaymentAllocation,
     PaymentRecord,
     Policy,
-    PricingStrategy,
+    ,
     Product,
     RateBenefit,
     RateBracket,
@@ -175,7 +175,7 @@ def test_seed_rate_table_versions_covers_all_non_manual_products(db: Session) ->
 
     products = db.exec(select(Product)).all()
     non_manual_products = [
-        p for p in products if p.pricing_strategy != PricingStrategy.MANUAL
+        p for p in products if p.pricing_strategy != .MANUAL
     ]
     assert len(non_manual_products) >= 20
 

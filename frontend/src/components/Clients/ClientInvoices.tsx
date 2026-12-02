@@ -7,7 +7,7 @@ import {
   RotateCcw,
 } from "lucide-react"
 import { useMemo, useState } from "react"
-import type { PaymentRecordPublic } from "@/client"
+import type { InvoicePublic, PaymentRecordPublic } from "@/client"
 import { DataTable } from "@/components/Common/DataTable"
 import { EmptyState } from "@/components/Common/EmptyState"
 import { DocumentPreviewDrawer } from "@/components/Documents/DocumentPreviewDrawer"
@@ -23,9 +23,16 @@ import { RecordPaymentModal } from "@/components/Financials/RecordPaymentModal"
 import { getColumns as getInvoiceColumns } from "@/components/Invoices/columns"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useInvoices } from "@/hooks/useFinancials"
-import { usePaymentRecords } from "@/hooks/usePayments"
+import { usePaymentAllocations, usePaymentRecords } from "@/hooks/usePayments"
 import { formatCurrency } from "@/utils"
 
 interface ClientInvoicesProps {
@@ -50,6 +57,13 @@ export function ClientInvoices({ clientId }: ClientInvoicesProps) {
     useState<PaymentRecordPublic | null>(null)
   const [reversalTarget, setReversalTarget] =
     useState<LedgerReversalTarget | null>(null)
+  const [historyInvoice, setHistoryInvoice] = useState<InvoicePublic | null>(
+    null,
+  )
+
+  const { data: invoiceAllocationsData, isLoading: isLoadingAllocations } =
+    usePaymentAllocations(undefined, historyInvoice?.id)
+  const invoiceAllocations = invoiceAllocationsData?.data || []
 
   const invoiceColumns = useMemo(
     () =>
@@ -58,7 +72,9 @@ export function ClientInvoices({ clientId }: ClientInvoicesProps) {
           setSelectedDocId(invoice.id)
           setViewerOpen(true)
         },
-        () => {},
+        (invoice) => {
+          setHistoryInvoice(invoice)
+        },
       ),
     [],
   )
@@ -291,6 +307,57 @@ export function ClientInvoices({ clientId }: ClientInvoicesProps) {
         isOpen={isInvoiceWizardOpen}
         onClose={() => setIsInvoiceWizardOpen(false)}
       />
+
+      {/* INVOICE PAYMENT HISTORY DIALOG */}
+      <Dialog
+        open={!!historyInvoice}
+        onOpenChange={(open) => {
+          if (!open) setHistoryInvoice(null)
+        }}
+      >
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>
+              Payment History — {historyInvoice?.invoice_number}
+            </DialogTitle>
+            <DialogDescription>
+              Allocation history for this invoice.
+            </DialogDescription>
+          </DialogHeader>
+          {isLoadingAllocations ? (
+            <p className="text-xs text-muted-foreground py-4">
+              Loading allocations...
+            </p>
+          ) : invoiceAllocations.length === 0 ? (
+            <p className="text-xs text-muted-foreground py-4">
+              No payment allocations recorded for this invoice.
+            </p>
+          ) : (
+            <div className="divide-y rounded-md border">
+              {invoiceAllocations.map((alloc) => (
+                <div
+                  key={alloc.id}
+                  className="flex items-center justify-between px-3 py-2 text-xs"
+                >
+                  <div className="flex flex-col">
+                    <span className="font-medium">
+                      {alloc.allocated_at
+                        ? new Date(alloc.allocated_at).toLocaleDateString()
+                        : "—"}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">
+                      {alloc.status}
+                    </span>
+                  </div>
+                  <span className="font-mono tabular-nums text-right font-semibold">
+                    {formatCurrency(alloc.amount)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* DOCUMENT PREVIEW DRAWER */}
       <DocumentPreviewDrawer

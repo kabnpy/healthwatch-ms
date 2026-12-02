@@ -9,8 +9,6 @@ from sqlmodel import Session
 from app.core.config import settings
 from app.models import (
     ClaimCreate,
-    ClaimEventCreate,
-    ClaimEventType,
     ClaimStatus,
     ClaimUpdate,
     Client,
@@ -314,6 +312,88 @@ def test_ipf_routes_list_get_and_404(
     )
     assert r_get.status_code == 200
     assert r_get.json()["id"] == ipf_id
+
+
+def test_claims_advocacy_summary_open_claims_and_issued_risk_notes(
+    client: TestClient, superuser_token_headers: dict[str, str], db: Session
+) -> None:
+    from datetime import UTC, date, datetime
+
+    from app.models import Claim, ClaimStatus, RiskNote, RiskNoteStatus, TransactionType
+
+    _, policy = _seed_client_and_policy(db, "adv")
+    db.add(
+        RiskNote(
+            policy_id=policy.id,
+            risk_note_number=f"RN-ISS-{uuid.uuid4().hex[:6]}",
+            status=RiskNoteStatus.ISSUED,
+            transaction_type=TransactionType.NEW_BUSINESS,
+            coverage_start=date(2026, 1, 1),
+            coverage_end=date(2026, 12, 31),
+            net_premium=Decimal("100000.00"),
+            total_amount=Decimal("100400.00"),
+        )
+    )
+    db.add(
+        RiskNote(
+            policy_id=policy.id,
+            risk_note_number=f"RN-DRF-{uuid.uuid4().hex[:6]}",
+            status=RiskNoteStatus.DRAFT,
+            transaction_type=TransactionType.ENDORSEMENT,
+            coverage_start=date(2026, 1, 1),
+            coverage_end=date(2026, 12, 31),
+            net_premium=Decimal("50000.00"),
+            total_amount=Decimal("50000.00"),
+        )
+    )
+    db.add(
+        RiskNote(
+            policy_id=policy.id,
+            risk_note_number=f"RN-REP-{uuid.uuid4().hex[:6]}",
+            status=RiskNoteStatus.REPLACED,
+            transaction_type=TransactionType.NEW_BUSINESS,
+            coverage_start=date(2026, 1, 1),
+            coverage_end=date(2026, 12, 31),
+            net_premium=Decimal("80000.00"),
+            total_amount=Decimal("80000.00"),
+        )
+    )
+    db.add(
+        Claim(
+            policy_id=policy.id,
+            claim_number=f"CLM-OPEN-{uuid.uuid4().hex[:6]}",
+            date_of_loss=datetime.now(UTC),
+            description="Open claim",
+            status=ClaimStatus.INTIMATED,
+            reserve_amount=Decimal("25000.00"),
+        )
+    )
+    db.add(
+        Claim(
+            policy_id=policy.id,
+            claim_number=f"CLM-SET-{uuid.uuid4().hex[:6]}",
+            date_of_loss=datetime.now(UTC),
+            description="Settled claim",
+            status=ClaimStatus.SETTLED,
+            reserve_amount=Decimal("0.00"),
+            settled_amount=Decimal("15000.00"),
+        )
+    )
+    db.commit()
+
+    resp = client.get(
+        f"{settings.API_V1_STR}/claims/policy/{policy.id}/advocacy-summary",
+        headers=superuser_token_headers,
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["total_earned_premium"] == "100000.00"
+    assert data["total_open_reserves"] == "25000.00"
+    assert data["total_settled"] == "15000.00"
+    assert data["total_incurred_claims"] == "40000.00"
+    assert data["loss_ratio_percent"] == "40.00"
+    assert data["active_claims_count"] == 1
+    assert data["advocacy_rating"] == "EXCELLENT"
 
     r_missing = client.get(
         f"{settings.API_V1_STR}/ipf/{uuid.uuid4()}",

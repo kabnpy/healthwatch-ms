@@ -8,7 +8,10 @@ from app.models import (
     ActivityCreate,
     Client,
     ClientCreate,
+    ClientPublic,
     ClientUpdate,
+    Policy,
+    PolicyStatus,
     Vehicle,
     VehicleCreate,
     VehicleUpdate,
@@ -90,11 +93,43 @@ class PortfolioService:
     @staticmethod
     def list_clients(
         *, session: Session, skip: int = 0, limit: int = 100
-    ) -> tuple[list[Client], int]:
-        """Return a paginated list of active Clients and total count."""
+    ) -> tuple[list[ClientPublic], int]:
+        """Return a paginated list of active Clients with active_policy_count and total count."""
         base = select(Client).where(Client.deleted_at.is_(None))
         count = session.exec(select(func.count()).select_from(base.subquery())).one()
-        items = list(session.exec(base.offset(skip).limit(limit)).all())
+
+        active_counts = (
+            select(
+                Policy.client_id,
+                func.count(Policy.id).label("active_policy_count"),
+            )
+            .where(
+                Policy.deleted_at.is_(None),
+                Policy.status == PolicyStatus.ACTIVE,
+            )
+            .group_by(Policy.client_id)
+            .subquery()
+        )
+
+        stmt = (
+            select(
+                Client,
+                func.coalesce(active_counts.c.active_policy_count, 0).label(
+                    "active_policy_count"
+                ),
+            )
+            .outerjoin(active_counts, Client.id == active_counts.c.client_id)
+            .where(Client.deleted_at.is_(None))
+            .offset(skip)
+            .limit(limit)
+        )
+        rows = session.exec(stmt).all()
+        items = [
+            ClientPublic.model_validate(
+                client, update={"active_policy_count": int(policy_count)}
+            )
+            for client, policy_count in rows
+        ]
         return items, count
 
     @staticmethod

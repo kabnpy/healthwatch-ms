@@ -14,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { useProducts } from "@/hooks/usePolicies"
+import { useProducts } from "@/hooks/useCatalog"
 
 interface StepAssetProps {
   defaultValues: { product_id: string; policy_number: string }

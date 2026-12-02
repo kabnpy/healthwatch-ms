@@ -3,7 +3,7 @@ from typing import Any
 
 from fastapi import APIRouter
 
-from app.api.deps import CurrentUser, SessionDep, StaffUser
+from app.api.deps import AdminUser, AgentUser, CurrentUser, SessionDep
 from app.api.utils import prepare_policy_public, raise_policy_http_error
 from app.models import (
     EndorsementCreate,
@@ -53,7 +53,7 @@ def read_policy(session: SessionDep, _current_user: CurrentUser, id: uuid.UUID) 
 
 @router.post("/", response_model=PolicyPublic)
 def create_policy(
-    *, session: SessionDep, current_user: StaffUser, policy_in: PolicyCreateExtended
+    *, session: SessionDep, current_user: AgentUser, policy_in: PolicyCreateExtended
 ) -> Any:
     """
     Create new policy with initial risk note.
@@ -76,7 +76,7 @@ def create_policy(
 def create_endorsement(
     *,
     session: SessionDep,
-    current_user: StaffUser,
+    current_user: AgentUser,
     id: uuid.UUID,
     endorsement_in: EndorsementCreate,
 ) -> Any:
@@ -100,7 +100,7 @@ def create_endorsement(
 def update_policy(
     *,
     session: SessionDep,
-    _current_user: StaffUser,
+    _current_user: AgentUser,
     id: uuid.UUID,
     policy_in: PolicyUpdate,
 ) -> Any:
@@ -117,7 +117,7 @@ def update_policy(
 
 
 @router.delete("/{id}", response_model=Message)
-def delete_policy(session: SessionDep, _current_user: StaffUser, id: uuid.UUID) -> Any:
+def delete_policy(session: SessionDep, _current_user: AdminUser, id: uuid.UUID) -> Any:
     """
     Delete a policy.
     """

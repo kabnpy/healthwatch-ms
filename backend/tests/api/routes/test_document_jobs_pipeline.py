@@ -361,12 +361,15 @@ def test_document_job_process_failure_marks_job_failed(
     assert job_data["attempt_count"] == 1
     assert "Playwright browser launch failed" in job_data["error_message"]
 
-    # Staff can retry the FAILED job via /process
-    with pytest.raises(RuntimeError, match="Playwright browser launch failed"):
-        client.post(
-            f"{settings.API_V1_STR}/document-jobs/{job_id}/process",
-            headers=superuser_token_headers,
-        )
+    # Staff can retry the FAILED job via /process and receive the updated FAILED job
+    r_retry = client.post(
+        f"{settings.API_V1_STR}/document-jobs/{job_id}/process",
+        headers=superuser_token_headers,
+    )
+    assert r_retry.status_code == 200
+    retry_data = r_retry.json()
+    assert retry_data["status"] == DocumentJobStatus.FAILED.value
+    assert "Playwright browser launch failed" in retry_data["error_message"]
 
 
 def test_risk_note_snapshot_frozen_at_enqueue_time(
@@ -507,3 +510,42 @@ def test_delete_document_job_generated_document_returns_409_conflict(
         headers=superuser_token_headers,
     )
     assert r_del.status_code == 409
+
+
+def test_process_document_job_returns_failed_job_on_runtime_error(
+    client: TestClient,
+    superuser_token_headers: dict[str, str],
+    db: Session,
+) -> None:
+    from unittest.mock import patch
+
+    from app.models import (
+        DocumentJob,
+        DocumentJobResourceType,
+        DocumentJobStatus,
+    )
+
+    job = DocumentJob(
+        resource_type=DocumentJobResourceType.INVOICE,
+        resource_id=uuid.uuid4(),
+        status=DocumentJobStatus.FAILED,
+        idempotency_key=f"retry-test-{uuid.uuid4()}",
+        error_message="Initial failure",
+    )
+    db.add(job)
+    db.commit()
+    db.refresh(job)
+
+    with patch(
+        "app.services.document_renderer.DocumentRenderer.render_pdf",
+        side_effect=RuntimeError("PDF engine crashed"),
+    ):
+        resp = client.post(
+            f"{settings.API_V1_STR}/document-jobs/{job.id}/process",
+            headers=superuser_token_headers,
+        )
+
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["status"] == "failed"
+    assert "PDF engine crashed" in data["error_message"]

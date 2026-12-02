@@ -42,9 +42,8 @@ class AuditMixin(SQLModel):
 
 class UserRole(str, Enum):
     ADMIN = "Admin"
-    UNDERWRITER = "Underwriter"
-    CASHIER = "Cashier"
-    OPERATIONS = "Operations"
+    AGENT = "Agent"
+    FINANCE = "Finance"
     VIEWER = "Viewer"
 
 
@@ -67,7 +66,6 @@ class RiskNoteStatus(str, Enum):
     ISSUED = "Issued"
     REPLACED = "Replaced"  # superseded by a newer note on same policy
     CANCELLED = "Cancelled"
-    ACTIVE = "Issued"  # Alias for backward compatibility
 
 
 class RenewalStatus(str, Enum):
@@ -108,7 +106,6 @@ class PaymentAllocationStatus(str, Enum):
 class ActivityType(str, Enum):
     NOTE = "note"
     CALL = "call"
-    PHONE_CALL = "phone_call"
     EMAIL = "email"
     MEETING = "meeting"
     REMINDER = "reminder"
@@ -187,18 +184,6 @@ class ClaimStatus(str, Enum):
     SETTLED = "settled"
     DECLINED = "declined"
     CLOSED = "closed"
-    # Legacy aliases
-    REPORTED = "Reported"
-    ASSESSED = "Assessed"
-    PAID = "Paid"
-    REJECTED = "Rejected"
-
-
-class ClaimEventType(str, Enum):
-    NOTIFICATION = "Notification"
-    ASSESSMENT = "Assessment"
-    CORRESPONDENCE = "Correspondence"
-    PAYMENT = "Payment"
 
 
 class DocumentEntityType(str, Enum):
@@ -212,49 +197,23 @@ class DocumentEntityType(str, Enum):
 
 
 class DocumentType(str, Enum):
-    INSURER_RECEIPT = "insurer_receipt"
-    PROOF_OF_PAYMENT = "proof_of_payment"
-    CARRIER_RENEWAL_NOTICE = "carrier_renewal_notice"
-    KYC_DOCUMENT = "kyc_document"
+    KRA_PIN_CERTIFICATE = "kra_pin_certificate"
+    NATIONAL_ID_PASSPORT = "national_id_passport"
+    CERTIFICATE_OF_INCORPORATION = "certificate_of_incorporation"
+    UTILITY_BILL = "utility_bill"
+    LOGBOOK = "logbook"
     VALUATION_REPORT = "valuation_report"
-    LOGBOOK = "Logbook"
-    ID = "ID"
-    VALUATION = "Valuation"
-    POLICE_ABSTRACT = "PoliceAbstract"
-    OTHER = "Other"
-    # Document Presets for UI consistency
-    KRA_PIN_CERTIFICATE = "KRA PIN Certificate"
-    NATIONAL_ID_PASSPORT = "National ID / Passport"
-    CERTIFICATE_OF_INCORPORATION = "Certificate of Incorporation"
-    UTILITY_BILL = "Utility Bill"
-    POLICY_SCHEDULE = "Policy Schedule"
-    COVER_NOTE = "Cover Note"
-    ACCIDENT_PHOTOS = "Accident Photos"
-    REPAIR_ESTIMATE = "Repair Estimate"
-    CLAIM_FORM = "Claim Form"
-    POLICE_REPORT = "Police Report"
-    BANK_SLIP = "Bank Slip"
-    MPESA_SCREENSHOT = "M-Pesa Screenshot"
-
-
-class PricingStrategy(str, Enum):
-    PERCENTAGE = "Percentage"
-    FIXED_TIERED = "FixedTiered"
-    MANUAL = "Manual"
-
-
-class InsuranceClass(str, Enum):
-    MOTOR_PRIVATE = "Motor Private"
-    MOTOR_COMMERCIAL = "Motor Commercial"
-    DOMESTIC_PACKAGE = "Domestic Package"
-    WIBA = "WIBA / Employers Liability"
-    FIRE_PERILS = "Fire & Perils"
-    BURGLARY = "Burglary & Theft"
-    MARINE_CARGO = "Marine Cargo"
-    MEDICAL = "Medical"
-    PERSONAL_ACCIDENT = "Personal Accident"
-    PROFESSIONAL_INDEMNITY = "Professional Indemnity"
-    TRAVEL = "Travel Insurance"
+    POLICY_SCHEDULE = "policy_schedule"
+    COVER_NOTE = "cover_note"
+    CARRIER_RENEWAL_NOTICE = "carrier_renewal_notice"
+    PROOF_OF_PAYMENT = "proof_of_payment"
+    INSURER_RECEIPT = "insurer_receipt"
+    IPF_COMMITMENT_LETTER = "ipf_commitment_letter"
+    POLICE_ABSTRACT = "police_abstract"
+    ACCIDENT_PHOTOS = "accident_photos"
+    REPAIR_ESTIMATE = "repair_estimate"
+    CLAIM_FORM = "claim_form"
+    OTHER = "other"
 
 
 # ==========================================
@@ -377,9 +336,10 @@ class ProductBase(AuditMixin, SQLModel):
     name: str
     class_of_insurance: str  # "Motor Private", "Fire"
     product_details: dict[str, Any] = Field(default_factory=dict, sa_type=JSON)
-    pricing_strategy: PricingStrategy = Field(default=PricingStrategy.PERCENTAGE)
-    pricing_rules: dict[str, Any] = Field(default_factory=dict, sa_type=JSON)
-    default_commission_rate: float = 10.0
+    is_manual_pricing: bool = Field(default=False)
+    default_commission_rate: Decimal = Field(
+        default=Decimal("10.00"), max_digits=5, decimal_places=2
+    )
     # Text templates for document terms
     default_benefits_and_limits: str | None = None
     default_excesses: str | None = None
@@ -395,9 +355,8 @@ class ProductUpdate(SQLModel):
     name: str | None = None
     class_of_insurance: str | None = None
     product_details: dict[str, Any] | None = None
-    pricing_strategy: PricingStrategy | None = None
-    pricing_rules: dict[str, Any] | None = None
-    default_commission_rate: float | None = None
+    is_manual_pricing: bool | None = None
+    default_commission_rate: Decimal | None = None
 
 
 class ProductPublic(ProductBase):
@@ -457,6 +416,7 @@ class ClientUpdate(SQLModel):
 
 class ClientPublic(ClientBase):
     id: uuid.UUID
+    active_policy_count: int = 0
 
 
 class Client(ClientBase, table=True):
@@ -552,6 +512,9 @@ class PolicyPublic(PolicyBase):
     id: uuid.UUID
     product: ProductPublic | None = None
     active_note: RiskNotePublic | None = None
+    active_calculation: PremiumCalculationPublic | None = None
+    coverage_start: date | None = None
+    coverage_end: date | None = None
     vehicles: list[VehiclePublic] = []
 
 
@@ -785,7 +748,6 @@ class ClaimBase(AuditMixin, SQLModel):
     date_reported: date = Field(default_factory=date.today)
     description: str
     loss_type: str | None = None
-    loss_description: str | None = None
     status: ClaimStatus = Field(default=ClaimStatus.INTIMATED)
     reserve_amount: Decimal = Field(
         default=Decimal("0.00"), sa_column=Column(Numeric(precision=15, scale=2))
@@ -809,7 +771,6 @@ class ClaimUpdate(SQLModel):
     date_reported: date | None = None
     description: str | None = None
     loss_type: str | None = None
-    loss_description: str | None = None
     status: ClaimStatus | None = None
     reserve_amount: Decimal | None = None
     settled_amount: Decimal | None = None
@@ -825,7 +786,6 @@ class Claim(ClaimBase, table=True):
     policy: Policy = Relationship(back_populates="claims")
     client: Client | None = Relationship()
     vehicle: Vehicle | None = Relationship()
-    events: list[ClaimEvent] = Relationship(back_populates="claim")
 
 
 class ClaimsPublic(SQLModel):
@@ -845,34 +805,6 @@ class PolicyClaimsAdvocacySummary(SQLModel):
     closed_or_declined_count: int
     advocacy_rating: Literal["EXCELLENT", "GOOD", "HIGH_RISK"]
     advocacy_note: str
-
-
-class ClaimEventBase(SQLModel):
-    claim_id: uuid.UUID = Field(foreign_key="claim.id", index=True)
-    event_type: ClaimEventType
-    description: str
-    created_by_id: uuid.UUID | None = Field(
-        default=None, foreign_key="user.id", index=True
-    )
-    created_at: datetime = Field(default_factory=get_datetime_utc)
-
-
-class ClaimEventCreate(ClaimEventBase):
-    pass
-
-
-class ClaimEventPublic(ClaimEventBase):
-    id: uuid.UUID
-
-
-class ClaimEvent(ClaimEventBase, table=True):
-    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    claim: Claim = Relationship(back_populates="events")
-
-
-class ClaimEventsPublic(SQLModel):
-    data: list[ClaimEventPublic]
-    count: int
 
 
 # ==========================================
@@ -975,6 +907,13 @@ class RenewalTransition(SQLModel):
     version: int = Field(default=1, alias="expected_version")
     agreed_premium: Decimal | None = None
     notes: str | None = None
+
+    model_config = {"populate_by_name": True}
+
+
+class RenewalBindCalculation(SQLModel):
+    calculation_id: uuid.UUID
+    version: int = Field(default=1, alias="expected_version")
 
     model_config = {"populate_by_name": True}
 
@@ -1607,8 +1546,6 @@ RiskNotePublic.model_rebuild()
 RiskNotesPublic.model_rebuild()
 ClaimPublic.model_rebuild()
 ClaimsPublic.model_rebuild()
-ClaimEventPublic.model_rebuild()
-ClaimEventsPublic.model_rebuild()
 DocumentPublic.model_rebuild()
 DocumentsPublic.model_rebuild()
 VehiclePublic.model_rebuild()

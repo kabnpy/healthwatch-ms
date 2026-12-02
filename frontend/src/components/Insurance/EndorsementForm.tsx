@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea"
 import useCustomToast from "@/hooks/useCustomToast"
 import { useCreateEndorsement, usePolicy } from "@/hooks/usePolicies"
 import { handleError } from "@/utils"
+import { extractWizardFields } from "@/utils/documentData"
 import { buildEndorsementPayload } from "@/utils/endorsementPayload"
 
 interface ProductDetailField {
@@ -26,7 +27,7 @@ interface PolicyWithSnapshot {
   } | null
   product?: {
     class_of_insurance?: string | null
-    product_details?: ProductDetailField[] | null
+    product_details?: ProductDetailField[] | Record<string, unknown> | null
   } | null
 }
 
@@ -104,10 +105,18 @@ export const EndorsementForm = ({
   }
 
   const policyData = policy as unknown as PolicyWithSnapshot | undefined
-  const productDetails = policyData?.product?.product_details ?? []
-  const editableDetails = productDetails.filter(
-    (f) => f.field_type === "input" || f.field_type === "optional",
-  )
+  const productDetails = policyData?.product?.product_details
+  const editableDetails: ProductDetailField[] = Array.isArray(productDetails)
+    ? productDetails.filter(
+        (f) => f.field_type === "input" || f.field_type === "optional",
+      )
+    : productDetails && typeof productDetails === "object"
+      ? extractWizardFields(productDetails).map((wf) => ({
+          key: wf.path.join("."),
+          label: wf.label,
+          type: wf.type,
+        }))
+      : []
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
