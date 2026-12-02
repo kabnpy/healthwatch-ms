@@ -855,8 +855,9 @@ def test_calculations_quote_with_product_id_and_rate_table_id_and_medical_exempt
     assert Decimal(str(d_prod["training_levy"])) == Decimal("100.00")
     assert Decimal(str(d_prod["phcf"])) == Decimal("125.00")
     assert Decimal(str(d_prod["stamp_duty"])) == Decimal("40.00")
-    assert Decimal(str(d_prod["total_amount"])) == Decimal("50265.00")
-    assert "taxes" in d_prod
+    assert Decimal(str(d_prod["total_premium"])) == Decimal("50265.00")
+    assert "total_amount" not in d_prod
+    assert "taxes" not in d_prod
     assert "calculation_detail" in d_prod
     assert "rule_provenance" in d_prod
     assert "input_snapshot" in d_prod
@@ -896,4 +897,4 @@ def test_calculations_quote_with_product_id_and_rate_table_id_and_medical_exempt
     assert Decimal(str(d_med["stamp_duty"])) == Decimal("0.00")
     assert Decimal(str(d_med["training_levy"])) == Decimal("40.00")
     assert Decimal(str(d_med["phcf"])) == Decimal("50.00")
-    assert Decimal(str(d_med["total_amount"])) == Decimal("20090.00")
+    assert Decimal(str(d_med["total_premium"])) == Decimal("20090.00")

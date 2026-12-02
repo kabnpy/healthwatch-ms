@@ -352,7 +352,7 @@ def test_transition_renewal_completed_route_binds_risk_note_and_exempts_medical(
         res = client.patch(
             f"{settings.API_V1_STR}/renewals/{renewal['id']}/transition",
             headers=superuser_token_headers,
-            json={"target_status": target, "version": renewal["version"]},
+            json={"target_status": target, "expected_version": renewal["version"]},
         )
         assert res.status_code == 200
         renewal = res.json()
@@ -393,7 +393,7 @@ def test_transition_renewal_completed_route_binds_risk_note_and_exempts_medical(
         res = client.patch(
             f"{settings.API_V1_STR}/renewals/{med_renewal['id']}/transition",
             headers=superuser_token_headers,
-            json={"target_status": target, "version": med_renewal["version"]},
+            json={"target_status": target, "expected_version": med_renewal["version"]},
         )
         assert res.status_code == 200
         med_renewal = res.json()
@@ -457,7 +457,7 @@ def test_bind_calculation_to_renewal_enforces_occ(
     bind_res = client.post(
         f"{settings.API_V1_STR}/renewals/{renewal['id']}/bind-calculation",
         headers=superuser_token_headers,
-        json={"calculation_id": str(calc.id), "version": renewal["version"]},
+        json={"calculation_id": str(calc.id), "expected_version": renewal["version"]},
     )
     assert bind_res.status_code == 200
     updated = bind_res.json()
@@ -468,6 +468,6 @@ def test_bind_calculation_to_renewal_enforces_occ(
     stale_res = client.post(
         f"{settings.API_V1_STR}/renewals/{renewal['id']}/bind-calculation",
         headers=superuser_token_headers,
-        json={"calculation_id": str(calc.id), "version": renewal["version"]},
+        json={"calculation_id": str(calc.id), "expected_version": renewal["version"]},
     )
     assert stale_res.status_code == 409

@@ -576,11 +576,7 @@ def calculate_premium(
         else normalized_inputs.get("manual_net_premium")
     )
 
-    if (
-        rate_table is None
-        and product is not None
-        and product.is_manual_pricing
-    ):
+    if rate_table is None and product is not None and product.is_manual_pricing:
         if effective_manual_net_premium is None:
             raise RatingValidationError(
                 "A valid manual net premium is required for manual-pricing products."
@@ -648,16 +644,17 @@ def validate_risk_details(
     if "motor private" in class_name:
         vehicle = risk_details.get("vehicle")
         has_asset_identity = any(
-            k in risk_details
-            for k in ("registration_number", "make", "Reg. No", "Make")
+            k in risk_details for k in ("registration_number", "make")
         ) or (
             isinstance(vehicle, dict)
-            and any(k in vehicle for k in ("registration_number", "make", "Reg. No", "Make"))
+            and any(k in vehicle for k in ("registration_number", "make"))
         )
         if has_asset_identity:
             from app.schemas import MotorPrivateRiskDetails
 
-            validated = MotorPrivateRiskDetails(**risk_details).model_dump(mode="python")
+            validated = MotorPrivateRiskDetails(**risk_details).model_dump(
+                mode="python"
+            )
             if "selected_benefits" in risk_details:
                 validated["selected_benefits"] = risk_details["selected_benefits"]
             if "manual_net_premium" in risk_details:

@@ -99,11 +99,13 @@ def test_policy_quote_uses_published_rate_table_version(
     assert resp.status_code == 200, resp.text
     data = resp.json()
     assert Decimal(data["net_premium"]) == Decimal("40000.00")
-    assert Decimal(data["taxes"]["training_levy"]) == Decimal("80.00")
-    assert Decimal(data["taxes"]["phcf"]) == Decimal("100.00")
-    assert Decimal(data["taxes"]["stamp_duty"]) == Decimal("40.00")
+    assert Decimal(data["training_levy"]) == Decimal("80.00")
+    assert Decimal(data["phcf"]) == Decimal("100.00")
+    assert Decimal(data["stamp_duty"]) == Decimal("40.00")
     assert Decimal(data["commission_amount"]) == Decimal("4000.00")
-    assert Decimal(data["total_amount"]) == Decimal("40220.00")
+    assert Decimal(data["total_premium"]) == Decimal("40220.00")
+    assert "total_amount" not in data
+    assert "taxes" not in data
 
     calculation_detail = data["calculation_detail"]
     assert Decimal(calculation_detail["basic_premium"]) == Decimal("40000.00")
@@ -168,7 +170,7 @@ def test_policy_issuance_persists_selected_premium_calculation_and_risk_note(
             "product_id": str(product.id),
             "coverage_start": "2025-01-01",
             "coverage_end": "2025-12-31",
-            "risk_details": {
+            "cover_snapshot": {
                 "vehicle": {
                     "registration_number": "KAA 123A",
                     "make": "Toyota",
@@ -224,7 +226,7 @@ def test_endorsement_creation_persists_selected_premium_calculation(
             "product_id": str(product.id),
             "coverage_start": "2025-01-01",
             "coverage_end": "2025-12-31",
-            "risk_details": {
+            "cover_snapshot": {
                 "vehicle": {
                     "registration_number": "KAA 123A",
                     "make": "Toyota",
@@ -240,7 +242,7 @@ def test_endorsement_creation_persists_selected_premium_calculation(
         f"{settings.API_V1_STR}/policies/{policy_id}/endorsements",
         headers=superuser_token_headers,
         json={
-            "updated_risk_details": {
+            "cover_snapshot": {
                 "vehicle": {
                     "registration_number": "KAA 123A",
                     "make": "Toyota",

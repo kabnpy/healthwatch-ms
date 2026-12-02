@@ -36,10 +36,12 @@ def test_get_policy_quote_motor_private(
     # EP: 4,000,000 * 0 = 0
     # Net: 130,000
     assert float(content["net_premium"]) == 10000.0
-    assert "taxes" in content
-    assert "training_levy" in content["taxes"]
-    assert "phcf" in content["taxes"]
-    assert "stamp_duty" in content["taxes"]
+    assert "training_levy" in content
+    assert "phcf" in content
+    assert "stamp_duty" in content
+    assert "total_premium" in content
+    assert "total_amount" not in content
+    assert "taxes" not in content
 
 
 def test_get_policy_quote_not_found(
@@ -73,7 +75,7 @@ def test_create_policy_with_breakdown(
         "product_id": str(product.id),
         "coverage_start": str(date.today()),
         "coverage_end": str(date.today() + timedelta(days=365)),
-        "risk_details": {
+        "cover_snapshot": {
             "vehicle": {
                 "sum_insured": 1000000,
                 "registration_number": "KAA 001A",

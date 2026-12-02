@@ -106,7 +106,7 @@ export function RenewalTransitionSheet({
   const [ratingCalcOpen, setRatingCalcOpen] = useState<boolean>(false)
 
   const handleApplyRating = async (result: CalculationQuoteResponse) => {
-    const grossTotal = Number(result.total_amount || 0)
+    const grossTotal = Number(result.total_premium || 0)
     const netPremium = Number(result.net_premium || 0)
     const totalLevies = Number(result.total_taxes || 0)
     setProposedPremium(grossTotal)

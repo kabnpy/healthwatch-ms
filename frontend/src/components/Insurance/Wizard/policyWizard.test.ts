@@ -79,7 +79,6 @@ describe("deriveQuoteFinancials", () => {
         stamp_duty: "40",
         total_taxes: "467.50",
         total_premium: "95467.50",
-        total_amount: "95467.50",
         calculation_detail: {
           basic_rate: 0.045,
           is_high_end: true,
@@ -108,7 +107,6 @@ describe("deriveQuoteFinancials", () => {
         stamp_duty: "40",
         total_taxes: "445",
         total_premium: "90445",
-        total_amount: "90445",
         calculation_detail: {
           basic_rate: 0.045,
           is_high_end: false,
@@ -203,8 +201,8 @@ describe("buildPolicyIssuancePayload", () => {
       coverage_start: "2025-03-15",
       coverage_end: "2026-03-15",
     })
-    expect(payload.risk_details).toBeDefined()
-    expect((payload.risk_details as any).extensions).toMatchObject({
+    expect(payload.cover_snapshot).toBeDefined()
+    expect((payload.cover_snapshot as any).extensions).toMatchObject({
       pvt: true,
     })
   })

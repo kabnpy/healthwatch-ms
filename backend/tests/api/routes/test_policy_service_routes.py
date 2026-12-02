@@ -83,7 +83,7 @@ def test_policy_routes_lifecycle_and_domain_exception_mapping(
             "product_id": str(uuid.uuid4()),
             "coverage_start": str(today),
             "coverage_end": str(today + timedelta(days=365)),
-            "risk_details": {"vehicle": {"sum_insured": "1000000"}},
+            "cover_snapshot": {"vehicle": {"sum_insured": "1000000"}},
         },
     )
     assert missing_prod_resp.status_code == 404
@@ -98,7 +98,7 @@ def test_policy_routes_lifecycle_and_domain_exception_mapping(
             "product_id": str(product.id),
             "coverage_start": str(today),
             "coverage_end": str(today + timedelta(days=365)),
-            "risk_details": {
+            "cover_snapshot": {
                 "vehicle": {
                     "registration_number": "KCA 111A",
                     "make": "Toyota",
@@ -120,7 +120,7 @@ def test_policy_routes_lifecycle_and_domain_exception_mapping(
             "product_id": str(product.id),
             "coverage_start": str(today),
             "coverage_end": str(today + timedelta(days=365)),
-            "risk_details": {"vehicle": {"sum_insured": "1000000"}},
+            "cover_snapshot": {"vehicle": {"sum_insured": "1000000"}},
         },
     )
     assert dup_resp.status_code == 409
@@ -145,7 +145,7 @@ def test_policy_routes_lifecycle_and_domain_exception_mapping(
         headers=superuser_token_headers,
         json={
             "change_description": "Missing",
-            "updated_risk_details": {"vehicle": {"sum_insured": "1500000"}},
+            "cover_snapshot": {"vehicle": {"sum_insured": "1500000"}},
         },
     )
     assert missing_end_resp.status_code == 404
@@ -155,7 +155,7 @@ def test_policy_routes_lifecycle_and_domain_exception_mapping(
         headers=superuser_token_headers,
         json={
             "change_description": "Increase sum insured",
-            "updated_risk_details": {
+            "cover_snapshot": {
                 "vehicle": {
                     "registration_number": "KCA 111A",
                     "make": "Toyota",
@@ -237,7 +237,7 @@ def test_create_endorsement_rejects_medical_policy_route(
         f"{settings.API_V1_STR}/policies/{policy.id}/endorsements",
         headers=superuser_token_headers,
         json={
-            "updated_risk_details": {"sum_insured": "1500000"},
+            "cover_snapshot": {"sum_insured": "1500000"},
             "change_description": "Add dependant",
         },
     )

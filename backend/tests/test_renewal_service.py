@@ -400,7 +400,7 @@ def test_transition_renewal_completed_binds_successor_risk_note_for_non_medical(
             renewal_id=renewal.id,
             transition_in=RenewalTransition(
                 target_status=target,
-                version=renewal.version,
+                expected_version=renewal.version,
                 agreed_premium=Decimal("44000.00")
                 if target == RenewalStatus.PAID
                 else None,
@@ -419,7 +419,7 @@ def test_transition_renewal_completed_binds_successor_risk_note_for_non_medical(
         renewal_id=renewal.id,
         transition_in=RenewalTransition(
             target_status=RenewalStatus.COMPLETED,
-            version=renewal.version,
+            expected_version=renewal.version,
         ),
         current_user_id=user_id,
     )
@@ -476,7 +476,7 @@ def test_transition_renewal_completed_skips_risk_note_for_medical(
             renewal_id=renewal.id,
             transition_in=RenewalTransition(
                 target_status=target,
-                version=renewal.version,
+                expected_version=renewal.version,
             ),
         )
 
@@ -525,7 +525,7 @@ def test_transition_renewal_completed_fallback_uses_decimal_strings_and_leap_yea
             renewal_id=renewal.id,
             transition_in=RenewalTransition(
                 target_status=target,
-                version=renewal.version,
+                expected_version=renewal.version,
             ),
         )
 
@@ -534,7 +534,7 @@ def test_transition_renewal_completed_fallback_uses_decimal_strings_and_leap_yea
         renewal_id=renewal.id,
         transition_in=RenewalTransition(
             target_status=RenewalStatus.COMPLETED,
-            version=renewal.version,
+            expected_version=renewal.version,
         ),
         current_user_id=None,
     )
@@ -578,7 +578,7 @@ def test_transition_renewal_completed_rolls_back_atomically_on_risk_note_failure
             renewal_id=renewal.id,
             transition_in=RenewalTransition(
                 target_status=target,
-                version=renewal.version,
+                expected_version=renewal.version,
             ),
         )
 
@@ -593,7 +593,7 @@ def test_transition_renewal_completed_rolls_back_atomically_on_risk_note_failure
             renewal_id=renewal.id,
             transition_in=RenewalTransition(
                 target_status=RenewalStatus.COMPLETED,
-                version=renewal.version,
+                expected_version=renewal.version,
             ),
             current_user_id=None,
         )

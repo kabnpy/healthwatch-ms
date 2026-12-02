@@ -64,13 +64,13 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "class_of_insurance": "Motor Private",
         "default_commission_rate": 10.0,
         "product_details": {
-            "vehicle_details": {
+            "vehicle": {
                 "registration_number": "<<text>>",
                 "make": "<<text>>",
                 "year_of_manufacture": "<<number>>",
                 "sum_insured": "<<number>>",
             },
-            "added_benefits": {
+            "extensions": {
                 "pvt": "<<boolean>>",
                 "excess_protector": "<<boolean>>",
                 "om_rescue_plus": "<<boolean>>",
@@ -616,13 +616,13 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "class_of_insurance": "Motor Private",
         "default_commission_rate": 10.0,
         "product_details": {
-            "vehicle_details": {
+            "vehicle": {
                 "registration_number": "<<text>>",
                 "make": "<<text>>",
                 "year_of_manufacture": "<<number>>",
                 "sum_insured": "<<number>>",
             },
-            "added_benefits": {
+            "extensions": {
                 "pvt": "<<boolean>>",
                 "excess_protector": "<<boolean>>",
                 "courtesy_car": "<<boolean>>",
@@ -700,13 +700,13 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "class_of_insurance": "Motor Private",
         "default_commission_rate": 10.0,
         "product_details": {
-            "vehicle_details": {
+            "vehicle": {
                 "registration_number": "<<text>>",
                 "make": "<<text>>",
                 "year_of_manufacture": "<<number>>",
                 "sum_insured": "<<number>>",
             },
-            "added_benefits": {
+            "extensions": {
                 "pvt": "<<boolean>>",
                 "excess_protector": "<<boolean>>",
             },
@@ -813,9 +813,11 @@ def seed_insurers_and_products(session: Session) -> dict[str, Any]:
                 insurer_id=insurer.id,
                 name=prod_name,
                 class_of_insurance=prod_data["class_of_insurance"],
-                default_commission_rate=Decimal(str(prod_data["default_commission_rate"])),
+                default_commission_rate=Decimal(
+                    str(prod_data["default_commission_rate"])
+                ),
                 product_details=prod_data["product_details"],
-                                default_benefits_and_limits=prod_data["default_benefits_and_limits"],
+                default_benefits_and_limits=prod_data["default_benefits_and_limits"],
                 default_excesses=prod_data["default_excesses"],
                 default_special_clauses=prod_data["default_special_clauses"],
             )

@@ -444,16 +444,22 @@ export function StepFinancials({
 
                 <div className="space-y-4 border-t border-slate-800 pt-4">
                   <div className="bg-slate-800/50 p-3 rounded space-y-2">
-                    {breakdown?.taxes ? (
-                      Object.entries(breakdown.taxes).map(([name, amount]) => (
+                    {breakdown ? (
+                      (
+                        [
+                          ["Training Levy", breakdown.training_levy],
+                          ["PHCF", breakdown.phcf],
+                          ["Stamp Duty", breakdown.stamp_duty],
+                        ] as const
+                      ).map(([label, amount]) => (
                         <div
-                          key={name}
+                          key={label}
                           className={`flex justify-between text-xs ${
                             isQuotePending ? "opacity-40" : ""
                           }`}
                         >
                           <span className="text-slate-400">
-                            {name.replace("_", " ").toUpperCase()}
+                            {label.toUpperCase()}
                           </span>
                           <span className="font-mono text-slate-300">
                             {Number(amount).toLocaleString(undefined, {
@@ -482,7 +488,7 @@ export function StepFinancials({
                         >
                           <span className="text-sm font-normal mr-1">KES</span>
                           {breakdown
-                            ? Number(breakdown.total_amount).toLocaleString(
+                            ? Number(breakdown.total_premium).toLocaleString(
                                 undefined,
                                 {
                                   minimumFractionDigits: 2,

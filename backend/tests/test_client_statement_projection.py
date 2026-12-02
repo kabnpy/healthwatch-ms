@@ -59,16 +59,30 @@ def _make_allocation(
     )
 
 
-def test_project_client_statement_chronological_running_balance_and_unapplied_funds() -> None:
+def test_project_client_statement_chronological_running_balance_and_unapplied_funds() -> (
+    None
+):
     client = _make_client()
     inv1 = _make_invoice(
-        client.id, "INV-001", date(2026, 1, 10), "1000.00", "400.00", InvoiceStatus.PARTIAL
+        client.id,
+        "INV-001",
+        date(2026, 1, 10),
+        "1000.00",
+        "400.00",
+        InvoiceStatus.PARTIAL,
     )
     inv2 = _make_invoice(
-        client.id, "INV-002", date(2026, 1, 20), "500.00", "500.00", InvoiceStatus.UNPAID
+        client.id,
+        "INV-002",
+        date(2026, 1, 20),
+        "500.00",
+        "500.00",
+        InvoiceStatus.UNPAID,
     )
     pmt_id = uuid.uuid4()
-    alloc1 = _make_allocation(inv1.id, pmt_id, "600.00", datetime(2026, 1, 15, 10, 0, 0))
+    alloc1 = _make_allocation(
+        inv1.id, pmt_id, "600.00", datetime(2026, 1, 15, 10, 0, 0)
+    )
     unallocated_pmt = PaymentRecord(
         id=uuid.uuid4(),
         client_id=client.id,
@@ -95,11 +109,21 @@ def test_project_client_statement_chronological_running_balance_and_unapplied_fu
     assert stmt.unallocated_credits == "250.00"
     assert stmt.invoice_count == 2
     assert stmt.allocation_count == 1
-    assert [e.date for e in stmt.ledger_entries] == ["2026-01-10", "2026-01-15", "2026-01-20"]
-    assert [e.running_balance for e in stmt.ledger_entries] == ["1000.00", "400.00", "900.00"]
+    assert [e.date for e in stmt.ledger_entries] == [
+        "2026-01-10",
+        "2026-01-15",
+        "2026-01-20",
+    ]
+    assert [e.running_balance for e in stmt.ledger_entries] == [
+        "1000.00",
+        "400.00",
+        "900.00",
+    ]
 
 
-def test_project_client_statement_aging_buckets_boundaries_and_zero_balance_excluded() -> None:
+def test_project_client_statement_aging_buckets_boundaries_and_zero_balance_excluded() -> (
+    None
+):
     client = _make_client()
     as_of = date(2026, 5, 1)
 

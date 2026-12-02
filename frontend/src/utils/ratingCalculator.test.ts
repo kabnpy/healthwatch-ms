@@ -128,7 +128,6 @@ describe("parseQuoteBreakdown", () => {
       stamp_duty: "40.00",
       total_taxes: "287.50",
       total_premium: "55287.50",
-      total_amount: "55287.50",
       calculation_detail: {
         base_premium: 50000,
         applied_rate: 2.5,
@@ -180,7 +179,6 @@ describe("parseQuoteBreakdown", () => {
       stamp_duty: "40",
       total_taxes: "180",
       total_premium: "40180",
-      total_amount: "40180",
       calculation_detail: {},
       rule_provenance: {},
     }

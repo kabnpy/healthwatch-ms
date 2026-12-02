@@ -237,19 +237,9 @@ export type CalculationQuoteResponse = {
      */
     total_premium: string;
     /**
-     * Total Amount
-     */
-    total_amount: string;
-    /**
      * Commission Amount
      */
     commission_amount?: string | null;
-    /**
-     * Taxes
-     */
-    taxes?: {
-        [key: string]: unknown;
-    };
     /**
      * Calculation Detail
      */
@@ -1080,9 +1070,9 @@ export type DocumentsPublic = {
  */
 export type EndorsementCreate = {
     /**
-     * Updated Risk Details
+     * Cover Snapshot
      */
-    updated_risk_details: {
+    cover_snapshot: {
         [key: string]: unknown;
     };
     /**
@@ -2066,9 +2056,9 @@ export type PolicyCreateExtended = {
      */
     coverage_end: string;
     /**
-     * Risk Details
+     * Cover Snapshot
      */
-    risk_details?: {
+    cover_snapshot?: {
         [key: string]: unknown;
     };
 };

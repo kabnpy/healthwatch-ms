@@ -4,6 +4,7 @@ import { Eye, FileIcon, Plus, Trash2 } from "lucide-react"
 import { Suspense, useMemo, useState } from "react"
 import { Controller, useForm } from "react-hook-form"
 import * as z from "zod"
+import type { DocumentEntityType, DocumentType } from "@/client"
 import { DataTable } from "@/components/Common/DataTable"
 import { FileViewer } from "@/components/Documents/FileViewer"
 import PendingItems from "@/components/Pending/PendingItems"
@@ -32,8 +33,6 @@ import {
 import { DocumentViewerModal } from "./DocumentViewerModal"
 import { FileUploadZone } from "./FileUploadZone"
 
-import type { DocumentEntityType, DocumentType } from "@/client"
-
 interface DocumentManagerProps {
   entityId: string
   entityType: DocumentEntityType
@@ -56,7 +55,12 @@ const DOCUMENT_PRESETS: Partial<Record<DocumentEntityType, DocumentType[]>> = {
     "certificate_of_incorporation",
     "utility_bill",
   ],
-  Claim: ["accident_photos", "repair_estimate", "claim_form", "police_abstract"],
+  Claim: [
+    "accident_photos",
+    "repair_estimate",
+    "claim_form",
+    "police_abstract",
+  ],
   Payment: ["proof_of_payment", "insurer_receipt"],
   Renewal: ["carrier_renewal_notice"],
 }

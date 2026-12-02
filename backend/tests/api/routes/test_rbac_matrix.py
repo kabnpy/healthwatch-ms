@@ -26,7 +26,12 @@ def test_viewer_blocked_from_all_mutations(
     assert (
         client.post(
             f"{settings.API_V1_STR}/clients/",
-            json={"full_name": "Test", "email": "t@t.com", "phone": "123", "kra_pin": "A123"},
+            json={
+                "full_name": "Test",
+                "email": "t@t.com",
+                "phone": "123",
+                "kra_pin": "A123",
+            },
         ).status_code
         == 403
     )
@@ -64,14 +69,24 @@ def test_viewer_blocked_from_all_mutations(
     assert (
         client.post(
             f"{settings.API_V1_STR}/financials/invoices/",
-            json={"client_id": str(dummy_id), "policy_id": str(dummy_id), "amount": "1000.00", "due_date": "2027-01-01"},
+            json={
+                "client_id": str(dummy_id),
+                "policy_id": str(dummy_id),
+                "amount": "1000.00",
+                "due_date": "2027-01-01",
+            },
         ).status_code
         == 403
     )
     assert (
         client.post(
             f"{settings.API_V1_STR}/payment-records/",
-            json={"client_id": str(dummy_id), "amount": "1000.00", "payment_method": "MPESA", "reference": "REF1"},
+            json={
+                "client_id": str(dummy_id),
+                "amount": "1000.00",
+                "payment_method": "MPESA",
+                "reference": "REF1",
+            },
         ).status_code
         == 403
     )
@@ -96,14 +111,24 @@ def test_agent_blocked_from_finance_and_admin_mutations(
     assert (
         client.post(
             f"{settings.API_V1_STR}/financials/invoices/",
-            json={"client_id": str(dummy_id), "policy_id": str(dummy_id), "amount": "1000.00", "due_date": "2027-01-01"},
+            json={
+                "client_id": str(dummy_id),
+                "policy_id": str(dummy_id),
+                "amount": "1000.00",
+                "due_date": "2027-01-01",
+            },
         ).status_code
         == 403
     )
     assert (
         client.post(
             f"{settings.API_V1_STR}/payment-records/",
-            json={"client_id": str(dummy_id), "amount": "1000.00", "payment_method": "MPESA", "reference": "REF1"},
+            json={
+                "client_id": str(dummy_id),
+                "amount": "1000.00",
+                "payment_method": "MPESA",
+                "reference": "REF1",
+            },
         ).status_code
         == 403
     )
@@ -124,7 +149,9 @@ def test_agent_blocked_from_finance_and_admin_mutations(
         == 403
     )
     assert client.delete(f"{settings.API_V1_STR}/clients/{dummy_id}").status_code == 403
-    assert client.delete(f"{settings.API_V1_STR}/policies/{dummy_id}").status_code == 403
+    assert (
+        client.delete(f"{settings.API_V1_STR}/policies/{dummy_id}").status_code == 403
+    )
 
 
 def test_finance_blocked_from_underwriting_and_admin_mutations(
@@ -137,7 +164,12 @@ def test_finance_blocked_from_underwriting_and_admin_mutations(
     assert (
         client.post(
             f"{settings.API_V1_STR}/clients/",
-            json={"full_name": "Test", "email": "t@t.com", "phone": "123", "kra_pin": "A123"},
+            json={
+                "full_name": "Test",
+                "email": "t@t.com",
+                "phone": "123",
+                "kra_pin": "A123",
+            },
         ).status_code
         == 403
     )
@@ -151,7 +183,12 @@ def test_finance_blocked_from_underwriting_and_admin_mutations(
     assert (
         client.post(
             f"{settings.API_V1_STR}/claims/",
-            json={"policy_id": str(dummy_id), "claim_number": "CLM-1", "incident_date": "2026-12-01", "description": "Test"},
+            json={
+                "policy_id": str(dummy_id),
+                "claim_number": "CLM-1",
+                "incident_date": "2026-12-01",
+                "description": "Test",
+            },
         ).status_code
         == 403
     )

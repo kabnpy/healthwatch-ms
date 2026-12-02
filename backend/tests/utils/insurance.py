@@ -125,12 +125,12 @@ def create_random_policy(
         product_id=product_id,
         coverage_start=date.today(),
         coverage_end=date.today() + timedelta(days=365),
-        risk_details={"info": "random details", "manual_net_premium": "10000.00"},
+        cover_snapshot={"info": "random details", "manual_net_premium": "10000.00"},
     )
     return policy_service.create_policy(
         session=db,
         policy_in=policy_in,
-        risk_details=policy_in.risk_details,
+        cover_snapshot=policy_in.cover_snapshot,
         coverage_start=policy_in.coverage_start,
         coverage_end=policy_in.coverage_end,
     )

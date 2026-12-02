@@ -291,11 +291,11 @@ class RenewalService:
             session=session, renewal_id=renewal_id
         )
 
-        if renewal.version != transition_in.version:
+        if renewal.version != transition_in.expected_version:
             raise RenewalConflictError(
                 "Renewal was modified concurrently by another process. Please reload and try again.",
                 current_version=renewal.version,
-                provided_version=transition_in.version,
+                provided_version=transition_in.expected_version,
             )
 
         target = transition_in.target_status
@@ -359,14 +359,16 @@ class RenewalService:
             session=session, renewal_id=renewal_id
         )
 
-        if renewal.version != renewal_in.version:
+        if renewal.version != renewal_in.expected_version:
             raise RenewalConflictError(
                 "Renewal was modified concurrently. Please reload.",
                 current_version=renewal.version,
-                provided_version=renewal_in.version,
+                provided_version=renewal_in.expected_version,
             )
 
-        update_data = renewal_in.model_dump(exclude_unset=True, exclude={"version"})
+        update_data = renewal_in.model_dump(
+            exclude_unset=True, exclude={"expected_version"}
+        )
         renewal.sqlmodel_update(update_data)
         renewal.version += 1
         session.add(renewal)
@@ -388,11 +390,11 @@ class RenewalService:
             session=session, renewal_id=renewal_id
         )
 
-        if renewal.version != bind_in.version:
+        if renewal.version != bind_in.expected_version:
             raise RenewalConflictError(
                 "Renewal was modified concurrently. Please reload.",
                 current_version=renewal.version,
-                provided_version=bind_in.version,
+                provided_version=bind_in.expected_version,
             )
 
         calc = session.get(PremiumCalculation, bind_in.calculation_id)

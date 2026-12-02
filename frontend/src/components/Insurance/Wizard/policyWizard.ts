@@ -161,7 +161,7 @@ export function buildPolicyIssuancePayload({
     product_id: state.product_id,
     status: "Active" as const,
     inception_date: startDate,
-    risk_details: coverSnapshot,
+    cover_snapshot: coverSnapshot,
     coverage_start: startDate,
     coverage_end: endDate,
   }

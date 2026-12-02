@@ -132,7 +132,6 @@ class ClaimService:
         session.add(db_claim)
         session.commit()
 
-
     @staticmethod
     def validate_transition(
         current_status: ClaimStatus, target_status: ClaimStatus

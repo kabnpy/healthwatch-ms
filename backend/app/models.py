@@ -462,11 +462,11 @@ class PolicyCreate(PolicyBase):
 class PolicyCreateExtended(PolicyCreate):
     coverage_start: date = Field(default_factory=date.today)
     coverage_end: date
-    risk_details: dict[str, Any] = Field(default_factory=dict)
+    cover_snapshot: dict[str, Any] = Field(default_factory=dict)
 
 
 class EndorsementCreate(SQLModel):
-    updated_risk_details: dict[str, Any]
+    cover_snapshot: dict[str, Any]
     change_description: str
     effective_date: date | None = None
 
@@ -892,30 +892,24 @@ class RenewalCreate(SQLModel):
 
 
 class RenewalUpdate(SQLModel):
-    version: int = Field(default=1, alias="expected_version")
+    expected_version: int = 1
     proposed_premium: Decimal | None = None
     agreed_premium: Decimal | None = None
     selected_calculation_id: uuid.UUID | None = None
     carrier_document_key: str | None = None
     notes: str | None = None
 
-    model_config = {"populate_by_name": True}
-
 
 class RenewalTransition(SQLModel):
     target_status: RenewalStatus
-    version: int = Field(default=1, alias="expected_version")
+    expected_version: int = 1
     agreed_premium: Decimal | None = None
     notes: str | None = None
-
-    model_config = {"populate_by_name": True}
 
 
 class RenewalBindCalculation(SQLModel):
     calculation_id: uuid.UUID
-    version: int = Field(default=1, alias="expected_version")
-
-    model_config = {"populate_by_name": True}
+    expected_version: int = 1
 
 
 class RenewalPublic(RenewalBase):
@@ -972,9 +966,7 @@ class ActivityBase(SQLModel):
     renewal_id: uuid.UUID | None = Field(
         default=None, foreign_key="renewal.id", index=True
     )
-    claim_id: uuid.UUID | None = Field(
-        default=None, foreign_key="claim.id", index=True
-    )
+    claim_id: uuid.UUID | None = Field(default=None, foreign_key="claim.id", index=True)
     activity_type: ActivityType = Field(default=ActivityType.NOTE, index=True)
     body: str
     created_by_id: uuid.UUID | None = Field(

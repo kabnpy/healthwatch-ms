@@ -506,7 +506,10 @@ def test_commission_service_and_routes(
 
     # ADR-0002: Commission recognition eligibility gated on verified Insurer Receipt
     _, policy = _seed_client_and_policy(db, "comm-elig")
-    assert CommissionService.is_recognition_eligible(session=db, policy_id=policy.id) is False
+    assert (
+        CommissionService.is_recognition_eligible(session=db, policy_id=policy.id)
+        is False
+    )
     receipt_doc = Document(
         entity_type=DocumentEntityType.POLICY,
         entity_id=policy.id,
@@ -515,4 +518,7 @@ def test_commission_service_and_routes(
     )
     db.add(receipt_doc)
     db.commit()
-    assert CommissionService.is_recognition_eligible(session=db, policy_id=policy.id) is True
+    assert (
+        CommissionService.is_recognition_eligible(session=db, policy_id=policy.id)
+        is True
+    )

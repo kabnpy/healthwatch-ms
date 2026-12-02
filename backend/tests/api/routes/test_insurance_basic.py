@@ -58,7 +58,7 @@ def test_create_policy(
         "client_id": str(db_client.id),
         "product_id": str(product.id),
         "coverage_end": str(date.today() + timedelta(days=365)),
-        "risk_details": {"info": "some generic info"},
+        "cover_snapshot": {"info": "some generic info"},
     }
     response = client.post(
         f"{settings.API_V1_STR}/policies/",

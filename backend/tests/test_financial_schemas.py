@@ -16,7 +16,13 @@ def test_canonical_financial_breakdown() -> None:
         stamp_duty_exempt=False,
         commission_amount=Decimal("5500.00"),
         total_premium=Decimal("55287.50"),
-        benefits=[{"code": "excess_protector", "name": "Excess Protector", "amount": "5000.00"}],
+        benefits=[
+            {
+                "code": "excess_protector",
+                "name": "Excess Protector",
+                "amount": "5000.00",
+            }
+        ],
     )
     dumped = fb.model_dump(mode="json")
     assert set(dumped["taxes"].keys()) == {"training_levy", "phcf", "stamp_duty"}

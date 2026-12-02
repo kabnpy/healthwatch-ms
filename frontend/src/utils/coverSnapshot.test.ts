@@ -68,14 +68,14 @@ describe("coverSnapshot", () => {
   describe("buildCoverSnapshot", () => {
     it("builds Motor cover_snapshot without [ EMPTY ] sentinels", () => {
       const blueprint = {
-        vehicle_details: {
+        vehicle: {
           reg_no: "<<text>>",
           chassis_no: "<<text>>",
         },
       }
       const snapshot = buildCoverSnapshot({
         blueprint,
-        details: { vehicle_details: { reg_no: "KDA 123A" } },
+        details: { vehicle: { reg_no: "KDA 123A" } },
         sumInsured: 2000000,
         extensions: { pvt: true, excessProtector: true },
         terms: {

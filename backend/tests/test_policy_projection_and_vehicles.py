@@ -54,9 +54,7 @@ def test_policy_to_public_hydrates_motor_and_medical_consistently(
 ) -> None:
     """PolicyService.to_public hydrates coverage_start, coverage_end, active_calculation, and active_note."""
     today = date.today()
-    motor_client, motor_product = _seed_client_and_product(
-        db, product_class="Motor"
-    )
+    motor_client, motor_product = _seed_client_and_product(db, product_class="Motor")
     motor_policy = Policy(
         policy_number=f"POL-MOT-{uuid.uuid4().hex[:6]}",
         client_id=motor_client.id,
@@ -95,9 +93,7 @@ def test_policy_to_public_hydrates_motor_and_medical_consistently(
     )
     db.add(motor_rn)
 
-    med_client, med_product = _seed_client_and_product(
-        db, product_class="Medical"
-    )
+    med_client, med_product = _seed_client_and_product(db, product_class="Medical")
     med_policy = Policy(
         policy_number=f"POL-MED-{uuid.uuid4().hex[:6]}",
         client_id=med_client.id,
@@ -237,7 +233,9 @@ def test_motor_policy_issuance_auto_creates_vehicle(db: Session) -> None:
     )
 
     vehicles = db.exec(
-        select(Vehicle).where(Vehicle.policy_id == policy.id, Vehicle.deleted_at.is_(None))
+        select(Vehicle).where(
+            Vehicle.policy_id == policy.id, Vehicle.deleted_at.is_(None)
+        )
     ).all()
     assert len(vehicles) == 1
     assert vehicles[0].registration_number == reg

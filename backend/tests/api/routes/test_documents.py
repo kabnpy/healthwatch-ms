@@ -19,8 +19,11 @@ from app.services.document_job import DocumentJobService
 def test_documents_http_routes_lifecycle(
     client: TestClient,
     superuser_token_headers: dict[str, str],
+    db: Session,
 ) -> None:
-    entity_id = uuid.uuid4()
+    from tests.utils.client import create_random_client
+
+    entity_id = create_random_client(db).id
     upload_res = client.post(
         f"{settings.API_V1_STR}/documents/upload",
         headers=superuser_token_headers,
@@ -79,7 +82,23 @@ def test_documents_http_routes_error_mapping(
     superuser_token_headers: dict[str, str],
     db: Session,
 ) -> None:
-    entity_id = uuid.uuid4()
+    from tests.utils.client import create_random_client
+
+    entity_id = create_random_client(db).id
+
+    # Missing target entity -> 404
+    missing_entity_upload = client.post(
+        f"{settings.API_V1_STR}/documents/upload",
+        headers=superuser_token_headers,
+        data={
+            "entity_type": DocumentEntityType.CLIENT.value,
+            "entity_id": str(uuid.uuid4()),
+            "document_type": DocumentType.NATIONAL_ID_PASSPORT.value,
+            "metadata_json": "{}",
+        },
+        files={"file": ("id_card.pdf", io.BytesIO(b"%PDF-1.4\n"), "application/pdf")},
+    )
+    assert missing_entity_upload.status_code == 404
 
     # Invalid metadata_json -> 400 or 422
     bad_upload = client.post(

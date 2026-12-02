@@ -524,9 +524,7 @@ class ClientLedgerService:
     ) -> tuple[list[PaymentAllocation], int]:
         base = select(PaymentAllocation)
         if payment_record_id is not None:
-            base = base.where(
-                PaymentAllocation.payment_record_id == payment_record_id
-            )
+            base = base.where(PaymentAllocation.payment_record_id == payment_record_id)
         if invoice_id is not None:
             base = base.where(PaymentAllocation.invoice_id == invoice_id)
         count = session.exec(select(func.count()).select_from(base.subquery())).one()

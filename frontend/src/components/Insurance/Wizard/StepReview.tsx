@@ -190,22 +190,24 @@ export function StepReview({
                     </span>
                   </div>
                 ))}
-                {breakdown.taxes &&
-                  Object.entries(breakdown.taxes).map(([name, amount]) => (
-                    <div
-                      key={name}
-                      className="flex justify-between text-[10px]"
-                    >
-                      <span className="text-muted-foreground uppercase tracking-tighter">
-                        {name.replace(/_/g, " ")}:
-                      </span>
-                      <span className="font-mono text-slate-600">
-                        {Number(amount).toLocaleString(undefined, {
-                          minimumFractionDigits: 2,
-                        })}
-                      </span>
-                    </div>
-                  ))}
+                {(
+                  [
+                    ["Training Levy", breakdown.training_levy],
+                    ["PHCF", breakdown.phcf],
+                    ["Stamp Duty", breakdown.stamp_duty],
+                  ] as const
+                ).map(([label, amount]) => (
+                  <div key={label} className="flex justify-between text-[10px]">
+                    <span className="text-muted-foreground uppercase tracking-tighter">
+                      {label}:
+                    </span>
+                    <span className="font-mono text-slate-600">
+                      {Number(amount).toLocaleString(undefined, {
+                        minimumFractionDigits: 2,
+                      })}
+                    </span>
+                  </div>
+                ))}
               </div>
             ) : null}
 
@@ -216,7 +218,7 @@ export function StepReview({
               <span className="font-black text-xl text-emerald-600 font-mono tracking-tighter">
                 KES{" "}
                 {(breakdown
-                  ? Number(breakdown.total_amount)
+                  ? Number(breakdown.total_premium)
                   : 0
                 ).toLocaleString(undefined, {
                   minimumFractionDigits: 2,

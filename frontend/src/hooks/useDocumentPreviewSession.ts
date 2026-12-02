@@ -30,10 +30,11 @@ export interface UseDocumentPreviewSessionParams {
   target?: DocumentPreviewTarget | null
 }
 
-function getDefaultSpecialConditions(riskNote: EnhancedRiskNote | null): string {
-  const raw = (
-    riskNote?.cover_snapshot as Record<string, unknown> | undefined
-  )?.special_conditions
+function getDefaultSpecialConditions(
+  riskNote: EnhancedRiskNote | null,
+): string {
+  const raw = (riskNote?.cover_snapshot as Record<string, unknown> | undefined)
+    ?.special_conditions
   if (typeof raw === "string" && raw.trim().length > 0) {
     return raw
   }

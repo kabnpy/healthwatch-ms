@@ -604,9 +604,7 @@ def test_create_endorsement_supersedes_all_issued_risk_notes_and_chains_previous
         },
     )
 
-    first_rn = db.exec(
-        select(RiskNote).where(RiskNote.policy_id == policy.id)
-    ).one()
+    first_rn = db.exec(select(RiskNote).where(RiskNote.policy_id == policy.id)).one()
 
     extra_rn = policy_service.create_risk_note(
         session=db,
@@ -707,6 +705,7 @@ def test_create_risk_note_revision_rejects_medical_policy(db: Session) -> None:
     )
 
     from app.models import RiskNoteCreate, RiskNoteStatus, TransactionType, User
+
     user = db.exec(select(User)).first()
     assert user is not None
 
@@ -750,9 +749,7 @@ def test_create_risk_note_revision_supersedes_all_issued_notes_and_guards_replac
         },
     )
 
-    first_rn = db.exec(
-        select(RiskNote).where(RiskNote.policy_id == policy.id)
-    ).one()
+    first_rn = db.exec(select(RiskNote).where(RiskNote.policy_id == policy.id)).one()
 
     extra_rn = policy_service.create_risk_note(
         session=db,
@@ -772,6 +769,7 @@ def test_create_risk_note_revision_supersedes_all_issued_notes_and_guards_replac
     )
 
     from app.models import RiskNoteCreate, RiskNoteStatus, TransactionType, User
+
     user = db.exec(select(User)).first()
     assert user is not None
 
@@ -799,7 +797,9 @@ def test_create_risk_note_revision_supersedes_all_issued_notes_and_guards_replac
         )
 
 
-def test_calculate_annual_renewal_period_handles_standard_and_leap_year_boundaries() -> None:
+def test_calculate_annual_renewal_period_handles_standard_and_leap_year_boundaries() -> (
+    None
+):
     from app.services.policy import calculate_annual_renewal_period
 
     # Standard year: 2025-12-31 -> 2026-01-01 to 2026-12-31

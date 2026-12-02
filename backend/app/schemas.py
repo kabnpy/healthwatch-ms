@@ -54,6 +54,7 @@ class MotorPrivateRiskDetails(BaseModel):
     excesses: str = ""
     special_clauses: str = ""
 
+
 class DomesticPackageRiskDetails(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="ignore")
 

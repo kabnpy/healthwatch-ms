@@ -62,7 +62,7 @@ def create_policy(
         policy = policy_service.create_policy(
             session=session,
             policy_in=policy_in,
-            cover_snapshot=policy_in.risk_details,
+            cover_snapshot=policy_in.cover_snapshot,
             coverage_start=policy_in.coverage_start,
             coverage_end=policy_in.coverage_end,
             current_user_id=current_user.id,
@@ -87,7 +87,7 @@ def create_endorsement(
         return policy_service.create_endorsement(
             session=session,
             policy_id=id,
-            updated_cover_snapshot=endorsement_in.updated_risk_details,
+            updated_cover_snapshot=endorsement_in.cover_snapshot,
             change_description=endorsement_in.change_description,
             effective_date=endorsement_in.effective_date,
             current_user_id=current_user.id,

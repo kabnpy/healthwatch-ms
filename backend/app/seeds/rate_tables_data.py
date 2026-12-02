@@ -101,7 +101,9 @@ def _populate_schedule_children(
             max_val = _to_decimal(max_raw) if max_raw is not None else None
 
             rate_raw = _to_decimal(tier.get("rate", tier.get("rate_percent", 0)))
-            rate_val = rate_raw / Decimal("100") if rate_raw > Decimal("1") else rate_raw
+            rate_val = (
+                rate_raw / Decimal("100") if rate_raw > Decimal("1") else rate_raw
+            )
 
             min_prem = _to_decimal(
                 tier.get("min_premium", tier.get("minimum_premium", tier.get("min", 0)))

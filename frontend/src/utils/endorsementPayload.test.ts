@@ -6,7 +6,7 @@ describe("buildEndorsementPayload", () => {
     const payload = buildEndorsementPayload({
       effective_date: "2026-12-01",
       change_description: "  Updated vehicle registration and sum insured  ",
-      updated_risk_details: {
+      cover_snapshot: {
         registration_number: "KDA 123A",
         sum_insured: 2500000,
       },
@@ -15,7 +15,7 @@ describe("buildEndorsementPayload", () => {
     expect(payload).toEqual({
       effective_date: "2026-12-01",
       change_description: "Updated vehicle registration and sum insured",
-      updated_risk_details: {
+      cover_snapshot: {
         registration_number: "KDA 123A",
         sum_insured: 2500000,
       },
@@ -26,7 +26,7 @@ describe("buildEndorsementPayload", () => {
     const payload = buildEndorsementPayload({
       effective_date: "   ",
       change_description: "Removed optional excess",
-      updated_risk_details: {
+      cover_snapshot: {
         sum_insured: 1800000,
         excess_amount: Number.NaN,
       },
@@ -35,7 +35,7 @@ describe("buildEndorsementPayload", () => {
     expect(payload).toEqual({
       effective_date: null,
       change_description: "Removed optional excess",
-      updated_risk_details: {
+      cover_snapshot: {
         sum_insured: 1800000,
       },
     })

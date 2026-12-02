@@ -549,16 +549,12 @@ class PolicyService:
     @staticmethod
     def is_medical_product(product: Product | None) -> bool:
         """Return True if the product belongs to the Medical class (ADR-0001)."""
-        return bool(
-            product and product.class_of_insurance.strip().lower() == "medical"
-        )
+        return bool(product and product.class_of_insurance.strip().lower() == "medical")
 
     @staticmethod
     def is_motor_product(product: Product | None) -> bool:
         """Return True if the product belongs to a Motor insurance class."""
-        return bool(
-            product and "motor" in product.class_of_insurance.strip().lower()
-        )
+        return bool(product and "motor" in product.class_of_insurance.strip().lower())
 
     @staticmethod
     def issue_risk_note(
@@ -892,9 +888,7 @@ class PolicyService:
         return results
 
     @staticmethod
-    def to_public(
-        policy: Policy, *, session: Session | None = None
-    ) -> Any:
+    def to_public(policy: Policy, *, session: Session | None = None) -> Any:
         """Hydrate PolicyPublic with active term dates, active_note, active_calculation, and vehicles."""
         from app.models import (
             PolicyPublic,
@@ -918,7 +912,11 @@ class PolicyService:
 
         # Active RiskNote: latest ISSUED, else most recent
         active_rn = next(
-            (rn for rn in (policy.risk_notes or []) if rn.status == RiskNoteStatus.ISSUED),
+            (
+                rn
+                for rn in (policy.risk_notes or [])
+                if rn.status == RiskNoteStatus.ISSUED
+            ),
             None,
         )
         if not active_rn and policy.risk_notes:
@@ -946,10 +944,16 @@ class PolicyService:
                 ).first()
 
         if active_calc is not None:
-            res.active_calculation = PremiumCalculationPublic.model_validate(active_calc)
+            res.active_calculation = PremiumCalculationPublic.model_validate(
+                active_calc
+            )
 
         # Active term dates (coverage_start, coverage_end)
-        if active_rn is not None and active_rn.coverage_start is not None and active_rn.coverage_end is not None:
+        if (
+            active_rn is not None
+            and active_rn.coverage_start is not None
+            and active_rn.coverage_end is not None
+        ):
             res.coverage_start = active_rn.coverage_start
             res.coverage_end = active_rn.coverage_end
         else:
@@ -1007,8 +1011,12 @@ class PolicyService:
         model = str(vehicle_data.get("model") or "Unknown").strip()
         raw_year = vehicle_data.get("year_of_manufacture") or vehicle_data.get("year")
         year = int(raw_year) if raw_year is not None else date.today().year
-        raw_sum = vehicle_data.get("sum_insured") or vehicle_data.get("insured_value") or 0
-        insured_value = Decimal(str(raw_sum)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        raw_sum = (
+            vehicle_data.get("sum_insured") or vehicle_data.get("insured_value") or 0
+        )
+        insured_value = Decimal(str(raw_sum)).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
 
         existing = session.exec(
             select(Vehicle).where(
@@ -1042,14 +1050,18 @@ class PolicyService:
         from app.models import Vehicle
 
         policy = session.exec(
-            select(Policy).where(Policy.id == vehicle_in.policy_id, Policy.deleted_at.is_(None))  # type: ignore[union-attr]
+            select(Policy).where(
+                Policy.id == vehicle_in.policy_id, Policy.deleted_at.is_(None)
+            )  # type: ignore[union-attr]
         ).first()
         if policy is None:
             raise PolicyNotFoundError("Policy not found")
 
         product = session.get(Product, policy.product_id) if policy.product_id else None
         if not PolicyService.is_motor_product(product):
-            raise PolicyValidationError("Vehicles can only be attached to Motor policies")
+            raise PolicyValidationError(
+                "Vehicles can only be attached to Motor policies"
+            )
 
         db_vehicle = Vehicle.model_validate(vehicle_in)
         session.add(db_vehicle)
@@ -1062,7 +1074,9 @@ class PolicyService:
         from app.models import Vehicle
 
         return session.exec(
-            select(Vehicle).where(Vehicle.id == vehicle_id, Vehicle.deleted_at.is_(None))  # type: ignore[union-attr]
+            select(Vehicle).where(
+                Vehicle.id == vehicle_id, Vehicle.deleted_at.is_(None)
+            )  # type: ignore[union-attr]
         ).first()
 
     @staticmethod
@@ -1093,7 +1107,9 @@ class PolicyService:
     def update_vehicle(
         *, session: Session, vehicle_id: uuid.UUID, vehicle_in: Any
     ) -> Any:
-        vehicle = PolicyService.get_vehicle_or_raise(session=session, vehicle_id=vehicle_id)
+        vehicle = PolicyService.get_vehicle_or_raise(
+            session=session, vehicle_id=vehicle_id
+        )
         update_data = vehicle_in.model_dump(exclude_unset=True)
         vehicle.sqlmodel_update(update_data)
         session.add(vehicle)
@@ -1103,7 +1119,9 @@ class PolicyService:
 
     @staticmethod
     def delete_vehicle(*, session: Session, vehicle_id: uuid.UUID) -> None:
-        vehicle = PolicyService.get_vehicle_or_raise(session=session, vehicle_id=vehicle_id)
+        vehicle = PolicyService.get_vehicle_or_raise(
+            session=session, vehicle_id=vehicle_id
+        )
         vehicle.deleted_at = get_datetime_utc()
         session.add(vehicle)
         session.commit()

@@ -21,7 +21,9 @@ from app.services.policy import policy_service
 from app.services.renewal import TERMINAL_STATUSES, RenewalService
 
 
-def _seed_client_and_product(db: Session, *, class_of_insurance: str = "Motor Private") -> tuple[Client, Product]:
+def _seed_client_and_product(
+    db: Session, *, class_of_insurance: str = "Motor Private"
+) -> tuple[Client, Product]:
     insurer = Insurer(name=f"Insurer-{uuid.uuid4().hex[:6]}")
     db.add(insurer)
     db.flush()
@@ -49,7 +51,9 @@ def _seed_client_and_product(db: Session, *, class_of_insurance: str = "Motor Pr
 def test_get_active_policy_expirations_returns_latest_risk_note_and_utc_days_left(
     db: Session,
 ) -> None:
-    client, motor_product = _seed_client_and_product(db, class_of_insurance="Motor Private")
+    client, motor_product = _seed_client_and_product(
+        db, class_of_insurance="Motor Private"
+    )
     _, medical_product = _seed_client_and_product(db, class_of_insurance="Medical")
     as_of = date(2026, 11, 27)
 
@@ -144,7 +148,9 @@ def test_get_active_policy_expirations_returns_latest_risk_note_and_utc_days_lef
 def test_horizon_and_dashboard_produce_identical_expirations_and_delegate_renewals(
     db: Session,
 ) -> None:
-    client, motor_product = _seed_client_and_product(db, class_of_insurance="Motor Private")
+    client, motor_product = _seed_client_and_product(
+        db, class_of_insurance="Motor Private"
+    )
     as_of = date(2026, 11, 27)
 
     policy_10d = Policy(
@@ -194,7 +200,11 @@ def test_horizon_and_dashboard_produce_identical_expirations_and_delegate_renewa
 
     assert set(horizon_0_30.keys()) == set(dash_0_30.keys())
     assert policy_10d.id in dash_0_30
-    assert horizon_0_30[policy_10d.id].days_left == dash_0_30[policy_10d.id].days_left == 10
+    assert (
+        horizon_0_30[policy_10d.id].days_left
+        == dash_0_30[policy_10d.id].days_left
+        == 10
+    )
     assert horizon_0_30[policy_10d.id].coverage_end == as_of + timedelta(days=10)
 
     in_flight_ids = {item.renewal.id for item in dashboard.in_flight_renewals}
@@ -208,7 +218,9 @@ def test_horizon_and_dashboard_produce_identical_expirations_and_delegate_renewa
 def test_draft_risk_note_does_not_override_issued_and_medical_uses_completed_renewal(
     db: Session,
 ) -> None:
-    client, motor_product = _seed_client_and_product(db, class_of_insurance="Motor Private")
+    client, motor_product = _seed_client_and_product(
+        db, class_of_insurance="Motor Private"
+    )
     _, medical_product = _seed_client_and_product(db, class_of_insurance="Medical")
     as_of = date(2026, 11, 27)
 
@@ -271,4 +283,3 @@ def test_draft_risk_note_does_not_override_issued_and_medical_uses_completed_ren
     assert by_id[motor_policy.id].coverage_end == as_of + timedelta(days=20)
     assert by_id[medical_policy.id].coverage_end == date(2026, 12, 14)
     assert by_id[medical_policy.id].days_left == 17
-

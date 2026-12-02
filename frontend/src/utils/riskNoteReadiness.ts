@@ -70,9 +70,7 @@ export function validateRiskNoteReadiness({
 
   if (isMotor) {
     const vehicle =
-      (snapshot.vehicle as Record<string, unknown> | undefined) ||
-      (snapshot["VEHICLE DETAILS"] as Record<string, unknown> | undefined) ||
-      {}
+      (snapshot.vehicle as Record<string, unknown> | undefined) || {}
     const policyVehicles = (
       policy as EnhancedPolicy & {
         vehicles?: Array<{ registration_number?: string | null }>

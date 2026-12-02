@@ -72,7 +72,9 @@ def get_dashboard_summary(
     in_flight_renewals = [
         DashboardInFlightRenewalItem(
             renewal=RenewalPublic.model_validate(renewal),
-            policy=policy_service.to_public(policy, session=session) if policy else None,
+            policy=policy_service.to_public(policy, session=session)
+            if policy
+            else None,
             client_name=client_name or "Client",
         )
         for renewal, policy, client_name in in_flight_rows

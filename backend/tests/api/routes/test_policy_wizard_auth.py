@@ -12,7 +12,7 @@ def test_policy_creation_with_invalid_token(client: TestClient, db: Session) -> 
         "policy_number": "TEST-401",
         "client_id": "00000000-0000-0000-0000-000000000000",
         "product_id": "00000000-0000-0000-0000-000000000000",
-        "risk_details": {},
+        "cover_snapshot": {},
         "coverage_end": "2027-01-01",
     }
 

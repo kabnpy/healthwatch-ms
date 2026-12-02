@@ -3,14 +3,14 @@ import type { EndorsementCreate } from "@/client"
 export interface EndorsementFormValues {
   effective_date?: string | null
   change_description: string
-  updated_risk_details: Record<string, unknown>
+  cover_snapshot: Record<string, unknown>
 }
 
 export function buildEndorsementPayload(
   values: EndorsementFormValues,
 ): EndorsementCreate {
   const sanitizedDetails: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(values.updated_risk_details)) {
+  for (const [key, value] of Object.entries(values.cover_snapshot)) {
     if (typeof value === "number" && Number.isNaN(value)) {
       continue
     }
@@ -24,6 +24,6 @@ export function buildEndorsementPayload(
   return {
     effective_date: trimmedDate ? trimmedDate : null,
     change_description: values.change_description.trim(),
-    updated_risk_details: sanitizedDetails,
+    cover_snapshot: sanitizedDetails,
   }
 }

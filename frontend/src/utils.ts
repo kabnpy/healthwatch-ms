@@ -74,8 +74,7 @@ export const recursiveSearch = (obj: any, targetKeys: string[]): any => {
 
 export const getPolicyDisplayName = (riskNote: any): string => {
   const policySnapshot = riskNote?.policy_snapshot || {}
-  const riskDetails =
-    policySnapshot?.risk_details || riskNote?.policy?.risk_details || {}
+  const coverSnapshot = riskNote?.cover_snapshot || {}
 
   // 1. Determine Base Class Name
   const className =
@@ -89,11 +88,10 @@ export const getPolicyDisplayName = (riskNote: any): string => {
 
   // 2. Robust Extraction for Motor Private
   if (trimmedClass.toLowerCase().includes("motor private")) {
-    const regNo = recursiveSearch(riskDetails, [
+    const regNo = recursiveSearch(coverSnapshot, [
+      "registration_number",
       "reg_no",
-      "Reg No",
-      "Reg. No",
-      "Registration",
+      "registration",
     ])
     if (regNo) {
       return `${trimmedClass} - ${regNo.trim()}`

@@ -28,11 +28,11 @@ describe("getPolicyDisplayName", () => {
     expect(getPolicyDisplayName(policy)).toBe("Motor Private - KDA 123A")
   })
 
-  it("extracts vehicle_details['Reg. No'] from active_note.cover_snapshot", () => {
+  it("extracts vehicle.registration_number from active_note.cover_snapshot", () => {
     const policy = makePolicy({
       active_note: {
         cover_snapshot: {
-          vehicle_details: { "Reg. No": "KDB 456B" },
+          vehicle: { registration_number: "KDB 456B" },
         },
       },
     })

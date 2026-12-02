@@ -51,21 +51,6 @@ export function buildQuoteRiskDetails(params: {
   }
 }
 
-function stripEmptySentinels(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    return value.map(stripEmptySentinels).filter((item) => item !== "[ EMPTY ]")
-  }
-  if (value && typeof value === "object") {
-    const cleaned: Record<string, unknown> = {}
-    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      if (v === "[ EMPTY ]") continue
-      cleaned[k] = stripEmptySentinels(v)
-    }
-    return cleaned
-  }
-  return value
-}
-
 export function buildCoverSnapshot(params: {
   blueprint: unknown
   details: Record<string, unknown>
@@ -73,19 +58,15 @@ export function buildCoverSnapshot(params: {
   extensions?: CoverExtensionsInput
   terms: CoverTermsInput
 }): Record<string, unknown> {
-  const injected = injectWizardData(params.blueprint, params.details)
-  const structuredRiskDetails = (stripEmptySentinels(injected) ?? {}) as Record<
-    string,
-    unknown
-  >
+  const structuredRiskDetails = (injectWizardData(
+    params.blueprint,
+    params.details,
+  ) ?? {}) as Record<string, unknown>
 
-  const rawVehicleData =
-    structuredRiskDetails.vehicle_details ?? structuredRiskDetails.vehicle
+  const rawVehicleData = structuredRiskDetails.vehicle
   const isMotor = rawVehicleData !== undefined
   const extensionData =
-    (structuredRiskDetails.added_benefits as Record<string, unknown>) ??
-    (structuredRiskDetails.extensions as Record<string, unknown>) ??
-    {}
+    (structuredRiskDetails.extensions as Record<string, unknown>) ?? {}
 
   const extensions = {
     ...extensionData,
@@ -108,11 +89,7 @@ export function buildCoverSnapshot(params: {
     }
   }
 
-  const {
-    added_benefits: _ab,
-    extensions: _ext,
-    ...restSections
-  } = structuredRiskDetails
+  const { extensions: _ext, ...restSections } = structuredRiskDetails
 
   return {
     ...restSections,
@@ -125,7 +102,6 @@ export function buildCoverSnapshot(params: {
 
 export interface CoverSnapshotVehicle {
   reg_no?: string
-  "Reg. No"?: string
   registration_number?: string
   registration?: string
   make?: string
@@ -142,7 +118,6 @@ export interface CoverSnapshotProperty {
 
 export interface CoverSnapshot {
   vehicle?: CoverSnapshotVehicle
-  vehicle_details?: CoverSnapshotVehicle
   property?: CoverSnapshotProperty
   extensions?: Record<string, unknown>
   [key: string]: unknown
@@ -170,9 +145,7 @@ export function extractCoverSummary(
   }
 
   const snapshot = coverSnapshot as CoverSnapshot
-  const vehicle = (snapshot.vehicle ??
-    snapshot.vehicle_details ??
-    {}) as CoverSnapshotVehicle
+  const vehicle = (snapshot.vehicle ?? {}) as CoverSnapshotVehicle
 
   const sumInsured =
     vehicle.sum_insured !== undefined
@@ -180,10 +153,7 @@ export function extractCoverSummary(
       : extractSumInsured(coverSnapshot)
 
   const rawReg =
-    vehicle.reg_no ??
-    vehicle["Reg. No"] ??
-    vehicle.registration_number ??
-    vehicle.registration
+    vehicle.registration_number ?? vehicle.reg_no ?? vehicle.registration
   const vehicleReg =
     typeof rawReg === "string" && rawReg.trim() !== "" ? rawReg : undefined
 

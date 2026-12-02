@@ -37,7 +37,7 @@ const endorsementFormSchema = z.object({
     .string()
     .trim()
     .min(1, "Change description is required"),
-  updated_risk_details: z.record(z.string(), z.unknown()),
+  cover_snapshot: z.record(z.string(), z.unknown()),
 })
 
 type EndorsementSchemaValues = z.infer<typeof endorsementFormSchema>
@@ -62,7 +62,7 @@ export const EndorsementForm = ({
     defaultValues: {
       effective_date: new Date().toISOString().split("T")[0],
       change_description: "",
-      updated_risk_details: {},
+      cover_snapshot: {},
     },
   })
 
@@ -72,7 +72,7 @@ export const EndorsementForm = ({
       form.reset({
         effective_date: new Date().toISOString().split("T")[0],
         change_description: "",
-        updated_risk_details: policyData.active_note?.cover_snapshot ?? {},
+        cover_snapshot: policyData.active_note?.cover_snapshot ?? {},
       })
     }
   }, [policy, form])
@@ -167,7 +167,7 @@ export const EndorsementForm = ({
                 <Controller
                   key={detailField.key}
                   control={form.control}
-                  name={`updated_risk_details.${detailField.key}`}
+                  name={`cover_snapshot.${detailField.key}`}
                   render={({ field: inputField, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                       <FieldLabel htmlFor={inputId}>

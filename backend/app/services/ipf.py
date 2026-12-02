@@ -167,7 +167,9 @@ class IPFService:
 
         total = session.exec(
             select(func.coalesce(func.sum(PaymentAllocation.amount), 0))
-            .join(PaymentRecord, PaymentAllocation.payment_record_id == PaymentRecord.id)
+            .join(
+                PaymentRecord, PaymentAllocation.payment_record_id == PaymentRecord.id
+            )
             .where(
                 PaymentAllocation.invoice_id == invoice_id,
                 PaymentAllocation.status == PaymentAllocationStatus.ACTIVE,

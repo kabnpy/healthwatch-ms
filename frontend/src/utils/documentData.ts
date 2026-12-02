@@ -111,7 +111,7 @@ export function injectWizardData(
       value.startsWith("<<") &&
       value.endsWith(">>")
     ) {
-      // The content inside << >> can be a type (like <<text>>) or a specific path (like <<VEHICLE DETAILS.Reg. No>>)
+      // The content inside << >> can be a type (like <<text>>) or a specific path (like <<vehicle.registration_number>>)
       const pathOrType = value.slice(2, -2)
 
       // 1. Try to find the value by dot-notated full path from current position (flat inputs)
@@ -125,9 +125,8 @@ export function injectWizardData(
       // 3. Try the content of the placeholder as a direct path from root
       else if (getValueByPath(actualRoot, pathOrType) !== undefined) {
         result[key] = getValueByPath(actualRoot, pathOrType)
-      } else {
-        result[key] = "[ EMPTY ]"
       }
+      // Unset keys are omitted rather than emitting sentinel strings
     } else if (typeof value === "object" && value !== null) {
       // Recurse, passing the same root inputs to allow absolute path resolution
       // We pass the nested input object if it exists at the current key,

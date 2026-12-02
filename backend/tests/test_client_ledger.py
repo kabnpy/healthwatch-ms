@@ -742,9 +742,7 @@ def test_statement_and_ledger_summary_exclude_soft_deleted_and_cancelled(
     assert Decimal(str(statement.total_invoiced)) == Decimal("1000.00")
     assert Decimal(str(statement.unallocated_credits)) == Decimal("500.00")
 
-    summary = ClientLedgerService.get_ledger_summary(
-        session=db, client_id=client.id
-    )
+    summary = ClientLedgerService.get_ledger_summary(session=db, client_id=client.id)
     assert summary.total_invoiced == Decimal("1000.00")
     assert summary.total_due == Decimal("1000.00")
     assert summary.total_unallocated == Decimal("500.00")

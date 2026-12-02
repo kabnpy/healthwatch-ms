@@ -111,7 +111,36 @@ def test_ipf_deposit_validation_and_transitions(
     db.commit()
     db.refresh(doc)
 
-    # 4. Guarantee with commitment letter document attached -> succeeds
+    # Record cleared deposit payment allocation >= deposit_amount (ADR-0002)
+    import uuid
+
+    from app.models import (
+        PaymentAllocation,
+        PaymentMethod,
+        PaymentRecord,
+        PaymentStatus,
+    )
+
+    deposit_payment = PaymentRecord(
+        client_id=client_obj.id,
+        amount=Decimal("20000.00"),
+        unallocated_amount=Decimal("0.00"),
+        payment_method=PaymentMethod.MPESA,
+        reference_number=f"MPESA-IPF-RT-{uuid.uuid4().hex[:6]}",
+        status=PaymentStatus.ACTIVE,
+    )
+    db.add(deposit_payment)
+    db.flush()
+    db.add(
+        PaymentAllocation(
+            payment_record_id=deposit_payment.id,
+            invoice_id=invoice.id,
+            amount=Decimal("20000.00"),
+        )
+    )
+    db.commit()
+
+    # 4. Guarantee with commitment letter document + cleared deposit -> succeeds
     r_app_success = client.patch(
         f"{settings.API_V1_STR}/ipf/{ipf_id}",
         headers=superuser_token_headers,

@@ -136,8 +136,7 @@ def parse_decimal(value: Any) -> Decimal:
         return Decimal(str(value))
 
     if isinstance(value, str):
-        # Remove placeholders and whitespace
-        clean = value.replace("[ EMPTY ]", "").strip()
+        clean = value.strip()
         # Remove commas and other non-numeric characters except the decimal point
         clean = re.sub(r"[^\d.]", "", clean)
         try:

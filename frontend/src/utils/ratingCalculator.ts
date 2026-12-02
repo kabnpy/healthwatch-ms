@@ -110,7 +110,7 @@ export function parseQuoteBreakdown(
   const itl = Number(quoteResponse?.training_levy ?? 0)
   const phcf = Number(quoteResponse?.phcf ?? 0)
   const stampDuty = Number(quoteResponse?.stamp_duty ?? 0)
-  const totalAmount = Number(quoteResponse?.total_amount ?? 0)
+  const totalAmount = Number(quoteResponse?.total_premium ?? 0)
   const appliedRate =
     calcDetail.applied_rate !== undefined
       ? Number(calcDetail.applied_rate)

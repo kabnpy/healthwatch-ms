@@ -80,13 +80,13 @@ class DocumentService:
         try:
             typed_entity = DocumentEntityType(entity_type)
         except ValueError as exc:
-            raise DocumentValidationError(f"Unsupported entity_type: {entity_type}") from exc
+            raise DocumentValidationError(
+                f"Unsupported entity_type: {entity_type}"
+            ) from exc
 
         model_cls = entity_model_map.get(typed_entity)
         if model_cls is not None and session.get(model_cls, entity_id) is None:
-            raise DocumentNotFoundError(
-                f"{typed_entity.value} {entity_id} not found"
-            )
+            raise DocumentNotFoundError(f"{typed_entity.value} {entity_id} not found")
 
     @staticmethod
     def store_document(

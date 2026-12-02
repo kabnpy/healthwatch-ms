@@ -104,7 +104,7 @@ describe("EndorsementForm", () => {
         data: {
           effective_date: "2026-12-15",
           change_description: "Updated vehicle registration",
-          updated_risk_details: {
+          cover_snapshot: {
             registration_number: "KDB 999Z",
             sum_insured: 2000000,
           },
@@ -161,7 +161,7 @@ describe("EndorsementForm", () => {
         policyId: "policy-456",
         data: expect.objectContaining({
           change_description: "Updated plate",
-          updated_risk_details: {
+          cover_snapshot: {
             "Vehicle Details": {
               "Registration Number": "KDC 777X",
               "Sum Insured": 2000000,

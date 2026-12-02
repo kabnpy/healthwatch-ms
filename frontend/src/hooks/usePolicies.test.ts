@@ -111,7 +111,7 @@ describe("usePolicies domain hooks", () => {
       mutationFn: (vars: {
         policyId: string
         data: {
-          updated_risk_details: Record<string, unknown>
+          cover_snapshot: Record<string, unknown>
           change_description: string
         }
       }) => Promise<unknown>
@@ -121,7 +121,7 @@ describe("usePolicies domain hooks", () => {
       createOpts.mutationFn({
         policyId: "p1",
         data: {
-          updated_risk_details: { sum_insured: 1200000 },
+          cover_snapshot: { sum_insured: 1200000 },
           change_description: "Increase sum insured",
         },
       }),
@@ -129,7 +129,7 @@ describe("usePolicies domain hooks", () => {
     expect(mockCreateEndorsement).toHaveBeenCalledWith({
       path: { id: "p1" },
       body: {
-        updated_risk_details: { sum_insured: 1200000 },
+        cover_snapshot: { sum_insured: 1200000 },
         change_description: "Increase sum insured",
       },
     })

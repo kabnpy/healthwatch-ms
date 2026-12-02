@@ -40,7 +40,9 @@ def _make_motor_rate_table() -> RateTableVersion:
     return rt
 
 
-def test_preliminary_motor_private_quote_without_asset_identity_and_with_optional_riders() -> None:
+def test_preliminary_motor_private_quote_without_asset_identity_and_with_optional_riders() -> (
+    None
+):
     rt = _make_motor_rate_table()
     result = calculate_premium(
         inputs={

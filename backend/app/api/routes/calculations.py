@@ -38,9 +38,7 @@ class CalculationQuoteResponse(BaseModel):
     net_premium: Decimal
     total_taxes: Decimal
     total_premium: Decimal
-    total_amount: Decimal
     commission_amount: Decimal | None = None
-    taxes: dict[str, Any] = Field(default_factory=dict)
     calculation_detail: dict[str, Any] = Field(default_factory=dict)
     rule_provenance: dict[str, Any] = Field(default_factory=dict)
     input_snapshot: dict[str, Any] = Field(default_factory=dict)
@@ -80,9 +78,7 @@ def quote_preview(
         net_premium=result.net_premium,
         total_taxes=result.total_taxes,
         total_premium=result.total_premium,
-        total_amount=result.total_premium,
         commission_amount=result.commission_amount,
-        taxes=result.calculation_detail.get("taxes", {}),
         calculation_detail=result.calculation_detail,
         rule_provenance=result.rule_provenance,
         input_snapshot=result.input_snapshot,
