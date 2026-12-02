@@ -28,33 +28,52 @@ export type DocumentPreviewTarget =
 
 export interface UseDocumentPreviewSessionParams {
   target?: DocumentPreviewTarget | null
-  riskNote?: EnhancedRiskNote | null
-  client?: ClientPublic
-  policy?: EnhancedPolicy
+}
+
+function getDefaultSpecialConditions(riskNote: EnhancedRiskNote | null): string {
+  const raw = (
+    riskNote?.cover_snapshot as Record<string, unknown> | undefined
+  )?.special_conditions
+  if (typeof raw === "string" && raw.trim().length > 0) {
+    return raw
+  }
+  return DEFAULT_SPECIAL_CONDITIONS
 }
 
 export function useDocumentPreviewSession({
   target,
-  riskNote: legacyRiskNote,
-  client: legacyClient,
-  policy: legacyPolicy,
 }: UseDocumentPreviewSessionParams) {
-  const riskNote =
-    target?.kind === "risk_note" ? target.riskNote : (legacyRiskNote ?? null)
-  const client = target?.kind === "risk_note" ? target.client : legacyClient
-  const policy = target?.kind === "risk_note" ? target.policy : legacyPolicy
+  const riskNote = target?.kind === "risk_note" ? target.riskNote : null
+  const client = target?.kind === "risk_note" ? target.client : undefined
+  const policy = target?.kind === "risk_note" ? target.policy : undefined
   const isInvoice = target?.kind === "invoice"
+  const riskNoteId = riskNote?.id ?? "__none__"
 
   const [includeDigitalStamp, setIncludeDigitalStamp] = useState(true)
-  const [specialConditions, setSpecialConditions] = useState<string>(() => {
-    const raw = (
-      riskNote?.cover_snapshot as Record<string, unknown> | undefined
-    )?.special_conditions
-    if (typeof raw === "string" && raw.trim().length > 0) {
-      return raw
-    }
-    return DEFAULT_SPECIAL_CONDITIONS
-  })
+  const [draftsByRiskNoteId, setDraftsByRiskNoteId] = useState<
+    Record<string, string>
+  >({})
+
+  const specialConditions =
+    riskNoteId in draftsByRiskNoteId
+      ? draftsByRiskNoteId[riskNoteId]
+      : getDefaultSpecialConditions(riskNote)
+
+  const setSpecialConditions = (
+    valueOrUpdater: string | ((prev: string) => string),
+  ) => {
+    setDraftsByRiskNoteId((prev) => {
+      const current =
+        riskNoteId in prev
+          ? prev[riskNoteId]
+          : getDefaultSpecialConditions(riskNote)
+      const next =
+        typeof valueOrUpdater === "function"
+          ? valueOrUpdater(current)
+          : valueOrUpdater
+      return { ...prev, [riskNoteId]: next }
+    })
+  }
 
   const { exportPdf, isExporting: isGeneratingPdf } = useDocumentPdfExport()
   const createRiskNoteRevision = useCreateRiskNoteRevision()

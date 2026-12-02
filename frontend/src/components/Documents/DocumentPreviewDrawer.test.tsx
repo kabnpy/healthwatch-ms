@@ -32,20 +32,29 @@ vi.mock("@/hooks/useDocumentPreviewSession", () => ({
   }),
 }))
 
+const mockViewerPrint = vi.fn()
+
 vi.mock("./CanonicalDocumentViewer", () => ({
   CanonicalDocumentViewer: ({
     resourceType,
     resourceId,
     title,
+    viewerRef,
   }: {
     resourceType: string
     resourceId: string
     title?: string
-  }) => (
-    <div data-testid="canonical-document-viewer">
-      {resourceType}:{resourceId}:{title}
-    </div>
-  ),
+    viewerRef?: { current: { print: () => void } | null }
+  }) => {
+    if (viewerRef) {
+      viewerRef.current = { print: mockViewerPrint }
+    }
+    return (
+      <div data-testid="canonical-document-viewer">
+        {resourceType}:{resourceId}:{title}
+      </div>
+    )
+  },
 }))
 
 type RiskNoteTarget = Extract<DocumentPreviewTarget, { kind: "risk_note" }>
@@ -105,6 +114,10 @@ describe("DocumentPreviewDrawer", () => {
     // PDF export
     fireEvent.click(screen.getByRole("button", { name: /Official PDF/i }))
     expect(mockHandleGenerateServerPdf).toHaveBeenCalledTimes(1)
+
+    // Print delegates to CanonicalDocumentViewer live draft preview
+    fireEvent.click(screen.getByRole("button", { name: /^Print$/i }))
+    expect(mockViewerPrint).toHaveBeenCalledTimes(1)
 
     // Switch to Clause Studio tab
     fireEvent.click(screen.getByText(/Clauses Studio/i))

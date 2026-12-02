@@ -71,9 +71,12 @@ describe("useDocumentPreviewSession", () => {
   it("initializes specialConditions from riskNote.cover_snapshot or default warranties and defaults includeDigitalStamp to true", () => {
     const { result: defaultResult } = renderHook(() =>
       useDocumentPreviewSession({
-        riskNote: baseRiskNote,
-        client: baseClient,
-        policy: basePolicy,
+        target: {
+          kind: "risk_note",
+          riskNote: baseRiskNote,
+          client: baseClient,
+          policy: basePolicy,
+        },
       }),
     )
 
@@ -88,6 +91,7 @@ describe("useDocumentPreviewSession", () => {
 
     const customRiskNote = {
       ...baseRiskNote,
+      id: "rn-2",
       cover_snapshot: {
         ...baseRiskNote.cover_snapshot,
         special_conditions: "Custom endorsement text",
@@ -96,9 +100,12 @@ describe("useDocumentPreviewSession", () => {
 
     const { result: customResult } = renderHook(() =>
       useDocumentPreviewSession({
-        riskNote: customRiskNote,
-        client: baseClient,
-        policy: basePolicy,
+        target: {
+          kind: "risk_note",
+          riskNote: customRiskNote,
+          client: baseClient,
+          policy: basePolicy,
+        },
       }),
     )
 
@@ -107,12 +114,50 @@ describe("useDocumentPreviewSession", () => {
     )
   })
 
+  it("isolates specialConditions drafts by RiskNote ID when switching targets", () => {
+    const secondRiskNote = {
+      ...baseRiskNote,
+      id: "rn-2",
+      cover_snapshot: {
+        ...baseRiskNote.cover_snapshot,
+        special_conditions: "Second note clauses",
+      },
+    } as unknown as EnhancedRiskNote
+
+    const { result, rerender } = renderHook(
+      ({ riskNote }) =>
+        useDocumentPreviewSession({
+          target: {
+            kind: "risk_note",
+            riskNote,
+            client: baseClient,
+            policy: basePolicy,
+          },
+        }),
+      { initialProps: { riskNote: baseRiskNote } },
+    )
+
+    act(() => {
+      result.current.setSpecialConditions("Edited draft for rn-1")
+    })
+    expect(result.current.specialConditions).toBe("Edited draft for rn-1")
+
+    rerender({ riskNote: secondRiskNote })
+    expect(result.current.specialConditions).toBe("Second note clauses")
+
+    rerender({ riskNote: baseRiskNote })
+    expect(result.current.specialConditions).toBe("Edited draft for rn-1")
+  })
+
   it("inserts preset clauses and toggles includeDigitalStamp in draftSnapshot", () => {
     const { result } = renderHook(() =>
       useDocumentPreviewSession({
-        riskNote: baseRiskNote,
-        client: baseClient,
-        policy: basePolicy,
+        target: {
+          kind: "risk_note",
+          riskNote: baseRiskNote,
+          client: baseClient,
+          policy: basePolicy,
+        },
       }),
     )
 
@@ -144,9 +189,12 @@ describe("useDocumentPreviewSession", () => {
 
     const { result } = renderHook(() =>
       useDocumentPreviewSession({
-        riskNote: baseRiskNote,
-        client: baseClient,
-        policy: basePolicy,
+        target: {
+          kind: "risk_note",
+          riskNote: baseRiskNote,
+          client: baseClient,
+          policy: basePolicy,
+        },
       }),
     )
 
@@ -175,9 +223,12 @@ describe("useDocumentPreviewSession", () => {
 
     const { result } = renderHook(() =>
       useDocumentPreviewSession({
-        riskNote: baseRiskNote,
-        client: baseClient,
-        policy: basePolicy,
+        target: {
+          kind: "risk_note",
+          riskNote: baseRiskNote,
+          client: baseClient,
+          policy: basePolicy,
+        },
       }),
     )
 
@@ -199,9 +250,12 @@ describe("useDocumentPreviewSession", () => {
   it("validates completeness of client, riskNote, and motor fields", () => {
     const { result: validResult } = renderHook(() =>
       useDocumentPreviewSession({
-        riskNote: baseRiskNote,
-        client: baseClient,
-        policy: basePolicy,
+        target: {
+          kind: "risk_note",
+          riskNote: baseRiskNote,
+          client: baseClient,
+          policy: basePolicy,
+        },
       }),
     )
     expect(validResult.current.validation).toEqual({
@@ -211,9 +265,7 @@ describe("useDocumentPreviewSession", () => {
 
     const { result: nullResult } = renderHook(() =>
       useDocumentPreviewSession({
-        riskNote: null,
-        client: baseClient,
-        policy: basePolicy,
+        target: null,
       }),
     )
     expect(nullResult.current.validation).toEqual({

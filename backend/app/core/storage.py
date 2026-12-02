@@ -24,6 +24,44 @@ class StorageProvider(ABC):
         """Deletes a file from storage."""
         pass
 
+    def exists(self, relative_path: str) -> bool:
+        """Return True if the file exists in storage."""
+        return self.get_file_path(relative_path).exists()
+
+    def read_bytes(self, relative_path: str) -> bytes:
+        """Read raw bytes of a stored file."""
+        return self.get_file_path(relative_path).read_bytes()
+
+
+class InMemoryStorageProvider(StorageProvider):
+    """In-memory StorageProvider for deterministic tests with zero disk I/O."""
+
+    def __init__(self) -> None:
+        self._files: dict[str, bytes] = {}
+
+    def save_file(
+        self, file: BinaryIO, filename: str, folder: str = "documents"
+    ) -> str:
+        file_ext = os.path.splitext(filename)[1]
+        unique_filename = f"{uuid.uuid4()}{file_ext}"
+        relative_path = str(Path(folder) / unique_filename)
+        self._files[relative_path] = file.read()
+        return relative_path
+
+    def get_file_path(self, relative_path: str) -> Path:
+        return Path("/in-memory") / Path(relative_path)
+
+    def delete_file(self, relative_path: str) -> bool:
+        return self._files.pop(relative_path, None) is not None
+
+    def exists(self, relative_path: str) -> bool:
+        return relative_path in self._files
+
+    def read_bytes(self, relative_path: str) -> bytes:
+        if relative_path not in self._files:
+            raise FileNotFoundError(relative_path)
+        return self._files[relative_path]
+
 
 class LocalFileSystemProvider(StorageProvider):
     def __init__(self, base_dir: str = "storage"):

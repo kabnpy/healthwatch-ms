@@ -6,9 +6,19 @@ import {
   RefreshCw,
   X,
 } from "lucide-react"
-import { useEffect, useRef, useState } from "react"
+import {
+  type RefObject,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react"
 import { Button } from "@/components/ui/button"
 import { useDocumentHtmlPreview } from "@/hooks/useDocumentJobs"
+
+export interface CanonicalDocumentViewerHandle {
+  print: () => void
+}
 
 interface CanonicalDocumentViewerProps {
   resourceType: "risk_note" | "invoice" | "statement"
@@ -17,6 +27,7 @@ interface CanonicalDocumentViewerProps {
   title?: string
   className?: string
   hideToolbar?: boolean
+  viewerRef?: RefObject<CanonicalDocumentViewerHandle | null>
   onDownloadPdf?: () => void
   isDownloadingPdf?: boolean
   onClose?: () => void
@@ -29,6 +40,7 @@ export function CanonicalDocumentViewer({
   title = "Authoritative Document",
   className = "",
   hideToolbar = false,
+  viewerRef,
   onDownloadPdf,
   isDownloadingPdf = false,
   onClose,
@@ -70,6 +82,10 @@ export function CanonicalDocumentViewer({
       iframeRef.current.contentWindow.print()
     }
   }
+
+  useImperativeHandle(viewerRef, () => ({
+    print: handlePrint,
+  }))
 
   const handleOpenNewTab = () => {
     const blob = new Blob([htmlContent], { type: "text/html" })

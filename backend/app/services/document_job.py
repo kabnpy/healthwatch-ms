@@ -7,6 +7,7 @@ from typing import Any
 from sqlmodel import Session, func, select
 
 from app.core.db import engine
+from app.core.storage import StorageProvider, storage
 from app.models import (
     DocumentJob,
     DocumentJobCreate,
@@ -16,7 +17,7 @@ from app.models import (
     get_datetime_utc,
 )
 from app.services.document import DocumentService
-from app.services.document_renderer import DocumentRenderer
+from app.services.document_renderer import DocumentRenderer, PdfRasterizer
 
 logger = logging.getLogger(__name__)
 
@@ -130,7 +131,14 @@ class DocumentJobService:
                 )
 
     @classmethod
-    def process_job(cls, session: Session, job_id: uuid.UUID) -> DocumentJob:
+    def process_job(
+        cls,
+        session: Session,
+        job_id: uuid.UUID,
+        *,
+        storage_provider: StorageProvider = storage,
+        pdf_rasterizer: PdfRasterizer | None = None,
+    ) -> DocumentJob:
         """
         Processes a pending document job into SUCCEEDED status with generated PDF artifact.
         """
@@ -156,6 +164,7 @@ class DocumentJobService:
                 snapshot,
                 resource_type=job.resource_type,
                 job_id=job.id,
+                rasterizer=pdf_rasterizer,
             )
             filename = rendered.filename
             entity_type = rendered.entity_type
@@ -179,6 +188,7 @@ class DocumentJobService:
                     "pipeline": "playwright_headless",
                 },
                 folder=f"documents/{job.resource_type.value.lower()}",
+                storage_provider=storage_provider,
                 commit=False,
             )
 
@@ -222,7 +232,10 @@ class DocumentJobService:
 
     @staticmethod
     def resolve_download_artifact(
-        session: Session, job_id: uuid.UUID
+        session: Session,
+        job_id: uuid.UUID,
+        *,
+        storage_provider: StorageProvider = storage,
     ) -> tuple[Path, str]:
         """Resolve the persisted PDF file path and download filename for a completed job."""
         job = session.get(DocumentJob, job_id)
@@ -240,5 +253,6 @@ class DocumentJobService:
         artifact = DocumentService.resolve_download(
             session=session,
             document_id=job.document_id,
+            storage_provider=storage_provider,
         )
         return artifact.path, artifact.filename

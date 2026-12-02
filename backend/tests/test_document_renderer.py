@@ -793,3 +793,71 @@ def test_build_invoice_snapshot_populates_line_items_and_amount_paid(
     )
     assert "Motor Comprehensive Cover" in rendered.html
     assert "10,000.00" in rendered.html
+
+
+def test_document_job_pipeline_e2e_with_injected_adapters(db: Session) -> None:
+    """Enqueue -> process -> resolve_download -> delete rejection with zero monkeypatching."""
+    import pytest
+
+    from app.core.storage import InMemoryStorageProvider
+    from app.models import DocumentJobStatus
+    from app.services.document import DocumentConflictError, DocumentService
+    from app.services.document_job import DocumentJobService
+
+    class _StubPdfRasterizer:
+        def __init__(self) -> None:
+            self.rendered_html: list[str] = []
+
+        def render(self, html: str) -> bytes:
+            self.rendered_html.append(html)
+            return b"%PDF-1.4\n%stub-pdf-bytes\n%%EOF"
+
+    client_rec = Client(
+        name="Pipeline Injected Ltd",
+        email="pipeline@example.com",
+        phone="0711000111",
+        kra_pin="P059991112K",
+    )
+    db.add(client_rec)
+    db.commit()
+    db.refresh(client_rec)
+
+    mem_storage = InMemoryStorageProvider()
+    stub_rasterizer = _StubPdfRasterizer()
+
+    job = DocumentJobService.enqueue_job(
+        session=db,
+        resource_type=DocumentJobResourceType.STATEMENT,
+        resource_id=client_rec.id,
+        snapshot_data={"client_name": "Pipeline Injected Ltd"},
+    )
+    assert job.status == DocumentJobStatus.PENDING
+
+    processed = DocumentJobService.process_job(
+        session=db,
+        job_id=job.id,
+        storage_provider=mem_storage,
+        pdf_rasterizer=stub_rasterizer,
+    )
+    assert processed.status == DocumentJobStatus.SUCCEEDED
+    assert processed.document_id is not None
+    assert len(stub_rasterizer.rendered_html) == 1
+
+    path, filename = DocumentJobService.resolve_download_artifact(
+        session=db,
+        job_id=processed.id,
+        storage_provider=mem_storage,
+    )
+    assert filename.endswith(".pdf")
+    doc = DocumentService.get_document(session=db, document_id=processed.document_id)
+    assert doc is not None
+    assert mem_storage.exists(doc.file_path)
+    assert mem_storage.read_bytes(doc.file_path).startswith(b"%PDF-1.4")
+    assert str(path).endswith(doc.file_path)
+
+    with pytest.raises(DocumentConflictError, match="DocumentJob"):
+        DocumentService.remove_document(
+            session=db,
+            document_id=processed.document_id,
+            storage_provider=mem_storage,
+        )

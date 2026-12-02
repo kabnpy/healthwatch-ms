@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -26,7 +26,10 @@ import {
   PRESET_CLAUSES,
   useDocumentPreviewSession,
 } from "@/hooks/useDocumentPreviewSession"
-import { CanonicalDocumentViewer } from "./CanonicalDocumentViewer"
+import {
+  CanonicalDocumentViewer,
+  type CanonicalDocumentViewerHandle,
+} from "./CanonicalDocumentViewer"
 
 interface DocumentPreviewDrawerProps {
   isOpen: boolean
@@ -42,6 +45,7 @@ export function DocumentPreviewDrawer({
   onEditDraft,
 }: DocumentPreviewDrawerProps) {
   const [activeTab, setActiveTab] = useState<"preview" | "clauses">("preview")
+  const viewerRef = useRef<CanonicalDocumentViewerHandle | null>(null)
   const {
     includeDigitalStamp,
     setIncludeDigitalStamp,
@@ -65,14 +69,13 @@ export function DocumentPreviewDrawer({
   const policy = isRiskNote ? target.policy : null
 
   const handlePrint = () => {
-    if (riskNote) {
-      window.open(`/print/risk-notes/${riskNote.id}`, "_blank")
-    }
+    viewerRef.current?.print()
   }
 
   const previewViewer = (
     <div className="min-h-[750px] border rounded-xl overflow-hidden shadow-lg bg-slate-100">
       <CanonicalDocumentViewer
+        viewerRef={viewerRef}
         resourceType={isRiskNote ? "risk_note" : "invoice"}
         resourceId={
           isRiskNote && riskNote
@@ -326,6 +329,7 @@ export function DocumentPreviewDrawer({
                 {/* Live Canonical Document Preview */}
                 <div className="h-[600px] border rounded-lg overflow-hidden shadow-sm">
                   <CanonicalDocumentViewer
+                    viewerRef={viewerRef}
                     resourceType="risk_note"
                     resourceId={riskNote.id}
                     draftSnapshot={draftSnapshot}

@@ -116,7 +116,7 @@ class DocumentService:
             raise DocumentNotFoundError("Document not found")
 
         absolute_path = storage_provider.get_file_path(document.file_path)
-        if not absolute_path.exists():
+        if not storage_provider.exists(document.file_path):
             raise DocumentNotFoundError(
                 f"Physical file missing from storage: {document.file_path}"
             )
