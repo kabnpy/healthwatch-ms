@@ -186,13 +186,6 @@ class ClaimStatus(str, Enum):
     CLOSED = "closed"
 
 
-class ClaimEventType(str, Enum):
-    NOTIFICATION = "Notification"
-    ASSESSMENT = "Assessment"
-    CORRESPONDENCE = "Correspondence"
-    PAYMENT = "Payment"
-
-
 class DocumentEntityType(str, Enum):
     CLIENT = "Client"
     POLICY = "Policy"
@@ -755,7 +748,6 @@ class ClaimBase(AuditMixin, SQLModel):
     date_reported: date = Field(default_factory=date.today)
     description: str
     loss_type: str | None = None
-    loss_description: str | None = None
     status: ClaimStatus = Field(default=ClaimStatus.INTIMATED)
     reserve_amount: Decimal = Field(
         default=Decimal("0.00"), sa_column=Column(Numeric(precision=15, scale=2))
@@ -779,7 +771,6 @@ class ClaimUpdate(SQLModel):
     date_reported: date | None = None
     description: str | None = None
     loss_type: str | None = None
-    loss_description: str | None = None
     status: ClaimStatus | None = None
     reserve_amount: Decimal | None = None
     settled_amount: Decimal | None = None
@@ -795,7 +786,6 @@ class Claim(ClaimBase, table=True):
     policy: Policy = Relationship(back_populates="claims")
     client: Client | None = Relationship()
     vehicle: Vehicle | None = Relationship()
-    events: list[ClaimEvent] = Relationship(back_populates="claim")
 
 
 class ClaimsPublic(SQLModel):
@@ -815,34 +805,6 @@ class PolicyClaimsAdvocacySummary(SQLModel):
     closed_or_declined_count: int
     advocacy_rating: Literal["EXCELLENT", "GOOD", "HIGH_RISK"]
     advocacy_note: str
-
-
-class ClaimEventBase(SQLModel):
-    claim_id: uuid.UUID = Field(foreign_key="claim.id", index=True)
-    event_type: ClaimEventType
-    description: str
-    created_by_id: uuid.UUID | None = Field(
-        default=None, foreign_key="user.id", index=True
-    )
-    created_at: datetime = Field(default_factory=get_datetime_utc)
-
-
-class ClaimEventCreate(ClaimEventBase):
-    pass
-
-
-class ClaimEventPublic(ClaimEventBase):
-    id: uuid.UUID
-
-
-class ClaimEvent(ClaimEventBase, table=True):
-    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    claim: Claim = Relationship(back_populates="events")
-
-
-class ClaimEventsPublic(SQLModel):
-    data: list[ClaimEventPublic]
-    count: int
 
 
 # ==========================================
@@ -1584,8 +1546,6 @@ RiskNotePublic.model_rebuild()
 RiskNotesPublic.model_rebuild()
 ClaimPublic.model_rebuild()
 ClaimsPublic.model_rebuild()
-ClaimEventPublic.model_rebuild()
-ClaimEventsPublic.model_rebuild()
 DocumentPublic.model_rebuild()
 DocumentsPublic.model_rebuild()
 VehiclePublic.model_rebuild()

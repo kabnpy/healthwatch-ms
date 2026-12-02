@@ -7,8 +7,6 @@ from sqlmodel import Session, func, select
 from app.models import (
     Claim,
     ClaimCreate,
-    ClaimEvent,
-    ClaimEventCreate,
     ClaimStatus,
     ClaimUpdate,
     Policy,
@@ -134,16 +132,6 @@ class ClaimService:
         session.add(db_claim)
         session.commit()
 
-    @staticmethod
-    def create_claim_event(
-        *, session: Session, claim_event_in: ClaimEventCreate
-    ) -> ClaimEvent:
-        ClaimService.get_claim(session=session, claim_id=claim_event_in.claim_id)
-        db_obj = ClaimEvent.model_validate(claim_event_in)
-        session.add(db_obj)
-        session.commit()
-        session.refresh(db_obj)
-        return db_obj
 
     @staticmethod
     def validate_transition(

@@ -9,8 +9,6 @@ from sqlmodel import Session
 from app.core.config import settings
 from app.models import (
     ClaimCreate,
-    ClaimEventCreate,
-    ClaimEventType,
     ClaimStatus,
     ClaimUpdate,
     Client,

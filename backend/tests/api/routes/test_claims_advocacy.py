@@ -58,7 +58,6 @@ def test_claims_lifecycle_and_advocacy_summary(
         "date_reported": "2026-05-11",
         "description": "Accidental collision on Mombasa Road",
         "loss_type": "Accidental Collision",
-        "loss_description": "Rear bumper and tailgate damage",
         "reserve_amount": 50000.00,
         "status": ClaimStatus.INTIMATED.value,
     }

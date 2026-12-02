@@ -320,10 +320,6 @@ export type ClaimCreate = {
      * Loss Type
      */
     loss_type?: string | null;
-    /**
-     * Loss Description
-     */
-    loss_description?: string | null;
     status?: ClaimStatus;
     /**
      * Reserve Amount
@@ -391,10 +387,6 @@ export type ClaimPublic = {
      * Loss Type
      */
     loss_type?: string | null;
-    /**
-     * Loss Description
-     */
-    loss_description?: string | null;
     status?: ClaimStatus;
     /**
      * Reserve Amount
@@ -455,10 +447,6 @@ export type ClaimUpdate = {
      * Loss Type
      */
     loss_type?: string | null;
-    /**
-     * Loss Description
-     */
-    loss_description?: string | null;
     status?: ClaimStatus | null;
     /**
      * Reserve Amount
