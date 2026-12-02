@@ -13,13 +13,13 @@ from app.models import (
     BenefitCalculationType,
     MedicalTier,
     PricingMethod,
-    PricingStrategy,
     Product,
     RateBenefit,
     RateBracket,
     RateTableStatus,
     RateTableVersion,
 )
+from app.seeds.carriers_and_products import get_seed_rate_rules
 
 logger = logging.getLogger(__name__)
 
@@ -32,7 +32,7 @@ def _to_decimal(value: Any) -> Decimal:
 
 def _resolve_pricing_method(product: Product) -> PricingMethod:
     cls = product.class_of_insurance
-    rules = product.pricing_rules or {}
+    rules = get_seed_rate_rules(product.name)
 
     if cls == "Medical":
         return PricingMethod.PACKAGED
@@ -54,7 +54,7 @@ def _resolve_pricing_method(product: Product) -> PricingMethod:
 def _populate_schedule_children(
     session: Session, rate_table: RateTableVersion, product: Product
 ) -> None:
-    rules = product.pricing_rules or {}
+    rules = get_seed_rate_rules(product.name)
     cls = product.class_of_insurance
 
     # 1. Medical inpatient_rates -> MedicalTier

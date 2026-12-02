@@ -26,7 +26,7 @@ describe("classifyProduct", () => {
     expect(
       classifyProduct({
         class_of_insurance: "Motor Private",
-        pricing_strategy: "Percentage",
+        is_manual_pricing: false,
       }),
     ).toEqual({
       isPA: false,
@@ -38,7 +38,7 @@ describe("classifyProduct", () => {
     expect(
       classifyProduct({
         class_of_insurance: "Motor Commercial",
-        pricing_strategy: "Manual",
+        is_manual_pricing: true,
       }),
     ).toEqual({
       isPA: false,
@@ -50,7 +50,7 @@ describe("classifyProduct", () => {
     expect(
       classifyProduct({
         class_of_insurance: "Personal Accident",
-        pricing_strategy: "Percentage",
+        is_manual_pricing: false,
       }),
     ).toEqual({
       isPA: true,
@@ -187,7 +187,7 @@ describe("buildPolicyIssuancePayload", () => {
         name: "Motor Private",
         insurer_id: "ins-1",
         class_of_insurance: "Motor Private",
-        pricing_strategy: "Percentage",
+        is_manual_pricing: false,
         product_details: {
           cover_type: "Comprehensive",
         },

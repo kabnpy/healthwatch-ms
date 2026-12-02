@@ -2250,11 +2250,6 @@ export type PremiumCalculationsPublic = {
 export type PricingMethod = 'bracketed_percentage' | 'multi_component' | 'fixed_tier' | 'wage_roll' | 'limit_of_indemnity' | 'packaged';
 
 /**
- * PricingStrategy
- */
-export type PricingStrategy = 'Percentage' | 'FixedTiered' | 'Manual';
-
-/**
  * PrivateUserCreate
  */
 export type PrivateUserCreate = {
@@ -2314,17 +2309,14 @@ export type ProductCreate = {
     product_details?: {
         [key: string]: unknown;
     };
-    pricing_strategy?: PricingStrategy;
     /**
-     * Pricing Rules
+     * Is Manual Pricing
      */
-    pricing_rules?: {
-        [key: string]: unknown;
-    };
+    is_manual_pricing?: boolean;
     /**
      * Default Commission Rate
      */
-    default_commission_rate?: number;
+    default_commission_rate?: number | string;
     /**
      * Default Benefits And Limits
      */
@@ -2382,17 +2374,14 @@ export type ProductPublic = {
     product_details?: {
         [key: string]: unknown;
     };
-    pricing_strategy?: PricingStrategy;
     /**
-     * Pricing Rules
+     * Is Manual Pricing
      */
-    pricing_rules?: {
-        [key: string]: unknown;
-    };
+    is_manual_pricing?: boolean;
     /**
      * Default Commission Rate
      */
-    default_commission_rate?: number;
+    default_commission_rate?: string;
     /**
      * Default Benefits And Limits
      */
@@ -2434,17 +2423,14 @@ export type ProductUpdate = {
     product_details?: {
         [key: string]: unknown;
     } | null;
-    pricing_strategy?: PricingStrategy | null;
     /**
-     * Pricing Rules
+     * Is Manual Pricing
      */
-    pricing_rules?: {
-        [key: string]: unknown;
-    } | null;
+    is_manual_pricing?: boolean | null;
     /**
      * Default Commission Rate
      */
-    default_commission_rate?: number | null;
+    default_commission_rate?: number | string | null;
 };
 
 /**

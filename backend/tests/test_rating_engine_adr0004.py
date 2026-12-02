@@ -125,7 +125,7 @@ def test_motor_tpo_fixed_tier_evaluates_bracket() -> None:
 def test_seed_motor_tiers_normalizes_thresholds_and_rate_percent(db: object) -> None:
     from sqlmodel import Session
 
-    from app.models import Insurer, PricingStrategy, Product
+    from app.models import Insurer, Product
     from app.seeds.rate_tables_data import seed_rate_tables
 
     assert isinstance(db, Session)
@@ -138,9 +138,7 @@ def test_seed_motor_tiers_normalizes_thresholds_and_rate_percent(db: object) -> 
         name="Motor Private Comprehensive Test",
         class_of_insurance="Motor Private",
         insurer_id=insurer.id,
-        pricing_strategy=PricingStrategy.FIXED_TIERED,
         default_commission_rate=10.0,
-        pricing_rules={
             "tiers": [
                 {"max": 1500000, "rate": 5.0, "min": 60000},
                 {"max": 2500000, "rate": 4.0, "min": 75000},

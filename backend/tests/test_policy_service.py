@@ -13,7 +13,7 @@ from app.models import (
     PolicyStatus,
     PremiumCalculation,
     PricingMethod,
-    PricingStrategy,
+    ,
     Product,
     RateBracket,
     RateTableStatus,
@@ -37,7 +37,6 @@ def _seed_rating_product(db: Session) -> tuple[Client, Product]:
         insurer_id=insurer.id,
         name=f"Product-{uuid.uuid4().hex[:6]}",
         class_of_insurance="Motor Private",
-        pricing_strategy=PricingStrategy.PERCENTAGE,
         default_commission_rate=Decimal("10.00"),
     )
     db.add(product)
@@ -395,7 +394,6 @@ def test_create_policy_skips_risk_note_for_medical_product(db: Session) -> None:
         insurer_id=insurer.id,
         name=f"MedProduct-{uuid.uuid4().hex[:6]}",
         class_of_insurance="Medical",
-        pricing_strategy=PricingStrategy.PERCENTAGE,
         default_commission_rate=Decimal("10.00"),
     )
     db.add(product)
@@ -548,7 +546,6 @@ def test_create_endorsement_rejects_medical_policy(db: Session) -> None:
         insurer_id=insurer.id,
         name=f"MedProd-{uuid.uuid4().hex[:6]}",
         class_of_insurance="Medical",
-        pricing_strategy=PricingStrategy.PERCENTAGE,
         default_commission_rate=Decimal("10.00"),
     )
     db.add(medical_product)
@@ -663,7 +660,6 @@ def test_create_risk_note_revision_rejects_medical_policy(db: Session) -> None:
         insurer_id=insurer.id,
         name=f"MedRevProd-{uuid.uuid4().hex[:6]}",
         class_of_insurance="Medical",
-        pricing_strategy=PricingStrategy.PERCENTAGE,
         default_commission_rate=Decimal("10.00"),
     )
     db.add(medical_product)

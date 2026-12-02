@@ -9,7 +9,7 @@ from app.models import (
     BenefitCalculationType,
     MedicalTier,
     PricingMethod,
-    PricingStrategy,
+    ,
     Product,
     RateBenefit,
     RateBracket,
@@ -235,7 +235,6 @@ def test_manual_override_path_and_validation() -> None:
     manual_product = Product(
         name="Bespoke Commercial",
         class_of_insurance="Fire & Perils",
-        pricing_strategy=PricingStrategy.MANUAL,
         default_commission_rate=12.5,
     )
 
@@ -277,7 +276,6 @@ def test_product_resolution_selects_latest_published_within_effective_dates(
         name="Motor Private Comprehensive",
         class_of_insurance="Motor Private",
         insurer_id=insurer.id,
-        pricing_strategy=PricingStrategy.PERCENTAGE,
         default_commission_rate=10.0,
     )
     db.add(product)

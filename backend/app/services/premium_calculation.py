@@ -15,7 +15,6 @@ from app.models import (
     PremiumCalculation,
     PremiumCalculationCreate,
     PricingMethod,
-    PricingStrategy,
     Product,
     RateBracket,
     RateTableStatus,
@@ -580,16 +579,16 @@ def calculate_premium(
     if (
         rate_table is None
         and product is not None
-        and product.pricing_strategy == PricingStrategy.MANUAL
+        and product.is_manual_pricing
     ):
         if effective_manual_net_premium is None:
             raise RatingValidationError(
-                "A valid manual net premium is required for MANUAL pricing_strategy products."
+                "A valid manual net premium is required for manual-pricing products."
             )
         manual_dec = _quantize_cent(parse_decimal(effective_manual_net_premium))
         if manual_dec <= ZERO:
             raise RatingValidationError(
-                "A valid positive manual net premium is required for MANUAL pricing_strategy products."
+                "A valid positive manual net premium is required for manual-pricing products."
             )
         return _compute_levies_and_result(
             basic_premium=manual_dec,

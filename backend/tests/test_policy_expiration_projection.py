@@ -9,7 +9,7 @@ from app.models import (
     Insurer,
     Policy,
     PolicyStatus,
-    PricingStrategy,
+    ,
     Product,
     Renewal,
     RenewalStatus,
@@ -31,7 +31,6 @@ def _seed_client_and_product(db: Session, *, class_of_insurance: str = "Motor Pr
         insurer_id=insurer.id,
         name=f"Product-{uuid.uuid4().hex[:6]}",
         class_of_insurance=class_of_insurance,
-        pricing_strategy=PricingStrategy.PERCENTAGE,
         default_commission_rate=Decimal("10.00"),
     )
     db.add(product)

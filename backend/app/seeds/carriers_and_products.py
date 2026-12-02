@@ -8,7 +8,9 @@ from typing import Any
 
 from sqlmodel import Session, select
 
-from app.models import Insurer, PricingStrategy, Product
+from decimal import Decimal
+
+from app.models import Insurer, Product
 
 logger = logging.getLogger(__name__)
 
@@ -61,7 +63,6 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "Old Mutual General Insurance Kenya Ltd.",
         "name": "Motor Private - Comprehensive",
         "class_of_insurance": "Motor Private",
-        "pricing_strategy": PricingStrategy.FIXED_TIERED,
         "default_commission_rate": 10.0,
         "product_details": {
             "vehicle_details": {
@@ -88,7 +89,7 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
                 "Geographical limits: Kenya",
             ],
         },
-        "pricing_rules": {
+        "rate_rules": {
             "tiers": [
                 {"max": 1500000, "rate": 5.0, "min": 60000},
                 {"max": 2500000, "rate": 4.0, "min": 75000},
@@ -106,7 +107,6 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "Old Mutual General Insurance Kenya Ltd.",
         "name": "Motor Private - Third Party Only (TPO)",
         "class_of_insurance": "Motor Third Party",
-        "pricing_strategy": PricingStrategy.FIXED_TIERED,
         "default_commission_rate": 10.0,
         "product_details": {
             "excesses": {
@@ -118,7 +118,7 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
                 "No own damage or theft indemnity",
             ],
         },
-        "pricing_rules": {
+        "rate_rules": {
             "flat_annual_tariff": 7500,
         },
         "default_benefits_and_limits": "Statutory Third Party cover: Unlimited bodily injury/death, Third Party Property Damage up to KES 3,000,000.",
@@ -129,7 +129,6 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "Old Mutual General Insurance Kenya Ltd.",
         "name": "Commercial Vehicle Third Party Only",
         "class_of_insurance": "Motor Commercial Third Party",
-        "pricing_strategy": PricingStrategy.FIXED_TIERED,
         "default_commission_rate": 10.0,
         "product_details": {
             "excesses": {
@@ -137,7 +136,7 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
                 "Third Party Bodily Injury": "Nil",
             },
         },
-        "pricing_rules": {
+        "rate_rules": {
             "flat_annual_tariff": 12500,
         },
         "default_benefits_and_limits": "Commercial Vehicle Statutory Third Party cover: Third Party Property Damage up to KES 5,000,000.",
@@ -148,7 +147,6 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "Old Mutual General Insurance Kenya Ltd.",
         "name": "Commercial Own Goods Comprehensive",
         "class_of_insurance": "Motor Commercial",
-        "pricing_strategy": PricingStrategy.PERCENTAGE,
         "default_commission_rate": 10.0,
         "product_details": {
             "excesses": {
@@ -160,7 +158,7 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
                 "Warranted vehicle fitted with approved speed governor",
             ],
         },
-        "pricing_rules": {
+        "rate_rules": {
             "rate": 4.5,
             "min_premium": 50000,
         },
@@ -172,7 +170,6 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "Old Mutual General Insurance Kenya Ltd.",
         "name": "Domestic Package (Homeowners)",
         "class_of_insurance": "Domestic Package",
-        "pricing_strategy": PricingStrategy.PERCENTAGE,
         "default_commission_rate": 20.0,
         "product_details": {
             "sections": [
@@ -183,7 +180,7 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
                 "Section E: Owners & Occupiers Liability",
             ]
         },
-        "pricing_rules": {
+        "rate_rules": {
             "buildings_rate": 0.12,
             "contents_rate": 0.85,
             "all_risks_rate": 1.75,
@@ -198,7 +195,6 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "Old Mutual General Insurance Kenya Ltd.",
         "name": "Afya Imara Family Health",
         "class_of_insurance": "Medical",
-        "pricing_strategy": PricingStrategy.FIXED_TIERED,
         "default_commission_rate": 10.0,
         "product_details": {
             "tiers": ["Tier 1 (1M)", "Tier 2 (2M)", "Tier 3 (5M)"],
@@ -208,7 +204,7 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
                 "Optional Outpatient, Dental and Optical riders",
             ],
         },
-        "pricing_rules": {
+        "rate_rules": {
             "inpatient_rates": {
                 "1000000": {
                     "M": 32000,
@@ -242,7 +238,6 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "Jubilee General Insurance Ltd.",
         "name": "Motor Private - Supreme Cover",
         "class_of_insurance": "Motor Private",
-        "pricing_strategy": PricingStrategy.FIXED_TIERED,
         "default_commission_rate": 10.0,
         "product_details": {
             "excesses": {
@@ -250,7 +245,7 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
                 "Third Party": "KES 5,000",
             }
         },
-        "pricing_rules": {
+        "rate_rules": {
             "tiers": [
                 {"max": 1500000, "rate": 5.0, "min": 65000},
                 {"max": 2500000, "rate": 4.25, "min": 75000},
@@ -267,10 +262,9 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "Jubilee General Insurance Ltd.",
         "name": "Cover All - Homeowners & Tenants",
         "class_of_insurance": "Domestic Package",
-        "pricing_strategy": PricingStrategy.PERCENTAGE,
         "default_commission_rate": 20.0,
         "product_details": {"sections": ["Buildings", "Contents", "All Risks", "WIBA"]},
-        "pricing_rules": {
+        "rate_rules": {
             "buildings_rate": 0.10,
             "contents_rate": 0.75,
             "all_risks_rate": 1.50,
@@ -284,13 +278,12 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "Jubilee General Insurance Ltd.",
         "name": "J-Care Individual & Family Medical",
         "class_of_insurance": "Medical",
-        "pricing_strategy": PricingStrategy.FIXED_TIERED,
         "default_commission_rate": 10.0,
         "product_details": {
             "inpatient_limits": [500000, 1000000, 2000000, 5000000, 10000000],
             "hospitals": "Jubilee Premier Provider Network",
         },
-        "pricing_rules": {
+        "rate_rules": {
             "inpatient_rates": {
                 "500000": {"M": 24000, "M+1": 38000, "M+2": 49000, "M+3": 60000},
                 "1000000": {"M": 34000, "M+1": 52000, "M+2": 67000, "M+3": 81000},
@@ -306,10 +299,9 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "Jubilee General Insurance Ltd.",
         "name": "WIBA / Employers Liability",
         "class_of_insurance": "WIBA / Employers Liability",
-        "pricing_strategy": PricingStrategy.PERCENTAGE,
         "default_commission_rate": 20.0,
         "product_details": {"type": "Statutory Work Injury Benefits Act (Cap 236)"},
-        "pricing_rules": {
+        "rate_rules": {
             "clerical_rate": 0.50,
             "artisan_rate": 1.25,
             "hazardous_rate": 2.50,
@@ -324,7 +316,6 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "Britam General Insurance (Kenya) Ltd.",
         "name": "Motor Private - Comprehensive Elite",
         "class_of_insurance": "Motor Private",
-        "pricing_strategy": PricingStrategy.FIXED_TIERED,
         "default_commission_rate": 10.0,
         "product_details": {
             "excesses": {
@@ -332,7 +323,7 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
                 "Third Party": "KES 5,000",
             }
         },
-        "pricing_rules": {
+        "rate_rules": {
             "tiers": [
                 {"max": 1500000, "rate": 4.75, "min": 55000},
                 {"max": 2500000, "rate": 4.0, "min": 70000},
@@ -349,10 +340,9 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "Britam General Insurance (Kenya) Ltd.",
         "name": "Super Homeowner Package",
         "class_of_insurance": "Domestic Package",
-        "pricing_strategy": PricingStrategy.PERCENTAGE,
         "default_commission_rate": 20.0,
         "product_details": {"sections": ["Buildings", "Contents", "Valuables"]},
-        "pricing_rules": {
+        "rate_rules": {
             "buildings_rate": 0.12,
             "contents_rate": 0.80,
             "all_risks_rate": 1.60,
@@ -366,10 +356,9 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "Britam General Insurance (Kenya) Ltd.",
         "name": "Milele Health Family Plan",
         "class_of_insurance": "Medical",
-        "pricing_strategy": PricingStrategy.FIXED_TIERED,
         "default_commission_rate": 10.0,
         "product_details": {"inpatient_limits": [1000000, 2000000, 5000000, 10000000]},
-        "pricing_rules": {
+        "rate_rules": {
             "inpatient_rates": {
                 "1000000": {"M": 33000, "M+1": 50000, "M+2": 65000, "M+3": 79000},
                 "2000000": {"M": 46000, "M+1": 70000, "M+2": 90000, "M+3": 108000},
@@ -385,7 +374,6 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "CIC General Insurance Ltd.",
         "name": "Motor Private - Prestige Cover",
         "class_of_insurance": "Motor Private",
-        "pricing_strategy": PricingStrategy.FIXED_TIERED,
         "default_commission_rate": 10.0,
         "product_details": {
             "excesses": {
@@ -393,7 +381,7 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
                 "Third Party": "KES 5,000",
             }
         },
-        "pricing_rules": {
+        "rate_rules": {
             "tiers": [
                 {"max": 1500000, "rate": 4.85, "min": 50000},
                 {"max": 2500000, "rate": 4.10, "min": 68000},
@@ -410,10 +398,9 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "CIC General Insurance Ltd.",
         "name": "Business Combined & Fire",
         "class_of_insurance": "Fire & Perils",
-        "pricing_strategy": PricingStrategy.PERCENTAGE,
         "default_commission_rate": 20.0,
         "product_details": {"type": "Commercial Material Damage"},
-        "pricing_rules": {
+        "rate_rules": {
             "buildings_rate": 0.15,
             "machinery_rate": 0.20,
             "stock_rate": 0.25,
@@ -428,7 +415,6 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "APA Insurance Ltd.",
         "name": "Motor Private - Drive Sure",
         "class_of_insurance": "Motor Private",
-        "pricing_strategy": PricingStrategy.FIXED_TIERED,
         "default_commission_rate": 10.0,
         "product_details": {
             "excesses": {
@@ -436,7 +422,7 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
                 "Third Party": "KES 5,000",
             }
         },
-        "pricing_rules": {
+        "rate_rules": {
             "tiers": [
                 {"max": 1500000, "rate": 5.0, "min": 55000},
                 {"max": 2500000, "rate": 4.0, "min": 72000},
@@ -453,10 +439,9 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "APA Insurance Ltd.",
         "name": "Jamii Plus Family Medical",
         "class_of_insurance": "Medical",
-        "pricing_strategy": PricingStrategy.FIXED_TIERED,
         "default_commission_rate": 10.0,
         "product_details": {"inpatient_limits": [1000000, 2000000, 5000000]},
-        "pricing_rules": {
+        "rate_rules": {
             "inpatient_rates": {
                 "1000000": {"M": 31000, "M+1": 47000, "M+2": 61000, "M+3": 74000},
                 "2000000": {"M": 44000, "M+1": 66000, "M+2": 86000, "M+3": 102000},
@@ -472,7 +457,6 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "ICEA LION General Insurance Ltd.",
         "name": "Motor Private - Executive Cover",
         "class_of_insurance": "Motor Private",
-        "pricing_strategy": PricingStrategy.FIXED_TIERED,
         "default_commission_rate": 10.0,
         "product_details": {
             "excesses": {
@@ -480,7 +464,7 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
                 "Third Party": "KES 7,500",
             }
         },
-        "pricing_rules": {
+        "rate_rules": {
             "tiers": [
                 {"max": 2000000, "rate": 4.5, "min": 70000},
                 {"max": 3500000, "rate": 3.75, "min": 90000},
@@ -498,7 +482,6 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "Britam General Insurance (Kenya) Ltd.",
         "name": "Corporate Professional Indemnity",
         "class_of_insurance": "Professional Indemnity",
-        "pricing_strategy": PricingStrategy.PERCENTAGE,
         "default_commission_rate": 15.0,
         "product_details": {
             "excesses": {
@@ -509,7 +492,7 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
                 "Territorial limits: East Africa",
             ],
         },
-        "pricing_rules": {
+        "rate_rules": {
             "rate": 0.60,
             "minimum_premium": 45000,
         },
@@ -521,7 +504,6 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "Britam General Insurance (Kenya) Ltd.",
         "name": "Golfers Comprehensive Package",
         "class_of_insurance": "Golfers",
-        "pricing_strategy": PricingStrategy.FIXED_TIERED,
         "default_commission_rate": 15.0,
         "product_details": {
             "sections": {
@@ -535,7 +517,7 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
                 "Third Party": "Nil",
             },
         },
-        "pricing_rules": {
+        "rate_rules": {
             "package_fee": 7500,
         },
         "default_benefits_and_limits": "Golfing equipment KES 150,000, Third-Party Liability KES 1,000,000, Personal Accident KES 500,000, Hole-in-One KES 35,000.",
@@ -547,7 +529,6 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "Old Mutual General Insurance Kenya Ltd.",
         "name": "Commercial Public Liability",
         "class_of_insurance": "Public Liability",
-        "pricing_strategy": PricingStrategy.PERCENTAGE,
         "default_commission_rate": 15.0,
         "product_details": {
             "excesses": {
@@ -555,7 +536,7 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
                 "Bodily Injury": "Nil",
             },
         },
-        "pricing_rules": {
+        "rate_rules": {
             "rate": 0.35,
             "minimum_premium": 20000,
         },
@@ -567,7 +548,6 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "Old Mutual General Insurance Kenya Ltd.",
         "name": "Individual Personal Accident (PA)",
         "class_of_insurance": "Personal Accident",
-        "pricing_strategy": PricingStrategy.FIXED_TIERED,
         "default_commission_rate": 15.0,
         "product_details": {
             "benefits": {
@@ -577,7 +557,7 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
                 "funeral_expense": 50000,
             },
         },
-        "pricing_rules": {
+        "rate_rules": {
             "occupational_tiers": {
                 "Class 1 - Clerical": 6500,
                 "Class 2 - Supervisory": 9500,
@@ -593,7 +573,6 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "CIC General Insurance Ltd.",
         "name": "Commercial Burglary & Theft",
         "class_of_insurance": "Burglary",
-        "pricing_strategy": PricingStrategy.PERCENTAGE,
         "default_commission_rate": 15.0,
         "product_details": {
             "excesses": {
@@ -604,7 +583,7 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
                 "Alarm warranty with 24/7 armed response",
             ],
         },
-        "pricing_rules": {
+        "rate_rules": {
             "rate": 0.75,
             "minimum_premium": 10000,
         },
@@ -617,14 +596,13 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "Jubilee General Insurance Ltd.",
         "name": "Standalone All Risks Protection",
         "class_of_insurance": "All Risks",
-        "pricing_strategy": PricingStrategy.PERCENTAGE,
         "default_commission_rate": 15.0,
         "product_details": {
             "excesses": {
                 "Each and every loss": "10% of claim minimum KES 5,000",
             },
         },
-        "pricing_rules": {
+        "rate_rules": {
             "rate": 1.75,
             "minimum_premium": 5000,
         },
@@ -637,7 +615,6 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "Heritage Insurance Company Ltd.",
         "name": "Heritage Auto Prestige Comprehensive",
         "class_of_insurance": "Motor Private",
-        "pricing_strategy": PricingStrategy.FIXED_TIERED,
         "default_commission_rate": 10.0,
         "product_details": {
             "vehicle_details": {
@@ -661,7 +638,7 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
                 "Subject to approved tracker installation above KES 3,000,000",
             ],
         },
-        "pricing_rules": {
+        "rate_rules": {
             "tiers": [
                 {"max": 2000000, "rate": 4.5, "min": 55000},
                 {"max": 4000000, "rate": 3.75, "min": 85000},
@@ -677,7 +654,6 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "Heritage Insurance Company Ltd.",
         "name": "Heritage Commercial Transporter",
         "class_of_insurance": "Motor Commercial",
-        "pricing_strategy": PricingStrategy.PERCENTAGE,
         "default_commission_rate": 10.0,
         "product_details": {
             "excesses": {
@@ -689,7 +665,7 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
                 "Fitted with certified speed governor",
             ],
         },
-        "pricing_rules": {
+        "rate_rules": {
             "rate": 5.5,
             "minimum_premium": 60000,
         },
@@ -701,7 +677,6 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "Heritage Insurance Company Ltd.",
         "name": "Heritage First Domestic Package",
         "class_of_insurance": "Domestic Package",
-        "pricing_strategy": PricingStrategy.PERCENTAGE,
         "default_commission_rate": 17.5,
         "product_details": {
             "excesses": {
@@ -709,7 +684,7 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
                 "All Risks": "10% minimum KES 2,500",
             },
         },
-        "pricing_rules": {
+        "rate_rules": {
             "building_rate": 0.12,
             "contents_rate": 0.75,
             "all_risks_rate": 1.5,
@@ -724,7 +699,6 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "GA Insurance Ltd.",
         "name": "GA Motor Extra Comprehensive",
         "class_of_insurance": "Motor Private",
-        "pricing_strategy": PricingStrategy.FIXED_TIERED,
         "default_commission_rate": 10.0,
         "product_details": {
             "vehicle_details": {
@@ -743,7 +717,7 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
                 "Theft": "10% of value minimum KES 20,000",
             },
         },
-        "pricing_rules": {
+        "rate_rules": {
             "tiers": [
                 {"max": 1500000, "rate": 4.75, "min": 50000},
                 {"max": 3000000, "rate": 4.0, "min": 70000},
@@ -759,7 +733,6 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "GA Insurance Ltd.",
         "name": "GA Corporate WIBA Scheme",
         "class_of_insurance": "WIBA / Employers Liability",
-        "pricing_strategy": PricingStrategy.PERCENTAGE,
         "default_commission_rate": 15.0,
         "product_details": {
             "excesses": {
@@ -770,7 +743,7 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
                 "Subject to annual wage roll declaration and audit",
             ],
         },
-        "pricing_rules": {
+        "rate_rules": {
             "clerical_rate": 0.35,
             "manual_rate": 1.25,
             "minimum_premium": 25000,
@@ -783,7 +756,6 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
         "insurer_name": "GA Insurance Ltd.",
         "name": "GA Fire & Industrial Perils",
         "class_of_insurance": "Fire & Perils",
-        "pricing_strategy": PricingStrategy.PERCENTAGE,
         "default_commission_rate": 17.5,
         "product_details": {
             "excesses": {
@@ -791,7 +763,7 @@ PRODUCTS_DATA: list[dict[str, Any]] = [
                 "Special Perils / Storm / Flood": "10% of loss minimum KES 25,000",
             },
         },
-        "pricing_rules": {
+        "rate_rules": {
             "rate": 0.20,
             "minimum_premium": 15000,
         },
@@ -842,11 +814,9 @@ def seed_insurers_and_products(session: Session) -> dict[str, Any]:
                 insurer_id=insurer.id,
                 name=prod_name,
                 class_of_insurance=prod_data["class_of_insurance"],
-                pricing_strategy=prod_data["pricing_strategy"],
-                default_commission_rate=prod_data["default_commission_rate"],
+                default_commission_rate=Decimal(str(prod_data["default_commission_rate"])),
                 product_details=prod_data["product_details"],
-                pricing_rules=prod_data["pricing_rules"],
-                default_benefits_and_limits=prod_data["default_benefits_and_limits"],
+                                default_benefits_and_limits=prod_data["default_benefits_and_limits"],
                 default_excesses=prod_data["default_excesses"],
                 default_special_clauses=prod_data["default_special_clauses"],
             )
@@ -856,11 +826,9 @@ def seed_insurers_and_products(session: Session) -> dict[str, Any]:
             logger.info(f"Created product: {prod_name} under {insurer_name}")
         else:
             product.class_of_insurance = prod_data["class_of_insurance"]
-            product.pricing_strategy = prod_data["pricing_strategy"]
-            product.default_commission_rate = prod_data["default_commission_rate"]
+            product.default_commission_rate = Decimal(str(prod_data["default_commission_rate"]))
             product.product_details = prod_data["product_details"]
-            product.pricing_rules = prod_data["pricing_rules"]
-            product.default_benefits_and_limits = prod_data[
+                        product.default_benefits_and_limits = prod_data[
                 "default_benefits_and_limits"
             ]
             product.default_excesses = prod_data["default_excesses"]
@@ -876,3 +844,10 @@ def seed_insurers_and_products(session: Session) -> dict[str, Any]:
         "insurers": insurers_by_name,
         "products": products_by_key,
     }
+
+
+def get_seed_rate_rules(product_name: str) -> dict[str, Any]:
+    for prod in PRODUCTS_DATA:
+        if prod["name"] == product_name:
+            return prod.get("rate_rules", {})
+    return {}

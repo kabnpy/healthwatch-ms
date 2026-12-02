@@ -128,5 +128,5 @@ A loss advocacy record linked to a Policy and Client (`intimated`, `documents_pe
 _Avoid_: Incident ticket
 
 **Activity**:
-An append-only chronological log entry (call, email, meeting, reminder, or note) attached to a Client, Policy, or Renewal that never triggers workflow state transitions.
-_Avoid_: Correspondence, audit trigger
+An append-only chronological log entry (call, email, meeting, reminder, or note) attached to a Client, Policy, Renewal, or Claim that never triggers workflow state transitions.
+_Avoid_: Correspondence, audit trigger, claim event

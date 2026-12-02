@@ -10,7 +10,7 @@ from app.models import (
     Client,
     Insurer,
     PricingMethod,
-    PricingStrategy,
+    ,
     Product,
     RateBracket,
     RateTableStatus,
@@ -27,7 +27,6 @@ def _seed_client_and_rated_product(db: Session) -> tuple[Client, Product]:
         insurer_id=insurer.id,
         name=f"RouteProduct-{uuid.uuid4().hex[:6]}",
         class_of_insurance="Motor Private",
-        pricing_strategy=PricingStrategy.PERCENTAGE,
         default_commission_rate=Decimal("10.00"),
     )
     db.add(product)

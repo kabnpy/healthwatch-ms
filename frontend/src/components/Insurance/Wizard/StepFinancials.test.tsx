@@ -18,7 +18,6 @@ vi.mock("@/hooks/useCatalog", () => ({
           id: "prod-1",
           name: "Motor Private Comprehensive",
           class_of_insurance: "Motor Private",
-          pricing_rules: {},
         },
       ],
     },

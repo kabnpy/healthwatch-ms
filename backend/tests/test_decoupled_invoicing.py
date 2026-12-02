@@ -32,7 +32,6 @@ def test_create_policy_no_automatic_invoice(db: Session) -> None:
         name="No Invoice Product",
         class_of_insurance="Motor Private",
         insurer_id=insurer.id,
-        pricing_rules={"tiers": []},
     )
     db.add(product)
     db.commit()
@@ -103,7 +102,6 @@ def test_create_endorsement_no_automatic_invoice(db: Session) -> None:
         name="Endorsement No Invoice Product",
         class_of_insurance="Motor Private",
         insurer_id=insurer.id,
-        pricing_rules={"tiers": []},
     )
     db.add(product)
     db.commit()
@@ -187,7 +185,6 @@ def test_get_risk_notes_uninvoiced_filter(db: Session) -> None:
         name="Filter Product",
         class_of_insurance="Motor Private",
         insurer_id=insurer.id,
-        pricing_rules={"tiers": []},
     )
     db.add(product)
     db.commit()

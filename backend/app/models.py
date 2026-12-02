@@ -236,12 +236,6 @@ class DocumentType(str, Enum):
     MPESA_SCREENSHOT = "M-Pesa Screenshot"
 
 
-class PricingStrategy(str, Enum):
-    PERCENTAGE = "Percentage"
-    FIXED_TIERED = "FixedTiered"
-    MANUAL = "Manual"
-
-
 class InsuranceClass(str, Enum):
     MOTOR_PRIVATE = "Motor Private"
     MOTOR_COMMERCIAL = "Motor Commercial"
@@ -376,9 +370,10 @@ class ProductBase(AuditMixin, SQLModel):
     name: str
     class_of_insurance: str  # "Motor Private", "Fire"
     product_details: dict[str, Any] = Field(default_factory=dict, sa_type=JSON)
-    pricing_strategy: PricingStrategy = Field(default=PricingStrategy.PERCENTAGE)
-    pricing_rules: dict[str, Any] = Field(default_factory=dict, sa_type=JSON)
-    default_commission_rate: float = 10.0
+    is_manual_pricing: bool = Field(default=False)
+    default_commission_rate: Decimal = Field(
+        default=Decimal("10.00"), max_digits=5, decimal_places=2
+    )
     # Text templates for document terms
     default_benefits_and_limits: str | None = None
     default_excesses: str | None = None
@@ -394,9 +389,8 @@ class ProductUpdate(SQLModel):
     name: str | None = None
     class_of_insurance: str | None = None
     product_details: dict[str, Any] | None = None
-    pricing_strategy: PricingStrategy | None = None
-    pricing_rules: dict[str, Any] | None = None
-    default_commission_rate: float | None = None
+    is_manual_pricing: bool | None = None
+    default_commission_rate: Decimal | None = None
 
 
 class ProductPublic(ProductBase):
