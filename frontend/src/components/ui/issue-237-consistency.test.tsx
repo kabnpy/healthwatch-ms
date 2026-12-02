@@ -49,7 +49,9 @@ describe("Issue #237: List tables, empty states, and dark-mode surfaces", () => 
   })
 
   it("replaces light-only hardcoded surfaces in PolicyDashboardSkeleton, SchemaBuilder, RiskNoteTable, FileViewer, and StepFinancials", () => {
-    const skeleton = readSrc("components/Policies/Dashboard/PolicyDashboardSkeleton.tsx")
+    const skeleton = readSrc(
+      "components/Policies/Dashboard/PolicyDashboardSkeleton.tsx",
+    )
     expect(skeleton).not.toContain("bg-white")
 
     const schemaBuilder = readSrc("components/Products/SchemaBuilder.tsx")
@@ -61,7 +63,9 @@ describe("Issue #237: List tables, empty states, and dark-mode surfaces", () => 
     expect(riskNoteTable).not.toContain("text-black")
     expect(riskNoteTable).not.toContain("bg-slate-50")
 
-    const stepFinancials = readSrc("components/Insurance/Wizard/StepFinancials.tsx")
+    const stepFinancials = readSrc(
+      "components/Insurance/Wizard/StepFinancials.tsx",
+    )
     expect(stepFinancials).not.toContain("bg-slate-900 text-white")
 
     const fileViewer = readSrc("components/Documents/FileViewer.tsx")

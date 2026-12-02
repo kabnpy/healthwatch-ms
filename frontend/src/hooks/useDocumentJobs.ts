@@ -119,7 +119,12 @@ export const useDocumentJobs = (skip = 0, limit = 50) => {
           query: { skip, limit },
         })
       ).data,
-    refetchInterval: 4000,
+    refetchInterval: (query) => {
+      const items = query.state.data?.data ?? []
+      return items.some((j) => isActiveDocumentJobStatus(j.status))
+        ? 4000
+        : false
+    },
   })
 }
 

@@ -9,7 +9,6 @@ globalThis.ResizeObserver = class ResizeObserver {
   disconnect() {}
 }
 
-
 vi.mock("@/hooks/useCatalog", () => ({
   useProducts: () => ({
     data: {
@@ -47,7 +46,20 @@ describe("StepFinancials", () => {
         productId="prod-1"
         sum_insured={1500000}
         onSumInsuredChange={vi.fn()}
-        defaultValues={{}}
+        defaultValues={{
+          financials: {
+            netPremium: 0,
+            totalAmount: 0,
+            taxes: {},
+            breakdown: {},
+          } as any,
+          extensions: {
+            pvt: false,
+            excessProtector: false,
+            passengerLiability: false,
+            omRescuePlus: false,
+          },
+        }}
         onNext={vi.fn()}
         onBack={vi.fn()}
       />,

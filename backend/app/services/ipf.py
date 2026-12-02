@@ -147,10 +147,15 @@ class IPFService:
         db_ipf = IPFService.get_ipf_agreement(session=session, ipf_id=ipf_id)
 
         if ipf_in.status is not None and ipf_in.status != db_ipf.status:
-            has_doc = bool(
+            doc_id = (
                 ipf_in.commitment_letter_document_id
                 or db_ipf.commitment_letter_document_id
             )
+            has_doc = False
+            if doc_id is not None:
+                from app.models import Document
+
+                has_doc = session.get(Document, doc_id) is not None
             if not IPFService.can_transition(db_ipf.status, ipf_in.status, has_doc):
                 raise IPFValidationError(
                     f"Invalid IPF status transition from {db_ipf.status.value} to {ipf_in.status.value}"

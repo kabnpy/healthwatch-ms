@@ -254,67 +254,75 @@ function AgencyDashboard() {
               />
             </CardHeader>
             <CardContent className="p-0 divide-y">
-              {expiring30.slice(0, 6).map(({ policy, days_left: daysLeft, client_name: clientName }) => {
-                const rawDisplay = getPolicyDisplayName(policy)
-                const title =
-                  rawDisplay && rawDisplay !== policy.policy_number
-                    ? `${clientName} — ${rawDisplay}`
-                    : `${clientName} — ${policy.product?.name || "Insurance Cover"}`
+              {expiring30
+                .slice(0, 6)
+                .map(
+                  ({
+                    policy,
+                    days_left: daysLeft,
+                    client_name: clientName,
+                  }) => {
+                    const rawDisplay = getPolicyDisplayName(policy)
+                    const title =
+                      rawDisplay && rawDisplay !== policy.policy_number
+                        ? `${clientName} — ${rawDisplay}`
+                        : `${clientName} — ${policy.product?.name || "Insurance Cover"}`
 
-                return (
-                  <div
-                    key={policy.id}
-                    className="p-4 flex items-center justify-between gap-4 hover:bg-muted/30 transition-colors"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Link
-                          to="/clients/$clientId/policies/$policyId"
-                          params={{
-                            clientId: policy.client_id,
-                            policyId: policy.id,
-                          }}
-                          className="font-mono text-xs font-bold hover:underline text-primary"
-                        >
-                          {policy.policy_number}
-                        </Link>
-                        <Badge
-                          variant={daysLeft <= 7 ? "lapsed" : "pending"}
-                          className="gap-1"
-                        >
-                          <Clock className="size-2.5" />
-                          {daysLeft > 0
-                            ? `${daysLeft}d left`
-                            : daysLeft === 0
-                              ? "Expires today"
-                              : "Expired"}
-                        </Badge>
+                    return (
+                      <div
+                        key={policy.id}
+                        className="p-4 flex items-center justify-between gap-4 hover:bg-muted/30 transition-colors"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Link
+                              to="/clients/$clientId/policies/$policyId"
+                              params={{
+                                clientId: policy.client_id,
+                                policyId: policy.id,
+                              }}
+                              className="font-mono text-xs font-bold hover:underline text-primary"
+                            >
+                              {policy.policy_number}
+                            </Link>
+                            <Badge
+                              variant={daysLeft <= 7 ? "lapsed" : "pending"}
+                              className="gap-1"
+                            >
+                              <Clock className="size-2.5" />
+                              {daysLeft > 0
+                                ? `${daysLeft}d left`
+                                : daysLeft === 0
+                                  ? "Expires today"
+                                  : "Expired"}
+                            </Badge>
+                          </div>
+                          <p className="text-sm font-medium truncate mt-1">
+                            {title}
+                          </p>
+                        </div>
+
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-8 gap-1 shrink-0 whitespace-nowrap"
+                          render={
+                            <Link
+                              to="/clients/$clientId/policies/$policyId"
+                              params={{
+                                clientId: policy.client_id,
+                                policyId: policy.id,
+                              }}
+                            >
+                              Review Policy
+                              <ArrowRight className="size-3" />
+                            </Link>
+                          }
+                        />
                       </div>
-                      <p className="text-sm font-medium truncate mt-1">
-                        {title}
-                      </p>
-                    </div>
-
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-8 gap-1 shrink-0 whitespace-nowrap"
-                      render={
-                        <Link
-                          to="/clients/$clientId/policies/$policyId"
-                          params={{
-                            clientId: policy.client_id,
-                            policyId: policy.id,
-                          }}
-                        >
-                          Review Policy
-                          <ArrowRight className="size-3" />
-                        </Link>
-                      }
-                    />
-                  </div>
-                )
-              })}
+                    )
+                  },
+                )}
             </CardContent>
           </Card>
         ) : (
@@ -363,62 +371,64 @@ function AgencyDashboard() {
                 </p>
               </div>
             ) : (
-              inFlightRenewals.slice(0, 8).map(({ renewal: ren, policy, client_name: clientName }) => {
-                const rawDisplay = policy ? getPolicyDisplayName(policy) : ""
-                const title =
-                  policy && rawDisplay && rawDisplay !== policy.policy_number
-                    ? `${clientName} — ${rawDisplay}`
-                    : `${clientName} — ${policy?.product?.name || "Insurance Policy"}`
-                const stage = getRenewalStageMeta(ren.status)
-                const actionLabel = getRenewalActionLabel(ren.status)
+              inFlightRenewals
+                .slice(0, 8)
+                .map(({ renewal: ren, policy, client_name: clientName }) => {
+                  const rawDisplay = policy ? getPolicyDisplayName(policy) : ""
+                  const title =
+                    policy && rawDisplay && rawDisplay !== policy.policy_number
+                      ? `${clientName} — ${rawDisplay}`
+                      : `${clientName} — ${policy?.product?.name || "Insurance Policy"}`
+                  const stage = getRenewalStageMeta(ren.status)
+                  const actionLabel = getRenewalActionLabel(ren.status)
 
-                return (
-                  <div
-                    key={ren.id}
-                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-muted/30 transition-colors"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-primary">
-                          {policy?.policy_number || "POL"}
-                        </span>
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${stage.color}`}
-                        >
-                          {stage.label}
-                        </span>
-                      </div>
-                      <p className="text-sm font-medium truncate mt-1">
-                        {title}
-                      </p>
-                      {ren.proposed_premium && (
-                        <p className="text-xs text-muted-foreground font-mono tabular-nums mt-0.5">
-                          Proposed: KES{" "}
-                          {Number(ren.proposed_premium).toLocaleString()}
+                  return (
+                    <div
+                      key={ren.id}
+                      className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-muted/30 transition-colors"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-xs font-bold text-primary">
+                            {policy?.policy_number || "POL"}
+                          </span>
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${stage.color}`}
+                          >
+                            {stage.label}
+                          </span>
+                        </div>
+                        <p className="text-sm font-medium truncate mt-1">
+                          {title}
                         </p>
+                        {ren.proposed_premium && (
+                          <p className="text-xs text-muted-foreground font-mono tabular-nums mt-0.5">
+                            Proposed: KES{" "}
+                            {Number(ren.proposed_premium).toLocaleString()}
+                          </p>
+                        )}
+                      </div>
+
+                      {policy && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            setSelectedRenewalPolicy({
+                              policy,
+                              renewal: ren,
+                              clientName,
+                            })
+                          }
+                          className="h-8 gap-1.5 shrink-0 text-xs cursor-pointer whitespace-nowrap self-start sm:self-center"
+                        >
+                          {actionLabel}
+                          <ArrowRight className="size-3" />
+                        </Button>
                       )}
                     </div>
-
-                    {policy && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() =>
-                          setSelectedRenewalPolicy({
-                            policy,
-                            renewal: ren,
-                            clientName,
-                          })
-                        }
-                        className="h-8 gap-1.5 shrink-0 text-xs cursor-pointer whitespace-nowrap self-start sm:self-center"
-                      >
-                        {actionLabel}
-                        <ArrowRight className="size-3" />
-                      </Button>
-                    )}
-                  </div>
-                )
-              })
+                  )
+                })
             )}
           </CardContent>
         </Card>

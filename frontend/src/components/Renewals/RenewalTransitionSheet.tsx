@@ -110,7 +110,10 @@ export function RenewalTransitionSheet({
     const netPremium = Number(result.net_premium || 0)
     const totalLevies = Number(result.total_taxes || 0)
     setProposedPremium(grossTotal)
-    if (!agreedPremium || agreedPremium === Number(renewal?.proposed_premium || 0)) {
+    if (
+      !agreedPremium ||
+      agreedPremium === Number(renewal?.proposed_premium || 0)
+    ) {
       setAgreedPremium(grossTotal)
     }
     const breakdownNote = `Advisory rating calculated: Gross KES ${grossTotal.toLocaleString()} (Net KES ${netPremium.toLocaleString()}, Levies KES ${totalLevies.toLocaleString()})`
@@ -128,7 +131,10 @@ export function RenewalTransitionSheet({
             renewal_id: renewal.id,
             business_event: "renewal",
             rate_table_id: rateTableId,
-            inputs: (result.calculation_detail ?? {}) as Record<string, unknown>,
+            inputs: (result.calculation_detail ?? {}) as Record<
+              string,
+              unknown
+            >,
             is_selected: false,
           },
         })

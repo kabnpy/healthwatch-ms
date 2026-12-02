@@ -1386,7 +1386,7 @@ export class ActivitiesService {
     /**
      * Read Activities
      *
-     * Retrieve operational timeline activities for a client, policy, or renewal.
+     * Retrieve operational timeline activities for a client, policy, renewal, or claim.
      */
     public static readActivities<ThrowOnError extends boolean = true>(options?: Options<activitiesReadActivitiesData, ThrowOnError>) {
         return (options?.client ?? client).get<activitiesReadActivitiesResponses, activitiesReadActivitiesErrors, ThrowOnError>({

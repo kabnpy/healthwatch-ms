@@ -82,22 +82,24 @@ def seed_claims(
                     date_reported=date_reported,
                     description=description,
                     loss_type=loss_type,
-                                        status=status,
+                    status=status,
                     reserve_amount=reserve_amount,
                     settled_amount=settled_amount,
                     assigned_adjuster=adjuster,
                 ),
             )
-            # Add timeline events
+            # Add timeline activities
             for ev_type, ev_desc in events:
-                ClaimService.create_claim_event(
-                    session=session,
-                    claim_event_in=ClaimEventCreate(
+                session.add(
+                    Activity(
+                        client_id=client.id,
+                        policy_id=policy.id,
                         claim_id=db_claim.id,
-                        event_type=ev_type,
-                        description=ev_desc,
-                    ),
+                        activity_type=ev_type,
+                        body=ev_desc,
+                    )
                 )
+            session.commit()
             logger.info(f"Seeded claim {claim_number} ({status.value})")
         else:
             db_claim.status = status

@@ -17,6 +17,13 @@ vi.mock("@tanstack/react-router", () => ({
   Outlet: () => <div data-testid="catalog-outlet">Outlet Content</div>,
   useLocation: () => ({ pathname: mockPathname }),
   useMatches: () => mockMatches,
+  useNavigate: () => vi.fn(),
+}))
+
+vi.mock("@/hooks/useAuth", () => ({
+  default: () => ({
+    user: { id: "u1", role: "Admin", is_superuser: true },
+  }),
 }))
 
 vi.mock("@/components/Insurers/AddInsurer", () => ({
@@ -29,7 +36,7 @@ vi.mock("@/components/Products/AddProduct", () => ({
 
 import { Route } from "./catalog"
 
-const CatalogLayout = Route.options.component
+const CatalogLayout = Route.options.component as React.ComponentType
 
 describe("CatalogLayout", () => {
   afterEach(() => {

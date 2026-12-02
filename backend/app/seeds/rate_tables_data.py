@@ -93,7 +93,7 @@ def _populate_schedule_children(
             if explicit_min_val is not None:
                 min_val = _to_decimal(explicit_min_val)
             elif prev_max is not None:
-                min_val = prev_max + Decimal("1")
+                min_val = prev_max
             else:
                 min_val = Decimal("0.00")
 
@@ -249,7 +249,7 @@ def seed_rate_tables(
     seeded: list[RateTableVersion] = []
 
     for product in products.values():
-        if product.pricing_strategy == PricingStrategy.MANUAL:
+        if product.is_manual_pricing:
             continue
 
         existing = session.exec(

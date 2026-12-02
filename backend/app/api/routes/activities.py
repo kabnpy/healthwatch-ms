@@ -23,8 +23,9 @@ def read_activities(
     client_id: uuid.UUID | None = None,
     policy_id: uuid.UUID | None = None,
     renewal_id: uuid.UUID | None = None,
+    claim_id: uuid.UUID | None = None,
 ) -> Any:
-    """Retrieve operational timeline activities for a client, policy, or renewal."""
+    """Retrieve operational timeline activities for a client, policy, renewal, or claim."""
     activities, count = portfolio_service.list_activities(
         session=session,
         skip=skip,
@@ -32,6 +33,7 @@ def read_activities(
         client_id=client_id,
         policy_id=policy_id,
         renewal_id=renewal_id,
+        claim_id=claim_id,
     )
     return ActivitiesPublic(data=activities, count=count)
 

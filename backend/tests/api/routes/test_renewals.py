@@ -403,9 +403,18 @@ def test_bind_calculation_to_renewal_enforces_occ(
     client: TestClient, superuser_token_headers: dict[str, str], db: Session
 ) -> None:
     """Binding a PremiumCalculation to a Renewal checks and increments Renewal.version."""
-    from app.models import BusinessEvent, PremiumCalculation, RateTableVersion
+    from app.models import (
+        BusinessEvent,
+        PremiumCalculation,
+        PricingMethod,
+        Product,
+        RateTableStatus,
+        RateTableVersion,
+    )
 
     policy = _create_policy(db)
+    product = db.get(Product, policy.product_id)
+    assert product is not None
     create_res = client.post(
         f"{settings.API_V1_STR}/renewals/",
         headers=superuser_token_headers,
@@ -420,10 +429,13 @@ def test_bind_calculation_to_renewal_enforces_occ(
     renewal = create_res.json()
 
     rt = RateTableVersion(
-        product_id=policy.product_id,
-        version="v1-occ-test",
+        insurer_id=product.insurer_id,
+        class_of_insurance=product.class_of_insurance,
+        pricing_method=PricingMethod.FIXED_TIER,
+        version_number=99,
+        status=RateTableStatus.PUBLISHED,
         effective_from=date(2025, 1, 1),
-        is_published=True,
+        source_reference="occ-test",
     )
     db.add(rt)
     db.commit()
@@ -459,9 +471,3 @@ def test_bind_calculation_to_renewal_enforces_occ(
         json={"calculation_id": str(calc.id), "version": renewal["version"]},
     )
     assert stale_res.status_code == 409
-
-
-    med_notes = db.exec(
-        select(RiskNote).where(RiskNote.policy_id == med_policy.id)
-    ).all()
-    assert med_notes == []

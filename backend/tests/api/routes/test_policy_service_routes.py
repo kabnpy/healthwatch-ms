@@ -10,7 +10,6 @@ from app.models import (
     Client,
     Insurer,
     PricingMethod,
-    ,
     Product,
     RateBracket,
     RateTableStatus,

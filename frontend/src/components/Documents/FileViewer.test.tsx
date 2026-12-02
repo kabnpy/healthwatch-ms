@@ -30,9 +30,7 @@ function renderWithQuery(ui: React.ReactElement) {
 describe("FileViewer", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    URL.createObjectURL = vi.fn(
-      () => "blob:http://localhost/mock-blob-url",
-    )
+    URL.createObjectURL = vi.fn(() => "blob:http://localhost/mock-blob-url")
     URL.revokeObjectURL = vi.fn()
     vi.mocked(DocumentsService.downloadDocument).mockResolvedValue({
       data: new Blob(["mock-bytes"], { type: "application/pdf" }),

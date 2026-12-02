@@ -131,7 +131,9 @@ describe("RiskNotePrintContent (/print/risk-notes/$id)", () => {
   })
 
   it("renders certificate resourceType when mode=certificate", async () => {
-    renderWithQueryClient(<RiskNotePrintContent id="rn-123" mode="certificate" />)
+    renderWithQueryClient(
+      <RiskNotePrintContent id="rn-123" mode="certificate" />,
+    )
     expect(await screen.findByText(/Certificate -/)).toBeTruthy()
   })
 })

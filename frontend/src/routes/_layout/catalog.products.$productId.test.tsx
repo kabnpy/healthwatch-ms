@@ -31,7 +31,7 @@ describe("ProductForm", () => {
             insurer_id: "11111111-1111-1111-1111-111111111111",
             name: "Motor Comprehensive",
             class_of_insurance: "Motor Private",
-            default_commission_rate: 10,
+            default_commission_rate: "10.00",
             product_details: {},
             insurer: {
               id: "11111111-1111-1111-1111-111111111111",

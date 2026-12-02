@@ -44,7 +44,9 @@ vi.mock("@/components/Renewals/RenewalTransitionSheet", () => ({
     isOpen: boolean
     policyId?: string | null
   }) =>
-    isOpen ? <div data-testid="renewal-transition-sheet">{policyId}</div> : null,
+    isOpen ? (
+      <div data-testid="renewal-transition-sheet">{policyId}</div>
+    ) : null,
 }))
 
 import { Route } from "./renewals.index"

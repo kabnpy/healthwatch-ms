@@ -159,7 +159,7 @@ def test_upload_document_success(
         data = {
             "entity_type": "Client",
             "entity_id": str(client_obj.id),
-            "document_type": "Other",
+            "document_type": "other",
             "metadata_json": '{"source": "test"}',
         }
         files = {"file": ("test.pdf", io.BytesIO(b"dummy content"), "application/pdf")}

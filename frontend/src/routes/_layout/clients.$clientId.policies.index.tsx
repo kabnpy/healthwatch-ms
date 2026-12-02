@@ -3,7 +3,6 @@ import { createFileRoute } from "@tanstack/react-router"
 import { Plus, ShieldOff } from "lucide-react"
 import { useMemo, useState } from "react"
 
-import { PoliciesService } from "@/client"
 import { DataTable } from "@/components/Common/DataTable"
 import { EmptyState } from "@/components/Common/EmptyState"
 import { NewPolicyWizard } from "@/components/Insurance/Wizard/NewPolicyWizard"

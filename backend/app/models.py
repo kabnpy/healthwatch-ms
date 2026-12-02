@@ -972,6 +972,9 @@ class ActivityBase(SQLModel):
     renewal_id: uuid.UUID | None = Field(
         default=None, foreign_key="renewal.id", index=True
     )
+    claim_id: uuid.UUID | None = Field(
+        default=None, foreign_key="claim.id", index=True
+    )
     activity_type: ActivityType = Field(default=ActivityType.NOTE, index=True)
     body: str
     created_by_id: uuid.UUID | None = Field(
@@ -984,6 +987,7 @@ class ActivityCreate(SQLModel):
     client_id: uuid.UUID
     policy_id: uuid.UUID | None = None
     renewal_id: uuid.UUID | None = None
+    claim_id: uuid.UUID | None = None
     activity_type: ActivityType = ActivityType.NOTE
     body: str
 

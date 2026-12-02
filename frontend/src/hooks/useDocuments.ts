@@ -1,6 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { DocumentsService } from "../client"
+import {
+  type DocumentEntityType,
+  DocumentsService,
+  type DocumentType,
+} from "../client"
 
 export const useDocuments = (entityId?: string, entityType?: string) => {
   return useQuery({
@@ -33,9 +37,9 @@ export const useUploadDocument = () => {
         await DocumentsService.uploadDocument({
           body: {
             file: data.file,
-            entity_type: data.entity_type,
+            entity_type: data.entity_type as DocumentEntityType,
             entity_id: data.entity_id,
-            document_type: data.document_type,
+            document_type: data.document_type as DocumentType,
             metadata_json: data.metadata ? JSON.stringify(data.metadata) : "",
           },
         })

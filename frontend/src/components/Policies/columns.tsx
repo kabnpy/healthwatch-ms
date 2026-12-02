@@ -10,6 +10,7 @@ import {
 import { toast } from "sonner"
 
 import type { PolicyPublic } from "@/client"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -19,7 +20,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Badge } from "@/components/ui/badge"
 import { getPolicyDisplayName } from "@/utils/insurance"
 
 export const columns: ColumnDef<PolicyPublic>[] = [

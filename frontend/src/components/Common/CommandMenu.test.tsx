@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react"
-import { beforeAll, describe, expect, it, vi } from "vitest"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { CommandMenu } from "./CommandMenu"
+
+afterEach(() => {
+  cleanup()
+})
 
 beforeAll(() => {
   globalThis.ResizeObserver = class {
@@ -30,6 +34,31 @@ vi.mock("@/hooks/useCommandMenuData", () => ({
   useCommandMenuData: (open: boolean) => useCommandMenuDataMock(open),
 }))
 
+vi.mock("@/components/ui/command", () => ({
+  CommandDialog: ({ open, children, className }: any) =>
+    open ? (
+      <div data-slot="dialog-content" className={className ?? "sm:max-w-xl"}>
+        {children}
+      </div>
+    ) : null,
+  CommandInput: ({ placeholder }: any) => <input placeholder={placeholder} />,
+  CommandList: ({ children }: any) => <div>{children}</div>,
+  CommandEmpty: ({ children }: any) => <div>{children}</div>,
+  CommandGroup: ({ heading, children }: any) => (
+    <div>
+      <div>{heading}</div>
+      {children}
+    </div>
+  ),
+  CommandItem: ({ children, onSelect }: any) => (
+    <button type="button" onClick={onSelect}>
+      {children}
+    </button>
+  ),
+  CommandSeparator: () => <hr />,
+  CommandShortcut: ({ children }: any) => <span>{children}</span>,
+}))
+
 vi.mock("@/components/Insurance/AdvisoryRatingCalculator", () => ({
   AdvisoryRatingCalculator: ({ isOpen }: { isOpen: boolean }) =>
     isOpen ? <div data-testid="advisory-rating-calculator" /> : null,
@@ -56,7 +85,7 @@ describe("CommandMenu", () => {
 
   it("navigates to /clients/$clientId/policies when selecting a client and labels User Settings", () => {
     mockNavigate.mockReset()
-    useCommandMenuDataMock.mockReturnValueOnce({
+    useCommandMenuDataMock.mockReturnValue({
       clients: [
         {
           id: "client-42",

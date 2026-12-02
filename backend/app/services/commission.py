@@ -43,6 +43,20 @@ class CommissionService:
     }
 
     @staticmethod
+    def is_recognition_eligible(*, session: Session, policy_id: uuid.UUID) -> bool:
+        """Return True when a verified Insurer Receipt document exists for the Policy (ADR-0002)."""
+        from app.models import Document, DocumentEntityType, DocumentType
+
+        receipt = session.exec(
+            select(Document).where(
+                Document.entity_type == DocumentEntityType.POLICY,
+                Document.entity_id == policy_id,
+                Document.document_type == DocumentType.INSURER_RECEIPT,
+            )
+        ).first()
+        return receipt is not None
+
+    @staticmethod
     def get_commission_schedule(
         *, session: Session, schedule_id: uuid.UUID
     ) -> CommissionSchedule:

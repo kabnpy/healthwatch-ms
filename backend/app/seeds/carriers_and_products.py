@@ -4,11 +4,10 @@ Licensed Kenyan Underwriters and standard product offerings based on published I
 """
 
 import logging
+from decimal import Decimal
 from typing import Any
 
 from sqlmodel import Session, select
-
-from decimal import Decimal
 
 from app.models import Insurer, Product
 
@@ -826,9 +825,11 @@ def seed_insurers_and_products(session: Session) -> dict[str, Any]:
             logger.info(f"Created product: {prod_name} under {insurer_name}")
         else:
             product.class_of_insurance = prod_data["class_of_insurance"]
-            product.default_commission_rate = Decimal(str(prod_data["default_commission_rate"]))
+            product.default_commission_rate = Decimal(
+                str(prod_data["default_commission_rate"])
+            )
             product.product_details = prod_data["product_details"]
-                        product.default_benefits_and_limits = prod_data[
+            product.default_benefits_and_limits = prod_data[
                 "default_benefits_and_limits"
             ]
             product.default_excesses = prod_data["default_excesses"]

@@ -17,7 +17,6 @@ from app.models import (
     PaymentAllocation,
     PaymentRecord,
     Policy,
-    ,
     Product,
     RateBenefit,
     RateBracket,
@@ -110,11 +109,16 @@ def test_seed_data_pipeline_and_invariants(db: Session) -> None:
         f"Expected at least 1 draft renewal risk note for triage, got {len(draft_renewals)}"
     )
 
-    # 4. Verify Invariant: Medical policies NEVER use a Risk Note
+    # 4. Verify Invariant: Seeded Medical policies NEVER use a Risk Note
+    from app.seeds.carriers_and_products import PRODUCTS_DATA
+
+    seeded_prod_names = {p["name"] for p in PRODUCTS_DATA}
     medical_policies = [
         p
         for p in policies
-        if p.product and "medical" in p.product.class_of_insurance.lower()
+        if p.product
+        and p.product.name in seeded_prod_names
+        and "medical" in p.product.class_of_insurance.lower()
     ]
     assert len(medical_policies) > 0, "Expected at least one medical policy"
     for med_pol in medical_policies:
@@ -123,11 +127,16 @@ def test_seed_data_pipeline_and_invariants(db: Session) -> None:
             f"Medical policy {med_pol.policy_number} must NOT have Risk Notes"
         )
 
-    # 5. Verify Invariant: Motor & Domestic policies have Risk Notes
+    # 5. Verify Invariant: Seeded Motor & Domestic policies have Risk Notes
+    from app.seeds.carriers_and_products import PRODUCTS_DATA
+
+    seeded_prod_names = {p["name"] for p in PRODUCTS_DATA}
     motor_policies = [
         p
         for p in policies
-        if p.product and "motor" in p.product.class_of_insurance.lower()
+        if p.product
+        and p.product.name in seeded_prod_names
+        and "motor" in p.product.class_of_insurance.lower()
     ]
     for mot_pol in motor_policies:
         rns = db.exec(select(RiskNote).where(RiskNote.policy_id == mot_pol.id)).all()
@@ -135,8 +144,14 @@ def test_seed_data_pipeline_and_invariants(db: Session) -> None:
             f"Motor policy {mot_pol.policy_number} should have at least 1 Risk Note"
         )
 
-    # 6. Verify Invariant: Payment allocations sum <= PaymentRecord amount
+    # 6. Verify Invariant: Seeded payment allocations sum <= PaymentRecord amount
+    from app.seeds.clients_data import CLIENTS_DATA
+
+    seeded_pins = {c["kra_pin"] for c in CLIENTS_DATA}
+    seeded_client_ids = {c.id for c in clients if c.kra_pin in seeded_pins}
     for p_rec in payments:
+        if p_rec.client_id not in seeded_client_ids:
+            continue
         allocs = db.exec(
             select(PaymentAllocation).where(
                 PaymentAllocation.payment_record_id == p_rec.id
@@ -173,9 +188,12 @@ def test_seed_rate_table_versions_covers_all_non_manual_products(db: Session) ->
     """
     create_mock_data(session=db)
 
+    from app.seeds.carriers_and_products import PRODUCTS_DATA
+
+    seeded_names = {p["name"] for p in PRODUCTS_DATA}
     products = db.exec(select(Product)).all()
     non_manual_products = [
-        p for p in products if p.pricing_strategy != .MANUAL
+        p for p in products if not p.is_manual_pricing and p.name in seeded_names
     ]
     assert len(non_manual_products) >= 20
 

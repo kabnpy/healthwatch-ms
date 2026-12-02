@@ -182,7 +182,7 @@ class DocumentRenderer:
                 target_id=resource_id,
                 override=override,
             )
-            if not snap.get("found", True):
+            if not snap.get("found", True) and (resource_id is not None or not override):
                 raise DocumentResourceNotFoundError(
                     f"Statement target {resource_id} not found"
                 )
@@ -194,7 +194,7 @@ class DocumentRenderer:
                 target_id=resource_id,
                 override=override,
             )
-            if not snap.get("found", True):
+            if not snap.get("found", True) and (resource_id is not None or not override):
                 raise DocumentResourceNotFoundError(
                     f"RiskNote {resource_id} not found"
                 )
@@ -206,7 +206,7 @@ class DocumentRenderer:
                 target_id=resource_id,
                 override=override,
             )
-            if not snap.get("found", True):
+            if not snap.get("found", True) and (resource_id is not None or not override):
                 raise DocumentResourceNotFoundError(
                     f"Invoice {resource_id} not found"
                 )

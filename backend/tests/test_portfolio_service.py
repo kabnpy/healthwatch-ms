@@ -62,7 +62,7 @@ def test_portfolio_client_lifecycle_and_soft_delete(db: Session) -> None:
     assert updated.name == "Updated Client Name"
 
     # List & count include it
-    clients, total = portfolio_service.list_clients(session=db, skip=0, limit=100)
+    clients, total = portfolio_service.list_clients(session=db, skip=0, limit=1000)
     assert any(c.id == created.id for c in clients)
     assert total >= 1
 

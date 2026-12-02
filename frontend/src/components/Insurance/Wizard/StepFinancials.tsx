@@ -107,12 +107,7 @@ export function StepFinancials({
         extensions,
       }),
     }
-  }, [
-    productId,
-    sum_insured,
-    financials.rate,
-    extensions,
-  ])
+  }, [productId, sum_insured, financials.rate, extensions])
 
   const quoteQuery = useDebouncedQuoteQuery(quoteRequest, 500)
 

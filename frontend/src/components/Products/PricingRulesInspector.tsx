@@ -33,7 +33,7 @@ interface PricingRulesInspectorProps {
     name: string
     class_of_insurance: string
     insurer_id?: string
-    default_commission_rate?: number
+    default_commission_rate?: number | string
     insurer?: { name: string } | null
     product_details?: any
   }
@@ -289,9 +289,7 @@ export function PricingRulesInspector({ product }: PricingRulesInspectorProps) {
                 {brackets.length > 0 ? (
                   brackets.map((bracket, idx) => {
                     const rateNum = Number(bracket.rate_percent ?? 0)
-                    const flatNum = Number(
-                      bracket.flat_amount ?? bracket.minimum_premium ?? 0,
-                    )
+                    const flatNum = Number(bracket.minimum_premium ?? 0)
                     const rateDisplay =
                       rateNum > 0
                         ? `${(rateNum * 100).toFixed(2)}%`
@@ -299,7 +297,7 @@ export function PricingRulesInspector({ product }: PricingRulesInspectorProps) {
                     return (
                       <TableRow key={bracket.id ?? idx}>
                         <TableCell className="font-medium text-xs">
-                          {bracket.bracket_name ?? `Section ${idx + 1}`}
+                          {bracket.display_label ?? `Section ${idx + 1}`}
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
                           {rateNum > 0

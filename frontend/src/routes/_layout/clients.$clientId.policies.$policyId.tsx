@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { FileDown, FileText, Mail } from "lucide-react"
 import { Suspense, useCallback, useState } from "react"
-import { PoliciesService } from "@/client"
 import { ActivityTimeline } from "@/components/Activities/ActivityTimeline"
 import { DataTable } from "@/components/Common/DataTable"
 import { DocumentManager } from "@/components/Common/DocumentManager"
@@ -134,7 +133,7 @@ function PolicyDashboardContent({
     invoice,
     balanceDue,
     isSettled,
-  } = derivePolicyDetailViewModel(policy, latestRiskNote)
+  } = derivePolicyDetailViewModel(policy as any, latestRiskNote as any)
 
   return (
     <div className="flex flex-col gap-6">

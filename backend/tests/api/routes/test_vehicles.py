@@ -2,13 +2,14 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.config import settings
-from tests.utils.insurance import create_random_policy
+from tests.utils.insurance import create_random_policy, create_random_product
 
 
 def test_vehicle_lifecycle(
     client: TestClient, superuser_token_headers: dict[str, str], db: Session
 ) -> None:
-    policy = create_random_policy(db)
+    motor_product = create_random_product(db, class_of_insurance="Motor Commercial")
+    policy = create_random_policy(db, product_id=motor_product.id)
 
     # 1. Create Vehicle
     payload = {

@@ -1,5 +1,6 @@
 import uuid
 from datetime import date, timedelta
+from decimal import Decimal
 
 from sqlmodel import Session
 
@@ -12,8 +13,12 @@ from app.models import (
     InvoiceCreate,
     Policy,
     PolicyCreateExtended,
+    PricingMethod,
     Product,
     ProductCreate,
+    RateBracket,
+    RateTableStatus,
+    RateTableVersion,
 )
 from app.services.catalog import catalog_service
 from app.services.claim import ClaimService
@@ -30,19 +35,77 @@ def create_random_insurer(db: Session) -> Insurer:
     return catalog_service.create_insurer(session=db, insurer_in=insurer_in)
 
 
+def seed_motor_rate_table(
+    db: Session,
+    insurer_id: uuid.UUID,
+    class_of_insurance: str = "Motor Private",
+) -> RateTableVersion:
+    rt = RateTableVersion(
+        insurer_id=insurer_id,
+        class_of_insurance=class_of_insurance,
+        pricing_method=PricingMethod.BRACKETED_PERCENTAGE,
+        version_number=1,
+        status=RateTableStatus.PUBLISHED,
+        effective_from=date(2020, 1, 1),
+        source_reference="test-motor-seed",
+    )
+    db.add(rt)
+    db.flush()
+    db.add(
+        RateBracket(
+            rate_table_version_id=rt.id,
+            min_value=Decimal("0.00"),
+            max_value=None,
+            rate_percent=Decimal("0.0400"),
+            minimum_premium=Decimal("30000.00"),
+            display_label="Standard Motor Tier",
+        )
+    )
+    db.commit()
+    return rt
+
+
 def create_random_product(
     db: Session,
     insurer_id: uuid.UUID | None = None,
     class_of_insurance: str = "Generic",
+    is_manual_pricing: bool = False,
 ) -> Product:
     if not insurer_id:
         insurer = create_random_insurer(db)
         insurer_id = insurer.id
     name = random_lower_string()
     product_in = ProductCreate(
-        insurer_id=insurer_id, name=name, class_of_insurance=class_of_insurance
+        insurer_id=insurer_id,
+        name=name,
+        class_of_insurance=class_of_insurance,
+        is_manual_pricing=is_manual_pricing,
     )
-    return catalog_service.create_product(session=db, product_in=product_in)
+    product = catalog_service.create_product(session=db, product_in=product_in)
+    if not is_manual_pricing:
+        rt = RateTableVersion(
+            insurer_id=insurer_id,
+            class_of_insurance=class_of_insurance,
+            pricing_method=PricingMethod.FIXED_TIER,
+            version_number=1,
+            status=RateTableStatus.PUBLISHED,
+            effective_from=date(2020, 1, 1),
+            source_reference="test-seed",
+        )
+        db.add(rt)
+        db.flush()
+        db.add(
+            RateBracket(
+                rate_table_version_id=rt.id,
+                min_value=Decimal("0.00"),
+                max_value=None,
+                rate_percent=Decimal("0.0000"),
+                minimum_premium=Decimal("10000.00"),
+                display_label="Standard Tier",
+            )
+        )
+        db.commit()
+    return product
 
 
 def create_random_policy(
@@ -62,7 +125,7 @@ def create_random_policy(
         product_id=product_id,
         coverage_start=date.today(),
         coverage_end=date.today() + timedelta(days=365),
-        risk_details={"info": "random details"},
+        risk_details={"info": "random details", "manual_net_premium": "10000.00"},
     )
     return policy_service.create_policy(
         session=db,
