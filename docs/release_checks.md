@@ -1,5 +1,7 @@
 # Agency release checks
 
+Use the [phased implementation plan](implementation_plan.md) for priorities, dependencies and the definition of done for each phase. Keep these scenario IDs stable when recording results.
+
 Use synthetic data. A checked-in specification or a passing unit test alone does not certify a deployment. Run these journeys first with a solo agent and then with separate agent and finance accounts. Record version, environment, result and remaining defects for each. Unverified items remain open.
 
 | ID | Exercise and expected result | Starting point and remaining work |
@@ -19,10 +21,6 @@ Use synthetic data. A checked-in specification or a passing unit test alone does
 For a synthetic motor client, load an expiring term and Risk Note with KES 60,000 premium. Record a KES 70,000 insurer notice. A second client’s attachment must fail. Compare the terms. Mark an omitted courtesy car benefit unknown. Record the insurer contact, date and phone agreement retaining KES 60,000, or attach the confirming email. Retain the 70,000 proposal. Require agent review even if the price is unchanged. Try the alternative written evidence path with and without a reason. Only the documented exception succeeds.
 
 Record the invitation, client instructions, carrier receipt and confirmed schedule. Check the Risk Note against the negotiated amount and exact dates. A screenshot alone cannot complete the renewal. Closing a different renewal as lost preserves the expiring cover. Repeat with a different carrier, a no-change notice and no local rate table.
-
-## Delivery order
-
-Stabilise test isolation and evidence checks first. Finish R1–R4 before converting legacy coverage dates, then complete R5–R8 with their reporting paths. Treat R9 as a live deployment gate. Once the manual application passes, prioritise insurer PDF ingestion. Keep website integration separate.
 
 ## Verification boundary for migration 84ad575ef310
 

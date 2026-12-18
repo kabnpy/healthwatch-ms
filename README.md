@@ -2,7 +2,7 @@
 
 A staff workspace for independent agents and small Kenyan insurance agencies. HealthWatch supplied the original operating example.
 
-Start with the [release requirements](docs/01_product_specs.md), [acceptance checks and open work](docs/release_checks.md) and [deployment requirements](docs/01_product_specs.md#8-live-deployment). Use synthetic data while release checks remain open. The operating examples below describe the original project context.
+Start with the [release requirements](docs/01_product_specs.md), [implementation plan](docs/implementation_plan.md), [acceptance checks](docs/release_checks.md) and [deployment requirements](docs/01_product_specs.md#8-live-deployment). Use synthetic data while release checks remain open. The operating examples below describe the original project context.
 
 ---
 
