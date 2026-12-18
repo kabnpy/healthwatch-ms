@@ -265,39 +265,20 @@ def preview_renewal_invitation_html(
     id: uuid.UUID, session: SessionDep, _current_user: CurrentUser
 ) -> Any:
     """Render branded renewal invitation HTML from reviewed renewal terms."""
-    import html
-
     from fastapi.responses import HTMLResponse
 
-    from app.models import Client, Policy
-    from app.services.agency_profile import AgencyProfileService
+    from app.models import DocumentJobResourceType
+    from app.services.document_renderer import (
+        DocumentRenderer,
+        DocumentResourceNotFoundError,
+    )
 
     try:
-        renewal = RenewalService.get_renewal(session=session, renewal_id=id)
-    except RenewalError as exc:
-        _raise_http_for_renewal_error(exc)
-
-    policy = session.get(Policy, renewal.policy_id)
-    client_rec = session.get(Client, policy.client_id) if policy else None
-    agency = AgencyProfileService.to_document_snapshot(
-        AgencyProfileService.get_profile(session)
-    )
-    agency_name = html.escape(str(agency.get("agency_name", "Insurance Agency")))
-    client_name = html.escape(client_rec.name if client_rec else "Client")
-    pol_num = html.escape(policy.policy_number if policy else "Policy")
-    amount = (
-        renewal.agreed_premium
-        if renewal.agreed_premium is not None
-        else (renewal.proposed_premium or 0)
-    )
-    body = (
-        "<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'>"
-        f"<title>Renewal Invitation - {pol_num}</title></head><body>"
-        f"<header><h1>{agency_name}</h1><h2>Renewal Invitation</h2></header>"
-        f"<p><strong>Client:</strong> {client_name}</p>"
-        f"<p><strong>Policy Number:</strong> {pol_num}</p>"
-        f"<p><strong>Reviewed Renewal Premium:</strong> KES {amount:,.2f}</p>"
-        f"<p><strong>Period:</strong> {renewal.renewal_period_start} to {renewal.renewal_period_end}</p>"
-        "</body></html>"
-    )
-    return HTMLResponse(content=body)
+        rendered = DocumentRenderer.preview_html(
+            session=session,
+            resource_type=DocumentJobResourceType.INVITATION,
+            resource_id=id,
+        )
+        return HTMLResponse(content=rendered.html)
+    except DocumentResourceNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))

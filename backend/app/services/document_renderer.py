@@ -215,6 +215,60 @@ class DocumentRenderer:
                 raise DocumentResourceNotFoundError(f"Invoice {resource_id} not found")
             return snap
 
+        if resource_type == DocumentJobResourceType.QUOTATION:
+            snap = cls._build_quotation_snapshot(
+                session=session,
+                target_id=resource_id,
+                override=override,
+            )
+            if not snap.get("found", True) and (
+                resource_id is not None or not override
+            ):
+                raise DocumentResourceNotFoundError(
+                    f"Quotation {resource_id} not found"
+                )
+            return snap
+
+        if resource_type == DocumentJobResourceType.INVITATION:
+            snap = cls._build_invitation_snapshot(
+                session=session,
+                target_id=resource_id,
+                override=override,
+            )
+            if not snap.get("found", True) and (
+                resource_id is not None or not override
+            ):
+                raise DocumentResourceNotFoundError(f"Renewal {resource_id} not found")
+            return snap
+
+        if resource_type == DocumentJobResourceType.CREDIT_NOTE:
+            snap = cls._build_credit_note_snapshot(
+                session=session,
+                target_id=resource_id,
+                override=override,
+            )
+            if not snap.get("found", True) and (
+                resource_id is not None or not override
+            ):
+                raise DocumentResourceNotFoundError(
+                    f"Credit Note {resource_id} not found"
+                )
+            return snap
+
+        if resource_type == DocumentJobResourceType.SETTLEMENT_CONFIRMATION:
+            snap = cls._build_settlement_confirmation_snapshot(
+                session=session,
+                target_id=resource_id,
+                override=override,
+            )
+            if not snap.get("found", True) and (
+                resource_id is not None or not override
+            ):
+                raise DocumentResourceNotFoundError(
+                    f"Direct settlement receipt {resource_id} not found"
+                )
+            return snap
+
         raise UnsupportedDocumentResourceError(
             f"Document resource type '{resource_type.value}' is not yet supported"
         )
@@ -316,6 +370,272 @@ class DocumentRenderer:
         return snapshot
 
     @classmethod
+    def _build_quotation_snapshot(
+        cls,
+        *,
+        session: Session,
+        target_id: uuid.UUID | None,
+        override: dict[str, Any],
+    ) -> dict[str, Any]:
+        from app.models import Insurer, QuotationOpportunity, QuotationRevision
+
+        rev = session.get(QuotationRevision, target_id) if target_id else None
+        opp: QuotationOpportunity | None = None
+        if rev is not None:
+            opp = session.get(QuotationOpportunity, rev.opportunity_id)
+        elif target_id is not None:
+            opp = session.get(QuotationOpportunity, target_id)
+            if opp is not None:
+                from sqlmodel import select
+
+                if opp.accepted_revision_id:
+                    rev = session.get(QuotationRevision, opp.accepted_revision_id)
+                else:
+                    rev = session.exec(
+                        select(QuotationRevision)
+                        .where(QuotationRevision.opportunity_id == opp.id)
+                        .order_by(QuotationRevision.revision_number.desc())  # type: ignore[attr-defined]
+                    ).first()
+
+        if rev is None or opp is None:
+            return {
+                "found": False,
+                "target_id": str(target_id) if target_id else None,
+                **jsonable_encoder(override),
+            }
+
+        client = session.get(Client, opp.client_id)
+        insurer = session.get(Insurer, rev.insurer_id)
+        product = session.get(Product, rev.product_id)
+        agency = AgencyProfileService.to_document_snapshot(
+            AgencyProfileService.get_profile(session)
+        )
+        valid_str = (
+            rev.valid_until.strftime("%d %B %Y")
+            if rev.valid_until
+            else "Confirm before binding"
+        )
+        snapshot: dict[str, Any] = {
+            "found": True,
+            "agency": agency,
+            "entity_type": DocumentEntityType.CLIENT.value,
+            "entity_id": str(opp.client_id),
+            "filename": f"Quotation_{opp.opportunity_number}_Rev{rev.revision_number}.pdf",
+            "opportunity": jsonable_encoder(opp),
+            "revision": jsonable_encoder(rev),
+            "client": jsonable_encoder(client) if client else None,
+            "insurer": jsonable_encoder(insurer) if insurer else None,
+            "product": jsonable_encoder(product) if product else None,
+            "valid_until_formatted": valid_str,
+        }
+        for key, value in override.items():
+            if key != "found":
+                snapshot[key] = jsonable_encoder(value)
+        return snapshot
+
+    @classmethod
+    def _build_invitation_snapshot(
+        cls,
+        *,
+        session: Session,
+        target_id: uuid.UUID | None,
+        override: dict[str, Any],
+    ) -> dict[str, Any]:
+        from app.models import Insurer, Renewal
+        from app.services.policy_term import PolicyTermService
+
+        renewal = session.get(Renewal, target_id) if target_id else None
+        if not renewal or renewal.deleted_at is not None:
+            return {
+                "found": False,
+                "target_id": str(target_id) if target_id else None,
+                **jsonable_encoder(override),
+            }
+        policy = session.get(Policy, renewal.policy_id)
+        client = session.get(Client, policy.client_id) if policy else None
+        product = (
+            session.get(Product, policy.product_id)
+            if (policy and policy.product_id)
+            else None
+        )
+        insurer = (
+            session.get(Insurer, product.insurer_id)
+            if (product and product.insurer_id)
+            else None
+        )
+        terms = PolicyTermService.list_terms(
+            session=session, policy_id=renewal.policy_id
+        )
+        exp_term = terms[-1] if terms else None
+        prior_cover = exp_term.agreed_cover if exp_term else {}
+        prior_benefits = dict(prior_cover.get("benefits") or {})
+        quoted_terms = dict(getattr(renewal, "quoted_terms", None) or {})
+        proposed_benefits = dict(quoted_terms.get("benefits") or {})
+        benefits: dict[str, dict[str, Any]] = {}
+        for key in sorted(set(prior_benefits.keys()) | set(proposed_benefits.keys())):
+            benefits[key] = {
+                "expiring": prior_benefits.get(key, "unknown"),
+                "proposed": proposed_benefits.get(key, "unknown"),
+            }
+
+        reviewed_prem = (
+            renewal.agreed_premium
+            if renewal.agreed_premium is not None
+            else (renewal.proposed_premium or Decimal("0.00"))
+        )
+        agency = AgencyProfileService.to_document_snapshot(
+            AgencyProfileService.get_profile(session)
+        )
+        pol_num = policy.policy_number if policy else str(renewal.id)
+        snapshot: dict[str, Any] = {
+            "found": True,
+            "agency": agency,
+            "entity_type": DocumentEntityType.RENEWAL.value,
+            "entity_id": str(renewal.id),
+            "filename": f"RenewalInvitation_{pol_num}.pdf",
+            "renewal": jsonable_encoder(renewal),
+            "policy": jsonable_encoder(policy) if policy else None,
+            "client": jsonable_encoder(client) if client else None,
+            "product": jsonable_encoder(product) if product else None,
+            "insurer": jsonable_encoder(insurer) if insurer else None,
+            "expiring_premium": (
+                str(exp_term.total_premium)
+                if exp_term and exp_term.total_premium is not None
+                else None
+            ),
+            "reviewed_premium": str(reviewed_prem),
+            "benefits": benefits,
+            "period_start_formatted": (
+                renewal.renewal_period_start.strftime("%d %B %Y")
+                if renewal.renewal_period_start
+                else "—"
+            ),
+            "period_end_formatted": (
+                renewal.renewal_period_end.strftime("%d %B %Y")
+                if renewal.renewal_period_end
+                else "—"
+            ),
+        }
+        for key, value in override.items():
+            if key != "found":
+                snapshot[key] = jsonable_encoder(value)
+        return snapshot
+
+    @classmethod
+    def _build_credit_note_snapshot(
+        cls,
+        *,
+        session: Session,
+        target_id: uuid.UUID | None,
+        override: dict[str, Any],
+    ) -> dict[str, Any]:
+        from app.models import Insurer, PremiumAdjustment, PremiumObligation
+
+        adj = session.get(PremiumAdjustment, target_id) if target_id else None
+        if not adj:
+            return {
+                "found": False,
+                "target_id": str(target_id) if target_id else None,
+                **jsonable_encoder(override),
+            }
+        obl = session.get(PremiumObligation, adj.obligation_id)
+        client = session.get(Client, obl.client_id) if obl else None
+        insurer = session.get(Insurer, obl.insurer_id) if obl else None
+        policy = session.get(Policy, obl.policy_id) if (obl and obl.policy_id) else None
+        agency = AgencyProfileService.to_document_snapshot(
+            AgencyProfileService.get_profile(session)
+        )
+        cn_num = adj.document_number or str(adj.id)
+        snapshot: dict[str, Any] = {
+            "found": True,
+            "agency": agency,
+            "entity_type": DocumentEntityType.CLIENT.value,
+            "entity_id": str(obl.client_id if obl else adj.id),
+            "filename": f"CreditNote_{cn_num}.pdf",
+            "adjustment": jsonable_encoder(adj),
+            "obligation": jsonable_encoder(obl) if obl else None,
+            "client": jsonable_encoder(client) if client else None,
+            "insurer": jsonable_encoder(insurer) if insurer else None,
+            "policy": jsonable_encoder(policy) if policy else None,
+            "effective_date_formatted": adj.effective_date.strftime("%d %B %Y"),
+        }
+        for key, value in override.items():
+            if key != "found":
+                snapshot[key] = jsonable_encoder(value)
+        return snapshot
+
+    @classmethod
+    def _build_settlement_confirmation_snapshot(
+        cls,
+        *,
+        session: Session,
+        target_id: uuid.UUID | None,
+        override: dict[str, Any],
+    ) -> dict[str, Any]:
+        from sqlmodel import select
+
+        from app.models import (
+            DirectSettlementAllocation,
+            DirectSettlementReceipt,
+            Insurer,
+            PremiumObligation,
+        )
+
+        rcp = session.get(DirectSettlementReceipt, target_id) if target_id else None
+        if not rcp or rcp.deleted_at is not None:
+            return {
+                "found": False,
+                "target_id": str(target_id) if target_id else None,
+                **jsonable_encoder(override),
+            }
+        client = session.get(Client, rcp.client_id)
+        insurer = session.get(Insurer, rcp.insurer_id)
+        allocs = list(
+            session.exec(
+                select(DirectSettlementAllocation).where(
+                    DirectSettlementAllocation.receipt_id == rcp.id,
+                    DirectSettlementAllocation.deleted_at.is_(None),
+                )
+            ).all()
+        )
+        alloc_rows: list[dict[str, Any]] = []
+        tot_alloc = Decimal("0.00")
+        for al in allocs:
+            obl = session.get(PremiumObligation, al.obligation_id)
+            tot_alloc += al.amount
+            alloc_rows.append(
+                {
+                    "obligation_reference": obl.reference_number if obl else str(al.obligation_id),
+                    "allocation_date": al.allocation_date.strftime("%d %B %Y"),
+                    "amount": str(al.amount),
+                }
+            )
+        unmatched = max(Decimal("0.00"), rcp.amount - tot_alloc).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+        agency = AgencyProfileService.to_document_snapshot(
+            AgencyProfileService.get_profile(session)
+        )
+        snapshot: dict[str, Any] = {
+            "found": True,
+            "agency": agency,
+            "entity_type": DocumentEntityType.CLIENT.value,
+            "entity_id": str(rcp.client_id),
+            "filename": f"SettlementConfirmation_{rcp.reference}.pdf",
+            "receipt": jsonable_encoder(rcp),
+            "client": jsonable_encoder(client) if client else None,
+            "insurer": jsonable_encoder(insurer) if insurer else None,
+            "allocations": alloc_rows,
+            "total_allocated": str(tot_alloc.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
+            "unmatched_amount": str(unmatched),
+            "payment_date_formatted": rcp.payment_date.strftime("%d %B %Y"),
+        }
+        for key, value in override.items():
+            if key != "found":
+                snapshot[key] = jsonable_encoder(value)
+        return snapshot
+
+    @classmethod
     def _build_invoice_snapshot(
         cls,
         *,
@@ -389,6 +709,272 @@ class DocumentRenderer:
         return snapshot
 
     @classmethod
+    def _build_quotation_snapshot(
+        cls,
+        *,
+        session: Session,
+        target_id: uuid.UUID | None,
+        override: dict[str, Any],
+    ) -> dict[str, Any]:
+        from app.models import Insurer, QuotationOpportunity, QuotationRevision
+
+        rev = session.get(QuotationRevision, target_id) if target_id else None
+        opp: QuotationOpportunity | None = None
+        if rev is not None:
+            opp = session.get(QuotationOpportunity, rev.opportunity_id)
+        elif target_id is not None:
+            opp = session.get(QuotationOpportunity, target_id)
+            if opp is not None:
+                from sqlmodel import select
+
+                if opp.accepted_revision_id:
+                    rev = session.get(QuotationRevision, opp.accepted_revision_id)
+                else:
+                    rev = session.exec(
+                        select(QuotationRevision)
+                        .where(QuotationRevision.opportunity_id == opp.id)
+                        .order_by(QuotationRevision.revision_number.desc())  # type: ignore[attr-defined]
+                    ).first()
+
+        if rev is None or opp is None:
+            return {
+                "found": False,
+                "target_id": str(target_id) if target_id else None,
+                **jsonable_encoder(override),
+            }
+
+        client = session.get(Client, opp.client_id)
+        insurer = session.get(Insurer, rev.insurer_id)
+        product = session.get(Product, rev.product_id)
+        agency = AgencyProfileService.to_document_snapshot(
+            AgencyProfileService.get_profile(session)
+        )
+        valid_str = (
+            rev.valid_until.strftime("%d %B %Y")
+            if rev.valid_until
+            else "Confirm before binding"
+        )
+        snapshot: dict[str, Any] = {
+            "found": True,
+            "agency": agency,
+            "entity_type": DocumentEntityType.CLIENT.value,
+            "entity_id": str(opp.client_id),
+            "filename": f"Quotation_{opp.opportunity_number}_Rev{rev.revision_number}.pdf",
+            "opportunity": jsonable_encoder(opp),
+            "revision": jsonable_encoder(rev),
+            "client": jsonable_encoder(client) if client else None,
+            "insurer": jsonable_encoder(insurer) if insurer else None,
+            "product": jsonable_encoder(product) if product else None,
+            "valid_until_formatted": valid_str,
+        }
+        for key, value in override.items():
+            if key != "found":
+                snapshot[key] = jsonable_encoder(value)
+        return snapshot
+
+    @classmethod
+    def _build_invitation_snapshot(
+        cls,
+        *,
+        session: Session,
+        target_id: uuid.UUID | None,
+        override: dict[str, Any],
+    ) -> dict[str, Any]:
+        from app.models import Insurer, Renewal
+        from app.services.policy_term import PolicyTermService
+
+        renewal = session.get(Renewal, target_id) if target_id else None
+        if not renewal or renewal.deleted_at is not None:
+            return {
+                "found": False,
+                "target_id": str(target_id) if target_id else None,
+                **jsonable_encoder(override),
+            }
+        policy = session.get(Policy, renewal.policy_id)
+        client = session.get(Client, policy.client_id) if policy else None
+        product = (
+            session.get(Product, policy.product_id)
+            if (policy and policy.product_id)
+            else None
+        )
+        insurer = (
+            session.get(Insurer, product.insurer_id)
+            if (product and product.insurer_id)
+            else None
+        )
+        terms = PolicyTermService.list_terms(
+            session=session, policy_id=renewal.policy_id
+        )
+        exp_term = terms[-1] if terms else None
+        prior_cover = exp_term.agreed_cover if exp_term else {}
+        prior_benefits = dict(prior_cover.get("benefits") or {})
+        quoted_terms = dict(getattr(renewal, "quoted_terms", None) or {})
+        proposed_benefits = dict(quoted_terms.get("benefits") or {})
+        benefits: dict[str, dict[str, Any]] = {}
+        for key in sorted(set(prior_benefits.keys()) | set(proposed_benefits.keys())):
+            benefits[key] = {
+                "expiring": prior_benefits.get(key, "unknown"),
+                "proposed": proposed_benefits.get(key, "unknown"),
+            }
+
+        reviewed_prem = (
+            renewal.agreed_premium
+            if renewal.agreed_premium is not None
+            else (renewal.proposed_premium or Decimal("0.00"))
+        )
+        agency = AgencyProfileService.to_document_snapshot(
+            AgencyProfileService.get_profile(session)
+        )
+        pol_num = policy.policy_number if policy else str(renewal.id)
+        snapshot: dict[str, Any] = {
+            "found": True,
+            "agency": agency,
+            "entity_type": DocumentEntityType.RENEWAL.value,
+            "entity_id": str(renewal.id),
+            "filename": f"RenewalInvitation_{pol_num}.pdf",
+            "renewal": jsonable_encoder(renewal),
+            "policy": jsonable_encoder(policy) if policy else None,
+            "client": jsonable_encoder(client) if client else None,
+            "product": jsonable_encoder(product) if product else None,
+            "insurer": jsonable_encoder(insurer) if insurer else None,
+            "expiring_premium": (
+                str(exp_term.total_premium)
+                if exp_term and exp_term.total_premium is not None
+                else None
+            ),
+            "reviewed_premium": str(reviewed_prem),
+            "benefits": benefits,
+            "period_start_formatted": (
+                renewal.renewal_period_start.strftime("%d %B %Y")
+                if renewal.renewal_period_start
+                else "—"
+            ),
+            "period_end_formatted": (
+                renewal.renewal_period_end.strftime("%d %B %Y")
+                if renewal.renewal_period_end
+                else "—"
+            ),
+        }
+        for key, value in override.items():
+            if key != "found":
+                snapshot[key] = jsonable_encoder(value)
+        return snapshot
+
+    @classmethod
+    def _build_credit_note_snapshot(
+        cls,
+        *,
+        session: Session,
+        target_id: uuid.UUID | None,
+        override: dict[str, Any],
+    ) -> dict[str, Any]:
+        from app.models import Insurer, PremiumAdjustment, PremiumObligation
+
+        adj = session.get(PremiumAdjustment, target_id) if target_id else None
+        if not adj:
+            return {
+                "found": False,
+                "target_id": str(target_id) if target_id else None,
+                **jsonable_encoder(override),
+            }
+        obl = session.get(PremiumObligation, adj.obligation_id)
+        client = session.get(Client, obl.client_id) if obl else None
+        insurer = session.get(Insurer, obl.insurer_id) if obl else None
+        policy = session.get(Policy, obl.policy_id) if (obl and obl.policy_id) else None
+        agency = AgencyProfileService.to_document_snapshot(
+            AgencyProfileService.get_profile(session)
+        )
+        cn_num = adj.document_number or str(adj.id)
+        snapshot: dict[str, Any] = {
+            "found": True,
+            "agency": agency,
+            "entity_type": DocumentEntityType.CLIENT.value,
+            "entity_id": str(obl.client_id if obl else adj.id),
+            "filename": f"CreditNote_{cn_num}.pdf",
+            "adjustment": jsonable_encoder(adj),
+            "obligation": jsonable_encoder(obl) if obl else None,
+            "client": jsonable_encoder(client) if client else None,
+            "insurer": jsonable_encoder(insurer) if insurer else None,
+            "policy": jsonable_encoder(policy) if policy else None,
+            "effective_date_formatted": adj.effective_date.strftime("%d %B %Y"),
+        }
+        for key, value in override.items():
+            if key != "found":
+                snapshot[key] = jsonable_encoder(value)
+        return snapshot
+
+    @classmethod
+    def _build_settlement_confirmation_snapshot(
+        cls,
+        *,
+        session: Session,
+        target_id: uuid.UUID | None,
+        override: dict[str, Any],
+    ) -> dict[str, Any]:
+        from sqlmodel import select
+
+        from app.models import (
+            DirectSettlementAllocation,
+            DirectSettlementReceipt,
+            Insurer,
+            PremiumObligation,
+        )
+
+        rcp = session.get(DirectSettlementReceipt, target_id) if target_id else None
+        if not rcp or rcp.deleted_at is not None:
+            return {
+                "found": False,
+                "target_id": str(target_id) if target_id else None,
+                **jsonable_encoder(override),
+            }
+        client = session.get(Client, rcp.client_id)
+        insurer = session.get(Insurer, rcp.insurer_id)
+        allocs = list(
+            session.exec(
+                select(DirectSettlementAllocation).where(
+                    DirectSettlementAllocation.receipt_id == rcp.id,
+                    DirectSettlementAllocation.deleted_at.is_(None),
+                )
+            ).all()
+        )
+        alloc_rows: list[dict[str, Any]] = []
+        tot_alloc = Decimal("0.00")
+        for al in allocs:
+            obl = session.get(PremiumObligation, al.obligation_id)
+            tot_alloc += al.amount
+            alloc_rows.append(
+                {
+                    "obligation_reference": obl.reference_number if obl else str(al.obligation_id),
+                    "allocation_date": al.allocation_date.strftime("%d %B %Y"),
+                    "amount": str(al.amount),
+                }
+            )
+        unmatched = max(Decimal("0.00"), rcp.amount - tot_alloc).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+        agency = AgencyProfileService.to_document_snapshot(
+            AgencyProfileService.get_profile(session)
+        )
+        snapshot: dict[str, Any] = {
+            "found": True,
+            "agency": agency,
+            "entity_type": DocumentEntityType.CLIENT.value,
+            "entity_id": str(rcp.client_id),
+            "filename": f"SettlementConfirmation_{rcp.reference}.pdf",
+            "receipt": jsonable_encoder(rcp),
+            "client": jsonable_encoder(client) if client else None,
+            "insurer": jsonable_encoder(insurer) if insurer else None,
+            "allocations": alloc_rows,
+            "total_allocated": str(tot_alloc.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
+            "unmatched_amount": str(unmatched),
+            "payment_date_formatted": rcp.payment_date.strftime("%d %B %Y"),
+        }
+        for key, value in override.items():
+            if key != "found":
+                snapshot[key] = jsonable_encoder(value)
+        return snapshot
+
+    @classmethod
     def _build_statement_snapshot(
         cls,
         *,
@@ -444,6 +1030,272 @@ class DocumentRenderer:
             "entity_id": str(client_id_val),
             "filename": f"Statement_{client_slug}_{client_id_val}.pdf",
             "statement": statement_data,
+        }
+        for key, value in override.items():
+            if key != "found":
+                snapshot[key] = jsonable_encoder(value)
+        return snapshot
+
+    @classmethod
+    def _build_quotation_snapshot(
+        cls,
+        *,
+        session: Session,
+        target_id: uuid.UUID | None,
+        override: dict[str, Any],
+    ) -> dict[str, Any]:
+        from app.models import Insurer, QuotationOpportunity, QuotationRevision
+
+        rev = session.get(QuotationRevision, target_id) if target_id else None
+        opp: QuotationOpportunity | None = None
+        if rev is not None:
+            opp = session.get(QuotationOpportunity, rev.opportunity_id)
+        elif target_id is not None:
+            opp = session.get(QuotationOpportunity, target_id)
+            if opp is not None:
+                from sqlmodel import select
+
+                if opp.accepted_revision_id:
+                    rev = session.get(QuotationRevision, opp.accepted_revision_id)
+                else:
+                    rev = session.exec(
+                        select(QuotationRevision)
+                        .where(QuotationRevision.opportunity_id == opp.id)
+                        .order_by(QuotationRevision.revision_number.desc())  # type: ignore[attr-defined]
+                    ).first()
+
+        if rev is None or opp is None:
+            return {
+                "found": False,
+                "target_id": str(target_id) if target_id else None,
+                **jsonable_encoder(override),
+            }
+
+        client = session.get(Client, opp.client_id)
+        insurer = session.get(Insurer, rev.insurer_id)
+        product = session.get(Product, rev.product_id)
+        agency = AgencyProfileService.to_document_snapshot(
+            AgencyProfileService.get_profile(session)
+        )
+        valid_str = (
+            rev.valid_until.strftime("%d %B %Y")
+            if rev.valid_until
+            else "Confirm before binding"
+        )
+        snapshot: dict[str, Any] = {
+            "found": True,
+            "agency": agency,
+            "entity_type": DocumentEntityType.CLIENT.value,
+            "entity_id": str(opp.client_id),
+            "filename": f"Quotation_{opp.opportunity_number}_Rev{rev.revision_number}.pdf",
+            "opportunity": jsonable_encoder(opp),
+            "revision": jsonable_encoder(rev),
+            "client": jsonable_encoder(client) if client else None,
+            "insurer": jsonable_encoder(insurer) if insurer else None,
+            "product": jsonable_encoder(product) if product else None,
+            "valid_until_formatted": valid_str,
+        }
+        for key, value in override.items():
+            if key != "found":
+                snapshot[key] = jsonable_encoder(value)
+        return snapshot
+
+    @classmethod
+    def _build_invitation_snapshot(
+        cls,
+        *,
+        session: Session,
+        target_id: uuid.UUID | None,
+        override: dict[str, Any],
+    ) -> dict[str, Any]:
+        from app.models import Insurer, Renewal
+        from app.services.policy_term import PolicyTermService
+
+        renewal = session.get(Renewal, target_id) if target_id else None
+        if not renewal or renewal.deleted_at is not None:
+            return {
+                "found": False,
+                "target_id": str(target_id) if target_id else None,
+                **jsonable_encoder(override),
+            }
+        policy = session.get(Policy, renewal.policy_id)
+        client = session.get(Client, policy.client_id) if policy else None
+        product = (
+            session.get(Product, policy.product_id)
+            if (policy and policy.product_id)
+            else None
+        )
+        insurer = (
+            session.get(Insurer, product.insurer_id)
+            if (product and product.insurer_id)
+            else None
+        )
+        terms = PolicyTermService.list_terms(
+            session=session, policy_id=renewal.policy_id
+        )
+        exp_term = terms[-1] if terms else None
+        prior_cover = exp_term.agreed_cover if exp_term else {}
+        prior_benefits = dict(prior_cover.get("benefits") or {})
+        quoted_terms = dict(getattr(renewal, "quoted_terms", None) or {})
+        proposed_benefits = dict(quoted_terms.get("benefits") or {})
+        benefits: dict[str, dict[str, Any]] = {}
+        for key in sorted(set(prior_benefits.keys()) | set(proposed_benefits.keys())):
+            benefits[key] = {
+                "expiring": prior_benefits.get(key, "unknown"),
+                "proposed": proposed_benefits.get(key, "unknown"),
+            }
+
+        reviewed_prem = (
+            renewal.agreed_premium
+            if renewal.agreed_premium is not None
+            else (renewal.proposed_premium or Decimal("0.00"))
+        )
+        agency = AgencyProfileService.to_document_snapshot(
+            AgencyProfileService.get_profile(session)
+        )
+        pol_num = policy.policy_number if policy else str(renewal.id)
+        snapshot: dict[str, Any] = {
+            "found": True,
+            "agency": agency,
+            "entity_type": DocumentEntityType.RENEWAL.value,
+            "entity_id": str(renewal.id),
+            "filename": f"RenewalInvitation_{pol_num}.pdf",
+            "renewal": jsonable_encoder(renewal),
+            "policy": jsonable_encoder(policy) if policy else None,
+            "client": jsonable_encoder(client) if client else None,
+            "product": jsonable_encoder(product) if product else None,
+            "insurer": jsonable_encoder(insurer) if insurer else None,
+            "expiring_premium": (
+                str(exp_term.total_premium)
+                if exp_term and exp_term.total_premium is not None
+                else None
+            ),
+            "reviewed_premium": str(reviewed_prem),
+            "benefits": benefits,
+            "period_start_formatted": (
+                renewal.renewal_period_start.strftime("%d %B %Y")
+                if renewal.renewal_period_start
+                else "—"
+            ),
+            "period_end_formatted": (
+                renewal.renewal_period_end.strftime("%d %B %Y")
+                if renewal.renewal_period_end
+                else "—"
+            ),
+        }
+        for key, value in override.items():
+            if key != "found":
+                snapshot[key] = jsonable_encoder(value)
+        return snapshot
+
+    @classmethod
+    def _build_credit_note_snapshot(
+        cls,
+        *,
+        session: Session,
+        target_id: uuid.UUID | None,
+        override: dict[str, Any],
+    ) -> dict[str, Any]:
+        from app.models import Insurer, PremiumAdjustment, PremiumObligation
+
+        adj = session.get(PremiumAdjustment, target_id) if target_id else None
+        if not adj:
+            return {
+                "found": False,
+                "target_id": str(target_id) if target_id else None,
+                **jsonable_encoder(override),
+            }
+        obl = session.get(PremiumObligation, adj.obligation_id)
+        client = session.get(Client, obl.client_id) if obl else None
+        insurer = session.get(Insurer, obl.insurer_id) if obl else None
+        policy = session.get(Policy, obl.policy_id) if (obl and obl.policy_id) else None
+        agency = AgencyProfileService.to_document_snapshot(
+            AgencyProfileService.get_profile(session)
+        )
+        cn_num = adj.document_number or str(adj.id)
+        snapshot: dict[str, Any] = {
+            "found": True,
+            "agency": agency,
+            "entity_type": DocumentEntityType.CLIENT.value,
+            "entity_id": str(obl.client_id if obl else adj.id),
+            "filename": f"CreditNote_{cn_num}.pdf",
+            "adjustment": jsonable_encoder(adj),
+            "obligation": jsonable_encoder(obl) if obl else None,
+            "client": jsonable_encoder(client) if client else None,
+            "insurer": jsonable_encoder(insurer) if insurer else None,
+            "policy": jsonable_encoder(policy) if policy else None,
+            "effective_date_formatted": adj.effective_date.strftime("%d %B %Y"),
+        }
+        for key, value in override.items():
+            if key != "found":
+                snapshot[key] = jsonable_encoder(value)
+        return snapshot
+
+    @classmethod
+    def _build_settlement_confirmation_snapshot(
+        cls,
+        *,
+        session: Session,
+        target_id: uuid.UUID | None,
+        override: dict[str, Any],
+    ) -> dict[str, Any]:
+        from sqlmodel import select
+
+        from app.models import (
+            DirectSettlementAllocation,
+            DirectSettlementReceipt,
+            Insurer,
+            PremiumObligation,
+        )
+
+        rcp = session.get(DirectSettlementReceipt, target_id) if target_id else None
+        if not rcp or rcp.deleted_at is not None:
+            return {
+                "found": False,
+                "target_id": str(target_id) if target_id else None,
+                **jsonable_encoder(override),
+            }
+        client = session.get(Client, rcp.client_id)
+        insurer = session.get(Insurer, rcp.insurer_id)
+        allocs = list(
+            session.exec(
+                select(DirectSettlementAllocation).where(
+                    DirectSettlementAllocation.receipt_id == rcp.id,
+                    DirectSettlementAllocation.deleted_at.is_(None),
+                )
+            ).all()
+        )
+        alloc_rows: list[dict[str, Any]] = []
+        tot_alloc = Decimal("0.00")
+        for al in allocs:
+            obl = session.get(PremiumObligation, al.obligation_id)
+            tot_alloc += al.amount
+            alloc_rows.append(
+                {
+                    "obligation_reference": obl.reference_number if obl else str(al.obligation_id),
+                    "allocation_date": al.allocation_date.strftime("%d %B %Y"),
+                    "amount": str(al.amount),
+                }
+            )
+        unmatched = max(Decimal("0.00"), rcp.amount - tot_alloc).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+        agency = AgencyProfileService.to_document_snapshot(
+            AgencyProfileService.get_profile(session)
+        )
+        snapshot: dict[str, Any] = {
+            "found": True,
+            "agency": agency,
+            "entity_type": DocumentEntityType.CLIENT.value,
+            "entity_id": str(rcp.client_id),
+            "filename": f"SettlementConfirmation_{rcp.reference}.pdf",
+            "receipt": jsonable_encoder(rcp),
+            "client": jsonable_encoder(client) if client else None,
+            "insurer": jsonable_encoder(insurer) if insurer else None,
+            "allocations": alloc_rows,
+            "total_allocated": str(tot_alloc.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
+            "unmatched_amount": str(unmatched),
+            "payment_date_formatted": rcp.payment_date.strftime("%d %B %Y"),
         }
         for key, value in override.items():
             if key != "found":
@@ -525,6 +1377,54 @@ class DocumentRenderer:
             return cls._render_statement(
                 ref_id=ref_id,
                 snapshot=snapshot,
+                fallback_lines=fallback_lines,
+            )
+
+        if resource_type == DocumentJobResourceType.QUOTATION:
+            return cls._render_generic_template(
+                template_name="quotation.html",
+                ref_id=ref_id,
+                snapshot=snapshot,
+                filename=filename,
+                entity_type=entity_type,
+                entity_id=entity_id,
+                fallback_title=fallback_title,
+                fallback_lines=fallback_lines,
+            )
+
+        if resource_type == DocumentJobResourceType.INVITATION:
+            return cls._render_generic_template(
+                template_name="invitation.html",
+                ref_id=ref_id,
+                snapshot=snapshot,
+                filename=filename,
+                entity_type=entity_type,
+                entity_id=entity_id,
+                fallback_title=fallback_title,
+                fallback_lines=fallback_lines,
+            )
+
+        if resource_type == DocumentJobResourceType.CREDIT_NOTE:
+            return cls._render_generic_template(
+                template_name="credit_note.html",
+                ref_id=ref_id,
+                snapshot=snapshot,
+                filename=filename,
+                entity_type=entity_type,
+                entity_id=entity_id,
+                fallback_title=fallback_title,
+                fallback_lines=fallback_lines,
+            )
+
+        if resource_type == DocumentJobResourceType.SETTLEMENT_CONFIRMATION:
+            return cls._render_generic_template(
+                template_name="settlement_confirmation.html",
+                ref_id=ref_id,
+                snapshot=snapshot,
+                filename=filename,
+                entity_type=entity_type,
+                entity_id=entity_id,
+                fallback_title=fallback_title,
                 fallback_lines=fallback_lines,
             )
 
@@ -831,5 +1731,42 @@ class DocumentRenderer:
             entity_type=resolved_entity_type,
             entity_id=resolved_entity_id,
             fallback_title=f"Statement - {client_name}",
+            fallback_lines=fallback_lines,
+        )
+
+    @classmethod
+    def _render_generic_template(
+        cls,
+        *,
+        template_name: str,
+        ref_id: uuid.UUID,
+        snapshot: dict[str, Any],
+        filename: str,
+        entity_type: DocumentEntityType,
+        entity_id: uuid.UUID | None,
+        fallback_title: str,
+        fallback_lines: list[str],
+    ) -> RenderedDocument:
+        agency = snapshot.get("agency") or AgencyProfileService.default_snapshot()
+        ctx = {
+            **snapshot,
+            "agency": agency,
+            "generated_at": get_datetime_utc().strftime("%Y-%m-%d %H:%M:%S UTC"),
+        }
+        rendered_html = cls.render_template_html(template_name, ctx)
+        resolved_filename, resolved_entity_type, resolved_entity_id = (
+            cls._resolve_snapshot_metadata(
+                snapshot,
+                default_filename=filename,
+                default_entity_type=entity_type,
+                default_entity_id=entity_id or ref_id,
+            )
+        )
+        return RenderedDocument(
+            html=rendered_html,
+            filename=resolved_filename,
+            entity_type=resolved_entity_type,
+            entity_id=resolved_entity_id,
+            fallback_title=fallback_title,
             fallback_lines=fallback_lines,
         )

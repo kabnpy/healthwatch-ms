@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Credit Note - {{ adjustment.document_number or adjustment.id }}</title>
+  <style>
+    @page { size: A4 portrait; margin: 12mm 15mm; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 12px; line-height: 1.5; color: #0f172a; background: #ffffff;
+    }
+    @media screen and (min-width: 641px) { body { max-width: 210mm; margin: 0 auto; padding: 20px 24px; } }
+    .agency-header {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      padding-bottom: 12px; border-bottom: 2px solid #0f172a; margin-bottom: 16px;
+    }
+    .brand-title { font-size: 18px; font-weight: 800; }
+    .agency-credentials { text-align: right; font-size: 11px; color: #475569; }
+    .doc-banner {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px;
+    }
+    .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 16px; break-inside: avoid; }
+    tr { break-inside: avoid; }
+    th, td { padding: 8px 10px; border: 1px solid #cbd5e1; text-align: left; }
+    th { background: #f1f5f9; font-weight: 700; }
+    th.amount, td.amount { text-align: right; font-family: ui-monospace, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .total-row td { background: #0f172a; color: #ffffff; font-weight: 800; font-size: 14px; }
+    .footer-note { font-size: 11px; color: #475569; border-top: 1px solid #cbd5e1; padding-top: 8px; }
+    @media print {
+      body { max-width: none; padding: 0; color: #000000; }
+      .doc-banner, th, .total-row td { background: #ffffff !important; color: #000000 !important; border-color: #111111 !important; }
+      th, td { border-color: #111111 !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="agency-header">
+    <div>
+      <div class="brand-title">{{ agency.agency_name if agency else "Insurance Agency" }}</div>
+      <div>{{ agency.tagline if agency else "Premium Billing & Accounts" }}</div>
+    </div>
+    <div class="agency-credentials">
+      {% if agency and agency.physical_address %}<div>{{ agency.physical_address }}</div>{% endif %}
+      {% if agency and (agency.kra_pin or agency.ira_registration) %}
+      <div>{% if agency.kra_pin %}<strong>KRA PIN:</strong> {{ agency.kra_pin }}{% endif %} {% if agency.ira_registration %}<strong>IRA Reg:</strong> {{ agency.ira_registration }}{% endif %}</div>
+      {% endif %}
+    </div>
+  </header>
+
+  <section class="doc-banner">
+    <div>
+      <h1 style="font-size: 18px; font-weight: 800;">Premium Credit Note</h1>
+      <div>Client: <strong>{{ client.name if client else "Client" }}</strong> ({{ client.kra_pin or "—" if client else "—" }})</div>
+      <div>Insurer: <strong>{{ insurer.name if insurer else "Insurer" }}</strong></div>
+    </div>
+    <div style="text-align: right;">
+      <div>Credit Note No: <strong class="mono">{{ adjustment.document_number or adjustment.id }}</strong></div>
+      <div>Effective Date: <strong class="mono">{{ effective_date_formatted }}</strong></div>
+      {% if policy %}<div>Policy: <strong class="mono">{{ policy.policy_number }}</strong></div>{% endif %}
+    </div>
+  </section>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Linked Obligation</th>
+        <th>Adjustment Reason</th>
+        <th class="amount">Credit Amount (KES)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="mono">{{ obligation.reference_number if obligation else "—" }}</td>
+        <td>{{ adjustment.reason }}</td>
+        <td class="amount">-KES&nbsp;{{ adjustment.amount | kes }}</td>
+      </tr>
+      <tr class="total-row">
+        <td colspan="2">Total Credit Applied to Obligation</td>
+        <td class="amount">-KES&nbsp;{{ adjustment.amount | kes }}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer class="footer-note">
+    This Credit Note reduces the specified insurer premium obligation without transferring agency cash. Issued by {{ agency.legal_name or agency.agency_name if agency else "Insurance Agency" }}.
+  </footer>
+</body>
+</html>

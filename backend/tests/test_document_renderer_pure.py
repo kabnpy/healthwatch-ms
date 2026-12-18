@@ -122,16 +122,16 @@ def test_render_html_fallback_resource_pure_in_process() -> None:
         "found": True,
         "entity_type": DocumentEntityType.CLIENT.value,
         "entity_id": str(entity_id),
-        "filename": "Invitation_001.pdf",
+        "filename": "InvoiceBatch_001.pdf",
     }
 
     rendered = DocumentRenderer.render_html(
         snapshot,
-        resource_type=DocumentJobResourceType.INVITATION,
+        resource_type=DocumentJobResourceType.INVOICE_BATCH,
     )
 
-    assert "Document invitation" in rendered.html
-    assert rendered.filename == "Invitation_001.pdf"
+    assert "Document invoice_batch" in rendered.html
+    assert rendered.filename == "InvoiceBatch_001.pdf"
     assert rendered.entity_type == DocumentEntityType.CLIENT
     assert rendered.entity_id == entity_id
 

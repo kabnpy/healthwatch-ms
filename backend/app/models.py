@@ -262,9 +262,12 @@ class DocumentJobStatus(str, Enum):
 class DocumentJobResourceType(str, Enum):
     RISK_NOTE = "risk_note"
     INVITATION = "invitation"
+    QUOTATION = "quotation"
     INVOICE = "invoice"
+    CREDIT_NOTE = "credit_note"
     INVOICE_BATCH = "invoice_batch"
     STATEMENT = "statement"
+    SETTLEMENT_CONFIRMATION = "settlement_confirmation"
 
 
 class ClaimStatus(str, Enum):

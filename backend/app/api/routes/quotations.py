@@ -134,15 +134,23 @@ def preview_quotation_html(
     opportunity_id: uuid.UUID,
     revision_id: uuid.UUID,
 ) -> Any:
+    from app.models import DocumentJobResourceType, QuotationRevision
+    from app.services.document_renderer import (
+        DocumentRenderer,
+        DocumentResourceNotFoundError,
+    )
+
+    rev = session.get(QuotationRevision, revision_id)
+    if not rev or rev.opportunity_id != opportunity_id or rev.deleted_at is not None:
+        raise HTTPException(status_code=404, detail="Quotation revision not found.")
     try:
-        return HTMLResponse(
-            content=QuotationPlacementService.render_quotation_html(
-                session=session,
-                opportunity_id=opportunity_id,
-                revision_id=revision_id,
-            )
+        rendered = DocumentRenderer.preview_html(
+            session=session,
+            resource_type=DocumentJobResourceType.QUOTATION,
+            resource_id=revision_id,
         )
-    except QuotationNotFoundError as exc:
+        return HTMLResponse(content=rendered.html)
+    except DocumentResourceNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
 
 
