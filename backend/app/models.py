@@ -91,6 +91,14 @@ class PolicyStatus(str, Enum):
     LAPSED = "Lapsed"
 
 
+class PolicyTermStatus(str, Enum):
+    DRAFT = "draft"
+    CONFIRMED = "confirmed"
+    CANCELLED = "cancelled"
+    LAPSED = "lapsed"
+    SUPERSEDED = "superseded"
+
+
 class TransactionType(str, Enum):
     NEW_BUSINESS = "New Business"
     RENEWAL = "Renewal"
@@ -382,6 +390,7 @@ class ProductBase(AuditMixin, SQLModel):
     class_of_insurance: str  # "Motor Private", "Fire"
     product_details: dict[str, Any] = Field(default_factory=dict, sa_type=JSON)
     is_manual_pricing: bool = Field(default=False)
+    default_renewable: bool = Field(default=True)
     default_commission_rate: Decimal = Field(
         default=Decimal("10.00"), max_digits=5, decimal_places=2
     )
@@ -504,13 +513,23 @@ class ClientsPublic(SQLModel):
 class PolicyBase(AuditMixin, SQLModel):
     model_config = ConfigDict(validate_assignment=True)  # type: ignore
     policy_number: str = Field(unique=True, index=True)
+    internal_reference: str | None = Field(
+        default=None, unique=True, index=True, max_length=64
+    )
     client_id: uuid.UUID = Field(foreign_key="client.id", index=True)
     product_id: uuid.UUID | None = Field(
         default=None, foreign_key="product.id", index=True
     )
+    predecessor_policy_id: uuid.UUID | None = Field(
+        default=None, foreign_key="policy.id", index=True
+    )
     status: PolicyStatus = Field(default=PolicyStatus.ACTIVE)
     # inception_date = when this policy was first taken out. Never changes.
     inception_date: date = Field(default_factory=date.today)
+    is_renewable: bool | None = Field(default=None)
+    policy_number_history: list[dict[str, Any]] = Field(
+        default_factory=list, sa_column=Column(JSON)
+    )
 
 
 class PolicyCreate(PolicyBase):
@@ -1828,6 +1847,68 @@ class KycReadinessPublic(SQLModel):
     ready: bool
     blocking_items: list[KycEvidenceItemPublic]
     total_required: int
+
+
+# ==========================================
+# Authoritative Policy Term Models (ADR 0007)
+# ==========================================
+
+
+class PolicyTermBase(AuditMixin, SQLModel):
+    policy_id: uuid.UUID = Field(foreign_key="policy.id", index=True)
+    term_number: int = Field(default=1, ge=1)
+    status: PolicyTermStatus = Field(default=PolicyTermStatus.CONFIRMED, index=True)
+    coverage_start: date = Field(index=True)
+    coverage_end: date = Field(index=True)
+    sum_insured: Decimal | None = Field(
+        default=None, sa_column=Column(Numeric(precision=15, scale=2), nullable=True)
+    )
+    net_premium: Decimal | None = Field(
+        default=None, sa_column=Column(Numeric(precision=15, scale=2), nullable=True)
+    )
+    total_premium: Decimal | None = Field(
+        default=None, sa_column=Column(Numeric(precision=15, scale=2), nullable=True)
+    )
+    agreed_cover: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
+    source_type: str = Field(default="placement", max_length=64)
+    source_reference: str | None = Field(default=None, index=True, max_length=128)
+    risk_note_id: uuid.UUID | None = Field(
+        default=None, foreign_key="risknote.id", index=True
+    )
+    evidence_document_id: uuid.UUID | None = Field(
+        default=None, foreign_key="document.id", index=True
+    )
+    confirmed_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    confirmed_by_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", index=True
+    )
+    cancelled_at: date | None = None
+    cancellation_reason: str | None = Field(default=None, max_length=500)
+    cancellation_authority: str | None = Field(default=None, max_length=255)
+    cancellation_scope: str | None = Field(default=None, max_length=128)
+    reinstated_from: date | None = None
+    reinstatement_evidence_id: uuid.UUID | None = Field(
+        default=None, foreign_key="document.id", index=True
+    )
+    predecessor_term_id: uuid.UUID | None = Field(
+        default=None, foreign_key="policyterm.id", index=True
+    )
+
+
+class PolicyTerm(PolicyTermBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class PolicyTermPublic(PolicyTermBase):
+    id: uuid.UUID
+
+
+class PolicyTermsPublic(SQLModel):
+    data: list[PolicyTermPublic]
+    count: int
 
 
 # ==========================================

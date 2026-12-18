@@ -523,6 +523,50 @@ export type CalculationQuoteResponse = {
 };
 
 /**
+ * CarrierSwitchRequest
+ */
+export type CarrierSwitchRequest = {
+    /**
+     * New Product Id
+     */
+    new_product_id: string;
+    /**
+     * New Policy Number
+     */
+    new_policy_number?: string | null;
+    /**
+     * Coverage Start
+     */
+    coverage_start: string;
+    /**
+     * Coverage End
+     */
+    coverage_end: string;
+    /**
+     * Sum Insured
+     */
+    sum_insured?: number | string | null;
+    /**
+     * Net Premium
+     */
+    net_premium?: number | string | null;
+    /**
+     * Total Premium
+     */
+    total_premium?: number | string | null;
+    /**
+     * Agreed Cover
+     */
+    agreed_cover?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Evidence Document Id
+     */
+    evidence_document_id?: string | null;
+};
+
+/**
  * ClaimCreate
  */
 export type ClaimCreate = {
@@ -1382,6 +1426,28 @@ export type CommissionSchedulesPublic = {
 };
 
 /**
+ * CoverageGapOrOverlap
+ */
+export type CoverageGapOrOverlap = {
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Start Date
+     */
+    start_date: string;
+    /**
+     * End Date
+     */
+    end_date: string;
+    /**
+     * Term Ids
+     */
+    term_ids: Array<string>;
+};
+
+/**
  * DashboardExpiringPolicyItem
  */
 export type DashboardExpiringPolicyItem = {
@@ -1602,6 +1668,33 @@ export type DocumentsPublic = {
      * Count
      */
     count: number;
+};
+
+/**
+ * EffectiveCoverResponse
+ */
+export type EffectiveCoverResponse = {
+    /**
+     * Policy Id
+     */
+    policy_id: string;
+    /**
+     * As Of
+     */
+    as_of: string;
+    /**
+     * Is Covered
+     */
+    is_covered: boolean;
+    active_term?: PolicyTermPublic | null;
+    /**
+     * Future Terms
+     */
+    future_terms?: Array<PolicyTermPublic>;
+    /**
+     * Anomalies
+     */
+    anomalies?: Array<CoverageGapOrOverlap>;
 };
 
 /**
@@ -2353,6 +2446,44 @@ export type LedgerSummary = {
 };
 
 /**
+ * LegacyBackfillResult
+ */
+export type LegacyBackfillResult = {
+    /**
+     * Dry Run
+     */
+    dry_run: boolean;
+    /**
+     * Policies Scanned
+     */
+    policies_scanned: number;
+    /**
+     * Terms Created
+     */
+    terms_created: number;
+    /**
+     * Terms Existing
+     */
+    terms_existing: number;
+    /**
+     * Ambiguous Queued
+     */
+    ambiguous_queued: number;
+    /**
+     * Overlaps Flagged
+     */
+    overlaps_flagged: number;
+    /**
+     * Ambiguous Policy Ids
+     */
+    ambiguous_policy_ids?: Array<string>;
+    /**
+     * Overlap Policy Ids
+     */
+    overlap_policy_ids?: Array<string>;
+};
+
+/**
  * MedicalTierCreate
  */
 export type MedicalTierCreate = {
@@ -2758,6 +2889,10 @@ export type PolicyCreateExtended = {
      */
     policy_number: string;
     /**
+     * Internal Reference
+     */
+    internal_reference?: string | null;
+    /**
      * Client Id
      */
     client_id: string;
@@ -2765,11 +2900,25 @@ export type PolicyCreateExtended = {
      * Product Id
      */
     product_id?: string | null;
+    /**
+     * Predecessor Policy Id
+     */
+    predecessor_policy_id?: string | null;
     status?: PolicyStatus;
     /**
      * Inception Date
      */
     inception_date?: string;
+    /**
+     * Is Renewable
+     */
+    is_renewable?: boolean | null;
+    /**
+     * Policy Number History
+     */
+    policy_number_history?: Array<{
+        [key: string]: unknown;
+    }>;
     /**
      * Coverage Start
      */
@@ -2784,6 +2933,20 @@ export type PolicyCreateExtended = {
     cover_snapshot?: {
         [key: string]: unknown;
     };
+};
+
+/**
+ * PolicyNumberChangeRequest
+ */
+export type PolicyNumberChangeRequest = {
+    /**
+     * New Policy Number
+     */
+    new_policy_number: string;
+    /**
+     * Reason
+     */
+    reason?: string | null;
 };
 
 /**
@@ -2811,6 +2974,10 @@ export type PolicyPublic = {
      */
     policy_number: string;
     /**
+     * Internal Reference
+     */
+    internal_reference?: string | null;
+    /**
      * Client Id
      */
     client_id: string;
@@ -2818,11 +2985,25 @@ export type PolicyPublic = {
      * Product Id
      */
     product_id?: string | null;
+    /**
+     * Predecessor Policy Id
+     */
+    predecessor_policy_id?: string | null;
     status?: PolicyStatus;
     /**
      * Inception Date
      */
     inception_date?: string;
+    /**
+     * Is Renewable
+     */
+    is_renewable?: boolean | null;
+    /**
+     * Policy Number History
+     */
+    policy_number_history?: Array<{
+        [key: string]: unknown;
+    }>;
     /**
      * Id
      */
@@ -2848,6 +3029,234 @@ export type PolicyPublic = {
  * PolicyStatus
  */
 export type PolicyStatus = 'Active' | 'Expired' | 'Cancelled' | 'Lapsed';
+
+/**
+ * PolicyTakeoverRequest
+ */
+export type PolicyTakeoverRequest = {
+    /**
+     * Client Id
+     */
+    client_id: string;
+    /**
+     * Product Id
+     */
+    product_id: string;
+    /**
+     * Policy Number
+     */
+    policy_number?: string | null;
+    /**
+     * Source Reference
+     */
+    source_reference?: string | null;
+    /**
+     * Coverage Start
+     */
+    coverage_start: string;
+    /**
+     * Coverage End
+     */
+    coverage_end: string;
+    /**
+     * Sum Insured
+     */
+    sum_insured?: number | string | null;
+    /**
+     * Net Premium
+     */
+    net_premium?: number | string | null;
+    /**
+     * Total Premium
+     */
+    total_premium?: number | string | null;
+    /**
+     * Agreed Cover
+     */
+    agreed_cover?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Evidence Document Id
+     */
+    evidence_document_id?: string | null;
+    /**
+     * Is Renewable
+     */
+    is_renewable?: boolean | null;
+};
+
+/**
+ * PolicyTermCancelRequest
+ */
+export type PolicyTermCancelRequest = {
+    /**
+     * Effective Date
+     */
+    effective_date: string;
+    /**
+     * Scope
+     */
+    scope: string;
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
+     * Authority
+     */
+    authority: string;
+};
+
+/**
+ * PolicyTermPublic
+ */
+export type PolicyTermPublic = {
+    /**
+     * Created At
+     */
+    created_at?: string;
+    /**
+     * Updated At
+     */
+    updated_at?: string;
+    /**
+     * Deleted At
+     */
+    deleted_at?: string | null;
+    /**
+     * Deleted By Id
+     */
+    deleted_by_id?: string | null;
+    /**
+     * Policy Id
+     */
+    policy_id: string;
+    /**
+     * Term Number
+     */
+    term_number?: number;
+    status?: PolicyTermStatus;
+    /**
+     * Coverage Start
+     */
+    coverage_start: string;
+    /**
+     * Coverage End
+     */
+    coverage_end: string;
+    /**
+     * Sum Insured
+     */
+    sum_insured?: string | null;
+    /**
+     * Net Premium
+     */
+    net_premium?: string | null;
+    /**
+     * Total Premium
+     */
+    total_premium?: string | null;
+    /**
+     * Agreed Cover
+     */
+    agreed_cover?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Source Type
+     */
+    source_type?: string;
+    /**
+     * Source Reference
+     */
+    source_reference?: string | null;
+    /**
+     * Risk Note Id
+     */
+    risk_note_id?: string | null;
+    /**
+     * Evidence Document Id
+     */
+    evidence_document_id?: string | null;
+    /**
+     * Confirmed At
+     */
+    confirmed_at?: string | null;
+    /**
+     * Confirmed By Id
+     */
+    confirmed_by_id?: string | null;
+    /**
+     * Cancelled At
+     */
+    cancelled_at?: string | null;
+    /**
+     * Cancellation Reason
+     */
+    cancellation_reason?: string | null;
+    /**
+     * Cancellation Authority
+     */
+    cancellation_authority?: string | null;
+    /**
+     * Cancellation Scope
+     */
+    cancellation_scope?: string | null;
+    /**
+     * Reinstated From
+     */
+    reinstated_from?: string | null;
+    /**
+     * Reinstatement Evidence Id
+     */
+    reinstatement_evidence_id?: string | null;
+    /**
+     * Predecessor Term Id
+     */
+    predecessor_term_id?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+};
+
+/**
+ * PolicyTermReinstateRequest
+ */
+export type PolicyTermReinstateRequest = {
+    /**
+     * Reinstatement Date
+     */
+    reinstatement_date: string;
+    /**
+     * Evidence Document Id
+     */
+    evidence_document_id: string;
+    /**
+     * Reason
+     */
+    reason?: string | null;
+};
+
+/**
+ * PolicyTermStatus
+ */
+export type PolicyTermStatus = 'draft' | 'confirmed' | 'cancelled' | 'lapsed' | 'superseded';
+
+/**
+ * PolicyTermsPublic
+ */
+export type PolicyTermsPublic = {
+    /**
+     * Data
+     */
+    data: Array<PolicyTermPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
 
 /**
  * PolicyUpdate
@@ -3017,6 +3426,10 @@ export type ProductCreate = {
      */
     is_manual_pricing?: boolean;
     /**
+     * Default Renewable
+     */
+    default_renewable?: boolean;
+    /**
      * Default Commission Rate
      */
     default_commission_rate?: number | string;
@@ -3081,6 +3494,10 @@ export type ProductPublic = {
      * Is Manual Pricing
      */
     is_manual_pricing?: boolean;
+    /**
+     * Default Renewable
+     */
+    default_renewable?: boolean;
     /**
      * Default Commission Rate
      */
@@ -3950,6 +4367,102 @@ export type SystemInfo = {
      * Status
      */
     status?: string;
+};
+
+/**
+ * T2PolicyRegisterResponse
+ */
+export type T2PolicyRegisterResponse = {
+    /**
+     * As Of
+     */
+    as_of: string;
+    /**
+     * Total Count
+     */
+    total_count: number;
+    /**
+     * Rows
+     */
+    rows: Array<T2PolicyRegisterRow>;
+};
+
+/**
+ * T2PolicyRegisterRow
+ */
+export type T2PolicyRegisterRow = {
+    /**
+     * Policy Id
+     */
+    policy_id: string;
+    /**
+     * Policy Number
+     */
+    policy_number: string;
+    /**
+     * Internal Reference
+     */
+    internal_reference?: string | null;
+    /**
+     * Client Id
+     */
+    client_id: string;
+    /**
+     * Client Name
+     */
+    client_name: string;
+    /**
+     * Insurer Id
+     */
+    insurer_id?: string | null;
+    /**
+     * Insurer Name
+     */
+    insurer_name?: string | null;
+    /**
+     * Product Id
+     */
+    product_id?: string | null;
+    /**
+     * Product Name
+     */
+    product_name?: string | null;
+    /**
+     * Insured Subject
+     */
+    insured_subject: string;
+    /**
+     * Sum Insured
+     */
+    sum_insured?: string | null;
+    /**
+     * Term Id
+     */
+    term_id?: string | null;
+    /**
+     * Coverage Start
+     */
+    coverage_start?: string | null;
+    /**
+     * Coverage End
+     */
+    coverage_end?: string | null;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Total Premium
+     */
+    total_premium?: string | null;
+    /**
+     * Premium Paid
+     */
+    premium_paid?: string | null;
+    /**
+     * Payment Status
+     */
+    payment_status: string;
 };
 
 /**
@@ -5925,6 +6438,254 @@ export type policiesReadPolicyRiskNotesResponses = {
 
 export type policiesReadPolicyRiskNotesResponse = policiesReadPolicyRiskNotesResponses[keyof policiesReadPolicyRiskNotesResponses];
 
+export type policiesTakeoverPolicyData = {
+    body: PolicyTakeoverRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/policies/takeover';
+};
+
+export type policiesTakeoverPolicyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type policiesTakeoverPolicyError = policiesTakeoverPolicyErrors[keyof policiesTakeoverPolicyErrors];
+
+export type policiesTakeoverPolicyResponses = {
+    /**
+     * Successful Response
+     */
+    200: PolicyTermPublic;
+};
+
+export type policiesTakeoverPolicyResponse = policiesTakeoverPolicyResponses[keyof policiesTakeoverPolicyResponses];
+
+export type policiesBackfillPolicyTermsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Dry Run
+         */
+        dry_run?: boolean;
+    };
+    url: '/api/v1/policies/backfill-terms';
+};
+
+export type policiesBackfillPolicyTermsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type policiesBackfillPolicyTermsError = policiesBackfillPolicyTermsErrors[keyof policiesBackfillPolicyTermsErrors];
+
+export type policiesBackfillPolicyTermsResponses = {
+    /**
+     * Successful Response
+     */
+    200: LegacyBackfillResult;
+};
+
+export type policiesBackfillPolicyTermsResponse = policiesBackfillPolicyTermsResponses[keyof policiesBackfillPolicyTermsResponses];
+
+export type policiesReadPolicyTermsData = {
+    body?: never;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/policies/{id}/terms';
+};
+
+export type policiesReadPolicyTermsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type policiesReadPolicyTermsError = policiesReadPolicyTermsErrors[keyof policiesReadPolicyTermsErrors];
+
+export type policiesReadPolicyTermsResponses = {
+    /**
+     * Successful Response
+     */
+    200: PolicyTermsPublic;
+};
+
+export type policiesReadPolicyTermsResponse = policiesReadPolicyTermsResponses[keyof policiesReadPolicyTermsResponses];
+
+export type policiesReadEffectiveCoverData = {
+    body?: never;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: {
+        /**
+         * As Of
+         */
+        as_of?: string | null;
+    };
+    url: '/api/v1/policies/{id}/effective-cover';
+};
+
+export type policiesReadEffectiveCoverErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type policiesReadEffectiveCoverError = policiesReadEffectiveCoverErrors[keyof policiesReadEffectiveCoverErrors];
+
+export type policiesReadEffectiveCoverResponses = {
+    /**
+     * Successful Response
+     */
+    200: EffectiveCoverResponse;
+};
+
+export type policiesReadEffectiveCoverResponse = policiesReadEffectiveCoverResponses[keyof policiesReadEffectiveCoverResponses];
+
+export type policiesCancelPolicyTermData = {
+    body: PolicyTermCancelRequest;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+        /**
+         * Term Id
+         */
+        term_id: string;
+    };
+    query?: never;
+    url: '/api/v1/policies/{id}/terms/{term_id}/cancel';
+};
+
+export type policiesCancelPolicyTermErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type policiesCancelPolicyTermError = policiesCancelPolicyTermErrors[keyof policiesCancelPolicyTermErrors];
+
+export type policiesCancelPolicyTermResponses = {
+    /**
+     * Successful Response
+     */
+    200: PolicyTermPublic;
+};
+
+export type policiesCancelPolicyTermResponse = policiesCancelPolicyTermResponses[keyof policiesCancelPolicyTermResponses];
+
+export type policiesReinstatePolicyTermData = {
+    body: PolicyTermReinstateRequest;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+        /**
+         * Term Id
+         */
+        term_id: string;
+    };
+    query?: never;
+    url: '/api/v1/policies/{id}/terms/{term_id}/reinstate';
+};
+
+export type policiesReinstatePolicyTermErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type policiesReinstatePolicyTermError = policiesReinstatePolicyTermErrors[keyof policiesReinstatePolicyTermErrors];
+
+export type policiesReinstatePolicyTermResponses = {
+    /**
+     * Successful Response
+     */
+    200: PolicyTermPublic;
+};
+
+export type policiesReinstatePolicyTermResponse = policiesReinstatePolicyTermResponses[keyof policiesReinstatePolicyTermResponses];
+
+export type policiesChangePolicyNumberData = {
+    body: PolicyNumberChangeRequest;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/policies/{id}/policy-number';
+};
+
+export type policiesChangePolicyNumberErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type policiesChangePolicyNumberError = policiesChangePolicyNumberErrors[keyof policiesChangePolicyNumberErrors];
+
+export type policiesChangePolicyNumberResponses = {
+    /**
+     * Successful Response
+     */
+    200: PolicyPublic;
+};
+
+export type policiesChangePolicyNumberResponse = policiesChangePolicyNumberResponses[keyof policiesChangePolicyNumberResponses];
+
+export type policiesCarrierSwitchPolicyData = {
+    body: CarrierSwitchRequest;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/policies/{id}/carrier-switch';
+};
+
+export type policiesCarrierSwitchPolicyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type policiesCarrierSwitchPolicyError = policiesCarrierSwitchPolicyErrors[keyof policiesCarrierSwitchPolicyErrors];
+
+export type policiesCarrierSwitchPolicyResponses = {
+    /**
+     * Successful Response
+     */
+    200: PolicyPublic;
+};
+
+export type policiesCarrierSwitchPolicyResponse = policiesCarrierSwitchPolicyResponses[keyof policiesCarrierSwitchPolicyResponses];
+
 export type vehiclesReadVehiclesData = {
     body?: never;
     path?: never;
@@ -7829,6 +8590,90 @@ export type invoiceBatchesReadInvoiceBatchResponses = {
 };
 
 export type invoiceBatchesReadInvoiceBatchResponse = invoiceBatchesReadInvoiceBatchResponses[keyof invoiceBatchesReadInvoiceBatchResponses];
+
+export type reportsReadT2PolicyRegisterData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * As Of
+         */
+        as_of?: string | null;
+        /**
+         * Insurer Id
+         */
+        insurer_id?: string | null;
+        /**
+         * Product Id
+         */
+        product_id?: string | null;
+        /**
+         * Status
+         */
+        status?: string | null;
+    };
+    url: '/api/v1/reports/t2-policy-register';
+};
+
+export type reportsReadT2PolicyRegisterErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type reportsReadT2PolicyRegisterError = reportsReadT2PolicyRegisterErrors[keyof reportsReadT2PolicyRegisterErrors];
+
+export type reportsReadT2PolicyRegisterResponses = {
+    /**
+     * Successful Response
+     */
+    200: T2PolicyRegisterResponse;
+};
+
+export type reportsReadT2PolicyRegisterResponse = reportsReadT2PolicyRegisterResponses[keyof reportsReadT2PolicyRegisterResponses];
+
+export type reportsExportT2PolicyRegisterCsvData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * As Of
+         */
+        as_of?: string | null;
+        /**
+         * Insurer Id
+         */
+        insurer_id?: string | null;
+        /**
+         * Product Id
+         */
+        product_id?: string | null;
+        /**
+         * Status
+         */
+        status?: string | null;
+    };
+    url: '/api/v1/reports/t2-policy-register.csv';
+};
+
+export type reportsExportT2PolicyRegisterCsvErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type reportsExportT2PolicyRegisterCsvError = reportsExportT2PolicyRegisterCsvErrors[keyof reportsExportT2PolicyRegisterCsvErrors];
+
+export type reportsExportT2PolicyRegisterCsvResponses = {
+    /**
+     * Successful Response
+     */
+    200: string;
+};
+
+export type reportsExportT2PolicyRegisterCsvResponse = reportsExportT2PolicyRegisterCsvResponses[keyof reportsExportT2PolicyRegisterCsvResponses];
 
 export type agencyProfileReadPublicBrandingData = {
     body?: never;

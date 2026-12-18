@@ -262,13 +262,33 @@ class PolicyService:
             created_by_id=current_user_id,
         )
 
-        PolicyService.issue_risk_note(
+        issued_rn = PolicyService.issue_risk_note(
             session=session,
             policy=policy,
             product=product,
             risk_note_in=risk_note_in,
             supersede=False,
             created_by_id=current_user_id,
+            commit=False,
+        )
+
+        from app.services.policy_term import PolicyTermService
+
+        PolicyTermService.register_term(
+            session=session,
+            policy_id=policy.id,
+            coverage_start=coverage_start,
+            coverage_end=coverage_end,
+            sum_insured=(
+                Decimal(str(effective_snapshot["sum_insured"]))
+                if effective_snapshot.get("sum_insured") is not None
+                else None
+            ),
+            net_premium=result.net_premium,
+            total_premium=result.total_premium,
+            agreed_cover=PolicyService.to_numeric_dict(result.input_snapshot),
+            source_type="placement",
+            risk_note_id=issued_rn.id if issued_rn else None,
             commit=False,
         )
 
