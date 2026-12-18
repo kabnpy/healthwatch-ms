@@ -12,7 +12,6 @@ from app.models import (
     DocumentCreate,
     DocumentEntityType,
     DocumentType,
-    ProductLine,
     User,
     UserRole,
 )
@@ -226,9 +225,12 @@ class DocumentService:
             claim = session.get(Claim, entity_id)
             if claim is not None:
                 policy = session.get(Policy, claim.policy_id)
-        if policy is not None:
+        if policy is not None and policy.product_id is not None:
             product = session.get(Product, policy.product_id)
-            if product is not None and product.product_line == ProductLine.MEDICAL:
+            if (
+                product is not None
+                and "medical" in (product.class_of_insurance or "").lower()
+            ):
                 return "medical"
         return None
 

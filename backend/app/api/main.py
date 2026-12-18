@@ -19,6 +19,7 @@ from app.api.routes import (
     policies,
     private,
     products,
+    quotations,
     rate_tables,
     renewals,
     reports,
@@ -72,6 +73,7 @@ api_router.include_router(
     invoice_batches.router, prefix="/invoice-batches", tags=["invoice-batches"]
 )
 api_router.include_router(work_queue.router, prefix="/work-queue", tags=["work-queue"])
+api_router.include_router(quotations.router, prefix="/quotations", tags=["quotations"])
 api_router.include_router(reports.router, prefix="/reports", tags=["reports"])
 api_router.include_router(
     agency_profile.router, prefix="/agency-profile", tags=["agency-profile"]

@@ -1426,6 +1426,42 @@ export type CommissionSchedulesPublic = {
 };
 
 /**
+ * ConfirmPlacementRequest
+ */
+export type ConfirmPlacementRequest = {
+    /**
+     * Carrier Policy Number
+     */
+    carrier_policy_number?: string | null;
+    /**
+     * Carrier Confirmation Document Id
+     */
+    carrier_confirmation_document_id?: string | null;
+    /**
+     * Issue Risk Note
+     */
+    issue_risk_note?: boolean;
+};
+
+/**
+ * ConvertQuoteToPlacementRequest
+ */
+export type ConvertQuoteToPlacementRequest = {
+    /**
+     * Coverage Start
+     */
+    coverage_start: string;
+    /**
+     * Coverage End
+     */
+    coverage_end: string;
+    /**
+     * Client Instruction Note
+     */
+    client_instruction_note?: string | null;
+};
+
+/**
  * CoverageGapOrOverlap
  */
 export type CoverageGapOrOverlap = {
@@ -1498,6 +1534,58 @@ export type DashboardSummaryResponse = {
      * In Flight Renewals
      */
     in_flight_renewals: Array<DashboardInFlightRenewalItem>;
+};
+
+/**
+ * DirectPlacementCreate
+ */
+export type DirectPlacementCreate = {
+    /**
+     * Client Id
+     */
+    client_id: string;
+    /**
+     * Product Id
+     */
+    product_id: string;
+    /**
+     * Coverage Start
+     */
+    coverage_start: string;
+    /**
+     * Coverage End
+     */
+    coverage_end: string;
+    /**
+     * Sum Insured
+     */
+    sum_insured?: number | string | null;
+    /**
+     * Net Premium
+     */
+    net_premium?: number | string | null;
+    /**
+     * Taxes Total
+     */
+    taxes_total?: number | string | null;
+    /**
+     * Total Premium
+     */
+    total_premium: number | string;
+    /**
+     * Is Inclusive External
+     */
+    is_inclusive_external?: boolean;
+    /**
+     * Agreed Cover
+     */
+    agreed_cover?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Client Instruction Note
+     */
+    client_instruction_note?: string | null;
 };
 
 /**
@@ -2895,6 +2983,130 @@ export type PersistQuoteRequest = {
 };
 
 /**
+ * PlacementEntryPath
+ */
+export type PlacementEntryPath = 'direct' | 'from_quotation';
+
+/**
+ * PlacementRequestPublic
+ */
+export type PlacementRequestPublic = {
+    /**
+     * Created At
+     */
+    created_at?: string;
+    /**
+     * Updated At
+     */
+    updated_at?: string;
+    /**
+     * Deleted At
+     */
+    deleted_at?: string | null;
+    /**
+     * Deleted By Id
+     */
+    deleted_by_id?: string | null;
+    /**
+     * Internal Reference
+     */
+    internal_reference: string;
+    entry_path: PlacementEntryPath;
+    /**
+     * Client Id
+     */
+    client_id: string;
+    /**
+     * Insurer Id
+     */
+    insurer_id: string;
+    /**
+     * Product Id
+     */
+    product_id: string;
+    /**
+     * Quotation Opportunity Id
+     */
+    quotation_opportunity_id?: string | null;
+    /**
+     * Quotation Revision Id
+     */
+    quotation_revision_id?: string | null;
+    status?: PlacementStatus;
+    /**
+     * Coverage Start
+     */
+    coverage_start: string;
+    /**
+     * Coverage End
+     */
+    coverage_end: string;
+    /**
+     * Sum Insured
+     */
+    sum_insured?: string | null;
+    /**
+     * Net Premium
+     */
+    net_premium?: string | null;
+    /**
+     * Total Premium
+     */
+    total_premium: string;
+    /**
+     * Is Inclusive External
+     */
+    is_inclusive_external?: boolean;
+    /**
+     * Agreed Cover
+     */
+    agreed_cover?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Client Instruction Recorded At
+     */
+    client_instruction_recorded_at?: string | null;
+    /**
+     * Client Instruction Note
+     */
+    client_instruction_note?: string | null;
+    /**
+     * Submitted To Carrier At
+     */
+    submitted_to_carrier_at?: string | null;
+    /**
+     * Carrier Confirmation Document Id
+     */
+    carrier_confirmation_document_id?: string | null;
+    /**
+     * Carrier Policy Number
+     */
+    carrier_policy_number?: string | null;
+    /**
+     * Confirmed Policy Id
+     */
+    confirmed_policy_id?: string | null;
+    /**
+     * Confirmed Term Id
+     */
+    confirmed_term_id?: string | null;
+    /**
+     * Owner Id
+     */
+    owner_id?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+};
+
+/**
+ * PlacementStatus
+ */
+export type PlacementStatus = 'draft' | 'client_instructed' | 'submitted_to_carrier' | 'confirmed' | 'declined' | 'cancelled';
+
+/**
  * PoliciesPublic
  */
 export type PoliciesPublic = {
@@ -3660,6 +3872,251 @@ export type ProductsPublic = {
      */
     count: number;
 };
+
+/**
+ * QuotationOpportunityCreate
+ */
+export type QuotationOpportunityCreate = {
+    /**
+     * Client Id
+     */
+    client_id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Due Date
+     */
+    due_date?: string | null;
+};
+
+/**
+ * QuotationOpportunityPublic
+ */
+export type QuotationOpportunityPublic = {
+    /**
+     * Created At
+     */
+    created_at?: string;
+    /**
+     * Updated At
+     */
+    updated_at?: string;
+    /**
+     * Deleted At
+     */
+    deleted_at?: string | null;
+    /**
+     * Deleted By Id
+     */
+    deleted_by_id?: string | null;
+    /**
+     * Opportunity Number
+     */
+    opportunity_number: string;
+    /**
+     * Client Id
+     */
+    client_id: string;
+    /**
+     * Owner Id
+     */
+    owner_id?: string | null;
+    /**
+     * Title
+     */
+    title: string;
+    status?: QuotationStatus;
+    /**
+     * Accepted Revision Id
+     */
+    accepted_revision_id?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+};
+
+/**
+ * QuotationRevisionCreate
+ */
+export type QuotationRevisionCreate = {
+    source_type: QuotationSourceType;
+    /**
+     * Insurer Id
+     */
+    insurer_id: string;
+    /**
+     * Product Id
+     */
+    product_id: string;
+    /**
+     * External Reference
+     */
+    external_reference?: string | null;
+    /**
+     * Evidence Document Id
+     */
+    evidence_document_id?: string | null;
+    /**
+     * Premium Calculation Id
+     */
+    premium_calculation_id?: string | null;
+    /**
+     * Sum Insured
+     */
+    sum_insured?: number | string | null;
+    /**
+     * Net Premium
+     */
+    net_premium?: number | string | null;
+    /**
+     * Taxes Total
+     */
+    taxes_total?: number | string | null;
+    /**
+     * Total Premium
+     */
+    total_premium: number | string;
+    /**
+     * Is Inclusive External
+     */
+    is_inclusive_external?: boolean;
+    /**
+     * Valid Until
+     */
+    valid_until?: string | null;
+    /**
+     * Terms Snapshot
+     */
+    terms_snapshot?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Override Reason
+     */
+    override_reason?: string | null;
+    /**
+     * Supersedes Revision Id
+     */
+    supersedes_revision_id?: string | null;
+};
+
+/**
+ * QuotationRevisionPublic
+ */
+export type QuotationRevisionPublic = {
+    /**
+     * Created At
+     */
+    created_at?: string;
+    /**
+     * Updated At
+     */
+    updated_at?: string;
+    /**
+     * Deleted At
+     */
+    deleted_at?: string | null;
+    /**
+     * Deleted By Id
+     */
+    deleted_by_id?: string | null;
+    /**
+     * Opportunity Id
+     */
+    opportunity_id: string;
+    /**
+     * Revision Number
+     */
+    revision_number?: number;
+    source_type: QuotationSourceType;
+    /**
+     * Insurer Id
+     */
+    insurer_id: string;
+    /**
+     * Product Id
+     */
+    product_id: string;
+    /**
+     * External Reference
+     */
+    external_reference?: string | null;
+    /**
+     * Evidence Document Id
+     */
+    evidence_document_id?: string | null;
+    /**
+     * Premium Calculation Id
+     */
+    premium_calculation_id?: string | null;
+    /**
+     * Sum Insured
+     */
+    sum_insured?: string | null;
+    /**
+     * Net Premium
+     */
+    net_premium?: string | null;
+    /**
+     * Taxes Total
+     */
+    taxes_total?: string | null;
+    /**
+     * Total Premium
+     */
+    total_premium: string;
+    /**
+     * Is Inclusive External
+     */
+    is_inclusive_external?: boolean;
+    /**
+     * Valid Until
+     */
+    valid_until?: string | null;
+    /**
+     * Terms Snapshot
+     */
+    terms_snapshot?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Override Reason
+     */
+    override_reason?: string | null;
+    /**
+     * Superseded By Revision Id
+     */
+    superseded_by_revision_id?: string | null;
+    /**
+     * Is Accepted
+     */
+    is_accepted?: boolean;
+    /**
+     * Accepted At
+     */
+    accepted_at?: string | null;
+    /**
+     * Accepted By Id
+     */
+    accepted_by_id?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+};
+
+/**
+ * QuotationSourceType
+ */
+export type QuotationSourceType = 'external_carrier_offer' | 'schedule_quote' | 'negotiated_override';
+
+/**
+ * QuotationStatus
+ */
+export type QuotationStatus = 'open' | 'accepted' | 'placed' | 'lost' | 'expired';
 
 /**
  * RateBenefitCreate
@@ -4464,6 +4921,86 @@ export type SystemInfo = {
 };
 
 /**
+ * T1BusinessProductionResponse
+ */
+export type T1BusinessProductionResponse = {
+    /**
+     * Period Start
+     */
+    period_start?: string | null;
+    /**
+     * Period End
+     */
+    period_end?: string | null;
+    /**
+     * Transaction Count
+     */
+    transaction_count: number;
+    /**
+     * Total Premium
+     */
+    total_premium: string;
+    /**
+     * Rows
+     */
+    rows?: Array<T1BusinessProductionRow>;
+};
+
+/**
+ * T1BusinessProductionRow
+ */
+export type T1BusinessProductionRow = {
+    /**
+     * Term Id
+     */
+    term_id: string;
+    /**
+     * Policy Id
+     */
+    policy_id: string;
+    /**
+     * Policy Number
+     */
+    policy_number: string;
+    /**
+     * Client Id
+     */
+    client_id: string;
+    /**
+     * Client Name
+     */
+    client_name: string;
+    /**
+     * Insurer Name
+     */
+    insurer_name?: string | null;
+    /**
+     * Product Name
+     */
+    product_name?: string | null;
+    /**
+     * Source Type
+     */
+    source_type: string;
+    /**
+     * Coverage Start
+     */
+    coverage_start: string;
+    /**
+     * Coverage End
+     */
+    coverage_end: string;
+    /**
+     * Net Premium
+     */
+    net_premium?: string | null;
+    /**
+     * Total Premium
+     */
+    total_premium?: string | null;
+};
+
+/**
  * T2PolicyRegisterResponse
  */
 export type T2PolicyRegisterResponse = {
@@ -4637,6 +5174,82 @@ export type T6RenewalPerformanceRow = {
      * Loss Reason
      */
     loss_reason?: string | null;
+};
+
+/**
+ * T7QuotationConversionResponse
+ */
+export type T7QuotationConversionResponse = {
+    /**
+     * Total Opportunities
+     */
+    total_opportunities: number;
+    /**
+     * Accepted Count
+     */
+    accepted_count: number;
+    /**
+     * Placed Count
+     */
+    placed_count: number;
+    /**
+     * Lost Count
+     */
+    lost_count: number;
+    /**
+     * Open Count
+     */
+    open_count: number;
+    /**
+     * Rows
+     */
+    rows?: Array<T7QuotationConversionRow>;
+};
+
+/**
+ * T7QuotationConversionRow
+ */
+export type T7QuotationConversionRow = {
+    /**
+     * Opportunity Id
+     */
+    opportunity_id: string;
+    /**
+     * Opportunity Number
+     */
+    opportunity_number: string;
+    /**
+     * Client Id
+     */
+    client_id: string;
+    /**
+     * Client Name
+     */
+    client_name: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Revision Count
+     */
+    revision_count: number;
+    /**
+     * Accepted Revision Id
+     */
+    accepted_revision_id?: string | null;
+    /**
+     * Placement Id
+     */
+    placement_id?: string | null;
+    /**
+     * Confirmed Policy Id
+     */
+    confirmed_policy_id?: string | null;
 };
 
 /**
@@ -9096,6 +9709,276 @@ export type workQueueUpdateWorkQueueItemResponses = {
 
 export type workQueueUpdateWorkQueueItemResponse = workQueueUpdateWorkQueueItemResponses[keyof workQueueUpdateWorkQueueItemResponses];
 
+export type quotationsCreateQuotationOpportunityData = {
+    body: QuotationOpportunityCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/quotations/opportunities';
+};
+
+export type quotationsCreateQuotationOpportunityErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type quotationsCreateQuotationOpportunityError = quotationsCreateQuotationOpportunityErrors[keyof quotationsCreateQuotationOpportunityErrors];
+
+export type quotationsCreateQuotationOpportunityResponses = {
+    /**
+     * Successful Response
+     */
+    200: QuotationOpportunityPublic;
+};
+
+export type quotationsCreateQuotationOpportunityResponse = quotationsCreateQuotationOpportunityResponses[keyof quotationsCreateQuotationOpportunityResponses];
+
+export type quotationsReadQuotationRevisionsData = {
+    body?: never;
+    path: {
+        /**
+         * Opportunity Id
+         */
+        opportunity_id: string;
+    };
+    query?: never;
+    url: '/api/v1/quotations/opportunities/{opportunity_id}/revisions';
+};
+
+export type quotationsReadQuotationRevisionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type quotationsReadQuotationRevisionsError = quotationsReadQuotationRevisionsErrors[keyof quotationsReadQuotationRevisionsErrors];
+
+export type quotationsReadQuotationRevisionsResponses = {
+    /**
+     * Response Quotations-Read Quotation Revisions
+     *
+     * Successful Response
+     */
+    200: Array<QuotationRevisionPublic>;
+};
+
+export type quotationsReadQuotationRevisionsResponse = quotationsReadQuotationRevisionsResponses[keyof quotationsReadQuotationRevisionsResponses];
+
+export type quotationsAddQuotationRevisionData = {
+    body: QuotationRevisionCreate;
+    path: {
+        /**
+         * Opportunity Id
+         */
+        opportunity_id: string;
+    };
+    query?: never;
+    url: '/api/v1/quotations/opportunities/{opportunity_id}/revisions';
+};
+
+export type quotationsAddQuotationRevisionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type quotationsAddQuotationRevisionError = quotationsAddQuotationRevisionErrors[keyof quotationsAddQuotationRevisionErrors];
+
+export type quotationsAddQuotationRevisionResponses = {
+    /**
+     * Successful Response
+     */
+    200: QuotationRevisionPublic;
+};
+
+export type quotationsAddQuotationRevisionResponse = quotationsAddQuotationRevisionResponses[keyof quotationsAddQuotationRevisionResponses];
+
+export type quotationsAcceptQuotationRevisionData = {
+    body?: never;
+    path: {
+        /**
+         * Opportunity Id
+         */
+        opportunity_id: string;
+        /**
+         * Revision Id
+         */
+        revision_id: string;
+    };
+    query?: never;
+    url: '/api/v1/quotations/opportunities/{opportunity_id}/revisions/{revision_id}/accept';
+};
+
+export type quotationsAcceptQuotationRevisionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type quotationsAcceptQuotationRevisionError = quotationsAcceptQuotationRevisionErrors[keyof quotationsAcceptQuotationRevisionErrors];
+
+export type quotationsAcceptQuotationRevisionResponses = {
+    /**
+     * Successful Response
+     */
+    200: QuotationRevisionPublic;
+};
+
+export type quotationsAcceptQuotationRevisionResponse = quotationsAcceptQuotationRevisionResponses[keyof quotationsAcceptQuotationRevisionResponses];
+
+export type quotationsPreviewQuotationHtmlData = {
+    body?: never;
+    path: {
+        /**
+         * Opportunity Id
+         */
+        opportunity_id: string;
+        /**
+         * Revision Id
+         */
+        revision_id: string;
+    };
+    query?: never;
+    url: '/api/v1/quotations/opportunities/{opportunity_id}/revisions/{revision_id}/preview-html';
+};
+
+export type quotationsPreviewQuotationHtmlErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type quotationsPreviewQuotationHtmlError = quotationsPreviewQuotationHtmlErrors[keyof quotationsPreviewQuotationHtmlErrors];
+
+export type quotationsPreviewQuotationHtmlResponses = {
+    /**
+     * Successful Response
+     */
+    200: string;
+};
+
+export type quotationsPreviewQuotationHtmlResponse = quotationsPreviewQuotationHtmlResponses[keyof quotationsPreviewQuotationHtmlResponses];
+
+export type quotationsConvertQuotationToPlacementData = {
+    body: ConvertQuoteToPlacementRequest;
+    path: {
+        /**
+         * Opportunity Id
+         */
+        opportunity_id: string;
+    };
+    query?: never;
+    url: '/api/v1/quotations/opportunities/{opportunity_id}/convert';
+};
+
+export type quotationsConvertQuotationToPlacementErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type quotationsConvertQuotationToPlacementError = quotationsConvertQuotationToPlacementErrors[keyof quotationsConvertQuotationToPlacementErrors];
+
+export type quotationsConvertQuotationToPlacementResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlacementRequestPublic;
+};
+
+export type quotationsConvertQuotationToPlacementResponse = quotationsConvertQuotationToPlacementResponses[keyof quotationsConvertQuotationToPlacementResponses];
+
+export type quotationsCreateDirectPlacementData = {
+    body: DirectPlacementCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/quotations/placements/direct';
+};
+
+export type quotationsCreateDirectPlacementErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type quotationsCreateDirectPlacementError = quotationsCreateDirectPlacementErrors[keyof quotationsCreateDirectPlacementErrors];
+
+export type quotationsCreateDirectPlacementResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlacementRequestPublic;
+};
+
+export type quotationsCreateDirectPlacementResponse = quotationsCreateDirectPlacementResponses[keyof quotationsCreateDirectPlacementResponses];
+
+export type quotationsSubmitPlacementData = {
+    body?: never;
+    path: {
+        /**
+         * Placement Id
+         */
+        placement_id: string;
+    };
+    query?: never;
+    url: '/api/v1/quotations/placements/{placement_id}/submit';
+};
+
+export type quotationsSubmitPlacementErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type quotationsSubmitPlacementError = quotationsSubmitPlacementErrors[keyof quotationsSubmitPlacementErrors];
+
+export type quotationsSubmitPlacementResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlacementRequestPublic;
+};
+
+export type quotationsSubmitPlacementResponse = quotationsSubmitPlacementResponses[keyof quotationsSubmitPlacementResponses];
+
+export type quotationsConfirmPlacementData = {
+    body: ConfirmPlacementRequest;
+    path: {
+        /**
+         * Placement Id
+         */
+        placement_id: string;
+    };
+    query?: never;
+    url: '/api/v1/quotations/placements/{placement_id}/confirm';
+};
+
+export type quotationsConfirmPlacementErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type quotationsConfirmPlacementError = quotationsConfirmPlacementErrors[keyof quotationsConfirmPlacementErrors];
+
+export type quotationsConfirmPlacementResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlacementRequestPublic;
+};
+
+export type quotationsConfirmPlacementResponse = quotationsConfirmPlacementResponses[keyof quotationsConfirmPlacementResponses];
+
 export type reportsReadT2PolicyRegisterData = {
     body?: never;
     path?: never;
@@ -9263,6 +10146,158 @@ export type reportsExportT6RenewalPerformanceCsvResponses = {
 };
 
 export type reportsExportT6RenewalPerformanceCsvResponse = reportsExportT6RenewalPerformanceCsvResponses[keyof reportsExportT6RenewalPerformanceCsvResponses];
+
+export type reportsReadT1BusinessProductionData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Period Start
+         */
+        period_start?: string | null;
+        /**
+         * Period End
+         */
+        period_end?: string | null;
+        /**
+         * Insurer Id
+         */
+        insurer_id?: string | null;
+        /**
+         * Product Id
+         */
+        product_id?: string | null;
+    };
+    url: '/api/v1/reports/t1-business-production';
+};
+
+export type reportsReadT1BusinessProductionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type reportsReadT1BusinessProductionError = reportsReadT1BusinessProductionErrors[keyof reportsReadT1BusinessProductionErrors];
+
+export type reportsReadT1BusinessProductionResponses = {
+    /**
+     * Successful Response
+     */
+    200: T1BusinessProductionResponse;
+};
+
+export type reportsReadT1BusinessProductionResponse = reportsReadT1BusinessProductionResponses[keyof reportsReadT1BusinessProductionResponses];
+
+export type reportsExportT1BusinessProductionCsvData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Period Start
+         */
+        period_start?: string | null;
+        /**
+         * Period End
+         */
+        period_end?: string | null;
+        /**
+         * Insurer Id
+         */
+        insurer_id?: string | null;
+        /**
+         * Product Id
+         */
+        product_id?: string | null;
+    };
+    url: '/api/v1/reports/t1-business-production.csv';
+};
+
+export type reportsExportT1BusinessProductionCsvErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type reportsExportT1BusinessProductionCsvError = reportsExportT1BusinessProductionCsvErrors[keyof reportsExportT1BusinessProductionCsvErrors];
+
+export type reportsExportT1BusinessProductionCsvResponses = {
+    /**
+     * Successful Response
+     */
+    200: string;
+};
+
+export type reportsExportT1BusinessProductionCsvResponse = reportsExportT1BusinessProductionCsvResponses[keyof reportsExportT1BusinessProductionCsvResponses];
+
+export type reportsReadT7QuotationConversionData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Owner Id
+         */
+        owner_id?: string | null;
+        /**
+         * Status
+         */
+        status?: QuotationStatus | null;
+    };
+    url: '/api/v1/reports/t7-quotation-conversion';
+};
+
+export type reportsReadT7QuotationConversionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type reportsReadT7QuotationConversionError = reportsReadT7QuotationConversionErrors[keyof reportsReadT7QuotationConversionErrors];
+
+export type reportsReadT7QuotationConversionResponses = {
+    /**
+     * Successful Response
+     */
+    200: T7QuotationConversionResponse;
+};
+
+export type reportsReadT7QuotationConversionResponse = reportsReadT7QuotationConversionResponses[keyof reportsReadT7QuotationConversionResponses];
+
+export type reportsExportT7QuotationConversionCsvData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Owner Id
+         */
+        owner_id?: string | null;
+        /**
+         * Status
+         */
+        status?: QuotationStatus | null;
+    };
+    url: '/api/v1/reports/t7-quotation-conversion.csv';
+};
+
+export type reportsExportT7QuotationConversionCsvErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type reportsExportT7QuotationConversionCsvError = reportsExportT7QuotationConversionCsvErrors[keyof reportsExportT7QuotationConversionCsvErrors];
+
+export type reportsExportT7QuotationConversionCsvResponses = {
+    /**
+     * Successful Response
+     */
+    200: string;
+};
+
+export type reportsExportT7QuotationConversionCsvResponse = reportsExportT7QuotationConversionCsvResponses[keyof reportsExportT7QuotationConversionCsvResponses];
 
 export type agencyProfileReadPublicBrandingData = {
     body?: never;

@@ -118,6 +118,34 @@ class WorkQueueStatus(str, Enum):
     CANCELLED = "cancelled"
 
 
+class QuotationStatus(str, Enum):
+    OPEN = "open"
+    ACCEPTED = "accepted"
+    PLACED = "placed"
+    LOST = "lost"
+    EXPIRED = "expired"
+
+
+class QuotationSourceType(str, Enum):
+    EXTERNAL_CARRIER_OFFER = "external_carrier_offer"
+    SCHEDULE_QUOTE = "schedule_quote"
+    NEGOTIATED_OVERRIDE = "negotiated_override"
+
+
+class PlacementEntryPath(str, Enum):
+    DIRECT = "direct"
+    FROM_QUOTATION = "from_quotation"
+
+
+class PlacementStatus(str, Enum):
+    DRAFT = "draft"
+    CLIENT_INSTRUCTED = "client_instructed"
+    SUBMITTED_TO_CARRIER = "submitted_to_carrier"
+    CONFIRMED = "confirmed"
+    DECLINED = "declined"
+    CANCELLED = "cancelled"
+
+
 class TransactionType(str, Enum):
     NEW_BUSINESS = "New Business"
     RENEWAL = "Renewal"
@@ -1997,6 +2025,133 @@ class WorkQueueItemPublic(WorkQueueItemBase):
 class WorkQueueItemsPublic(SQLModel):
     data: list[WorkQueueItemPublic]
     count: int
+
+
+# ==========================================
+# Quotations & Placement Request Models
+# ==========================================
+
+
+class QuotationOpportunityBase(AuditMixin, SQLModel):
+    opportunity_number: str = Field(unique=True, index=True, max_length=64)
+    client_id: uuid.UUID = Field(foreign_key="client.id", index=True)
+    owner_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
+    title: str = Field(max_length=255)
+    status: QuotationStatus = Field(default=QuotationStatus.OPEN, index=True)
+    accepted_revision_id: uuid.UUID | None = Field(default=None, index=True)
+
+
+class QuotationOpportunity(QuotationOpportunityBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class QuotationOpportunityPublic(QuotationOpportunityBase):
+    id: uuid.UUID
+
+
+class QuotationOpportunitiesPublic(SQLModel):
+    data: list[QuotationOpportunityPublic]
+    count: int
+
+
+class QuotationRevisionBase(AuditMixin, SQLModel):
+    opportunity_id: uuid.UUID = Field(foreign_key="quotationopportunity.id", index=True)
+    revision_number: int = Field(default=1, ge=1)
+    source_type: QuotationSourceType = Field(index=True)
+    insurer_id: uuid.UUID = Field(foreign_key="insurer.id", index=True)
+    product_id: uuid.UUID = Field(foreign_key="product.id", index=True)
+    external_reference: str | None = Field(default=None, max_length=128)
+    evidence_document_id: uuid.UUID | None = Field(
+        default=None, foreign_key="document.id", index=True
+    )
+    premium_calculation_id: uuid.UUID | None = Field(
+        default=None, foreign_key="premiumcalculation.id", index=True
+    )
+    sum_insured: Decimal | None = Field(
+        default=None, sa_column=Column(Numeric(precision=15, scale=2), nullable=True)
+    )
+    net_premium: Decimal | None = Field(
+        default=None, sa_column=Column(Numeric(precision=15, scale=2), nullable=True)
+    )
+    taxes_total: Decimal | None = Field(
+        default=None, sa_column=Column(Numeric(precision=15, scale=2), nullable=True)
+    )
+    total_premium: Decimal = Field(sa_column=Column(Numeric(precision=15, scale=2)))
+    is_inclusive_external: bool = Field(default=False)
+    valid_until: date | None = None
+    terms_snapshot: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
+    override_reason: str | None = Field(default=None, max_length=500)
+    superseded_by_revision_id: uuid.UUID | None = Field(default=None, index=True)
+    is_accepted: bool = Field(default=False)
+    accepted_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    accepted_by_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", index=True
+    )
+
+
+class QuotationRevision(QuotationRevisionBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class QuotationRevisionPublic(QuotationRevisionBase):
+    id: uuid.UUID
+
+
+class PlacementRequestBase(AuditMixin, SQLModel):
+    internal_reference: str = Field(unique=True, index=True, max_length=64)
+    entry_path: PlacementEntryPath = Field(index=True)
+    client_id: uuid.UUID = Field(foreign_key="client.id", index=True)
+    insurer_id: uuid.UUID = Field(foreign_key="insurer.id", index=True)
+    product_id: uuid.UUID = Field(foreign_key="product.id", index=True)
+    quotation_opportunity_id: uuid.UUID | None = Field(
+        default=None, foreign_key="quotationopportunity.id", index=True
+    )
+    quotation_revision_id: uuid.UUID | None = Field(
+        default=None, foreign_key="quotationrevision.id", index=True
+    )
+    status: PlacementStatus = Field(default=PlacementStatus.DRAFT, index=True)
+    coverage_start: date
+    coverage_end: date
+    sum_insured: Decimal | None = Field(
+        default=None, sa_column=Column(Numeric(precision=15, scale=2), nullable=True)
+    )
+    net_premium: Decimal | None = Field(
+        default=None, sa_column=Column(Numeric(precision=15, scale=2), nullable=True)
+    )
+    total_premium: Decimal = Field(sa_column=Column(Numeric(precision=15, scale=2)))
+    is_inclusive_external: bool = Field(default=False)
+    agreed_cover: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
+    client_instruction_recorded_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    client_instruction_note: str | None = Field(default=None, max_length=500)
+    submitted_to_carrier_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    carrier_confirmation_document_id: uuid.UUID | None = Field(
+        default=None, foreign_key="document.id", index=True
+    )
+    carrier_policy_number: str | None = Field(default=None, max_length=128)
+    confirmed_policy_id: uuid.UUID | None = Field(
+        default=None, foreign_key="policy.id", index=True
+    )
+    confirmed_term_id: uuid.UUID | None = Field(
+        default=None, foreign_key="policyterm.id", index=True
+    )
+    owner_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
+
+
+class PlacementRequest(PlacementRequestBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class PlacementRequestPublic(PlacementRequestBase):
+    id: uuid.UUID
 
 
 # ==========================================
