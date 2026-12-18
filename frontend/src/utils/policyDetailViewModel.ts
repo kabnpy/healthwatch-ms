@@ -174,10 +174,7 @@ export function derivePolicyDetailViewModel(
 
   const summary = extractCoverSummary(latestRiskNote?.cover_snapshot)
   const rawSum = Number(
-    summary.sumInsured ||
-      vehicle?.insured_value ||
-      vehicle?.sum_insured ||
-      (isMedical ? 2_000_000 : Number(latestRiskNote?.net_premium || 0) * 20),
+    summary.sumInsured || vehicle?.insured_value || vehicle?.sum_insured || 0,
   )
 
   const firstLineItem = latestRiskNote?.invoice_line_items?.[0] as
