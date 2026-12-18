@@ -1,12 +1,12 @@
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 
 from app.api.deps import (
+    AdminUser,
     CurrentUser,
     SessionDep,
-    get_current_active_superuser,
 )
 from app.core.config import settings
 from app.models import (
@@ -15,10 +15,12 @@ from app.models import (
     UserCreate,
     UserPublic,
     UserRegister,
+    UserRole,
     UsersPublic,
     UserUpdate,
     UserUpdateMe,
 )
+from app.services.agency_profile import AgencyProfileService
 from app.services.user import (
     UserConflictError,
     UserValidationError,
@@ -31,10 +33,14 @@ router = APIRouter()
 
 @router.get(
     "/",
-    dependencies=[Depends(get_current_active_superuser)],
     response_model=UsersPublic,
 )
-def read_users(session: SessionDep, skip: int = 0, limit: int = 100) -> Any:
+def read_users(
+    session: SessionDep,
+    _current_user: AdminUser,
+    skip: int = 0,
+    limit: int = 100,
+) -> Any:
     """
     Retrieve users.
     """
@@ -43,9 +49,12 @@ def read_users(session: SessionDep, skip: int = 0, limit: int = 100) -> Any:
 
 
 @router.post(
-    "/", dependencies=[Depends(get_current_active_superuser)], response_model=UserPublic
+    "/",
+    response_model=UserPublic,
 )
-def create_user(*, session: SessionDep, user_in: UserCreate) -> Any:
+def create_user(
+    *, session: SessionDep, current_user: AdminUser, user_in: UserCreate
+) -> Any:
     """
     Create new user.
     """
@@ -53,6 +62,21 @@ def create_user(*, session: SessionDep, user_in: UserCreate) -> Any:
         user = user_service.create_user(session=session, user_create=user_in)
     except UserConflictError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+    AgencyProfileService.record_audit_event(
+        session=session,
+        event_type="user_created",
+        actor=current_user,
+        target_type="User",
+        target_id=str(user.id),
+        details={
+            "email": user.email,
+            "role": user.role.value,
+            "is_active": user.is_active,
+            "can_access_kyc": user.can_access_kyc,
+            "can_access_medical": user.can_access_medical,
+        },
+    )
 
     if settings.emails_enabled and user_in.email:
         email_data = generate_new_account_email(
@@ -146,7 +170,7 @@ def read_user_by_id(
     user = user_service.get_user_by_id(session=session, user_id=user_id)
     if user == current_user:
         return user
-    if not current_user.is_superuser:
+    if not current_user.is_superuser and current_user.role != UserRole.ADMIN:
         raise HTTPException(
             status_code=403,
             detail="The user doesn't have enough privileges",
@@ -156,12 +180,12 @@ def read_user_by_id(
 
 @router.patch(
     "/{user_id}",
-    dependencies=[Depends(get_current_active_superuser)],
     response_model=UserPublic,
 )
 def update_user(
     *,
     session: SessionDep,
+    current_user: AdminUser,
     user_id: uuid.UUID,
     user_in: UserUpdate,
 ) -> Any:
@@ -174,17 +198,54 @@ def update_user(
             status_code=404,
             detail="The user with this id does not exist in the system",
         )
+    before = {
+        "role": db_user.role.value,
+        "is_active": db_user.is_active,
+        "is_superuser": db_user.is_superuser,
+        "can_access_kyc": db_user.can_access_kyc,
+        "can_access_medical": db_user.can_access_medical,
+    }
     try:
-        return user_service.update_user(
+        updated = user_service.update_user(
             session=session, db_user=db_user, user_in=user_in
         )
     except UserConflictError as exc:
         raise HTTPException(status_code=409, detail=str(exc))
 
+    after = {
+        "role": updated.role.value,
+        "is_active": updated.is_active,
+        "is_superuser": updated.is_superuser,
+        "can_access_kyc": updated.can_access_kyc,
+        "can_access_medical": updated.can_access_medical,
+    }
+    changes = {
+        k: {"from": before[k], "to": after[k]} for k in before if before[k] != after[k]
+    }
+    if changes:
+        event_type = (
+            "user_deactivated"
+            if "is_active" in changes and not after["is_active"]
+            else (
+                "user_activated"
+                if "is_active" in changes and after["is_active"]
+                else "role_or_permission_changed"
+            )
+        )
+        AgencyProfileService.record_audit_event(
+            session=session,
+            event_type=event_type,
+            actor=current_user,
+            target_type="User",
+            target_id=str(updated.id),
+            details={"email": updated.email, "changes": changes},
+        )
+    return updated
 
-@router.delete("/{user_id}", dependencies=[Depends(get_current_active_superuser)])
+
+@router.delete("/{user_id}")
 def delete_user(
-    session: SessionDep, current_user: CurrentUser, user_id: uuid.UUID
+    session: SessionDep, current_user: AdminUser, user_id: uuid.UUID
 ) -> Message:
     """
     Delete a user.
@@ -196,5 +257,15 @@ def delete_user(
         raise HTTPException(
             status_code=403, detail="Super users are not allowed to delete themselves"
         )
+    deleted_email = user.email
+    deleted_id = str(user.id)
     user_service.delete_user(session=session, db_user=user)
+    AgencyProfileService.record_audit_event(
+        session=session,
+        event_type="user_deleted",
+        actor=current_user,
+        target_type="User",
+        target_id=deleted_id,
+        details={"email": deleted_email},
+    )
     return Message(message="User deleted successfully")

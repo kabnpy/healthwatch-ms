@@ -50,8 +50,13 @@ class PolicyValidationError(PolicyError):
     """Raised when policy or risk note input or rating validation fails."""
 
 
-def generate_risk_note_number() -> str:
-    return f"RN-{uuid.uuid4().hex[:12].upper()}"
+def generate_risk_note_number(session: Session | None = None) -> str:
+    prefix = "RN"
+    if session is not None:
+        from app.services.agency_profile import AgencyProfileService
+
+        prefix = AgencyProfileService.get_prefix(session, "risk_note_prefix", "RN")
+    return f"{prefix}-{uuid.uuid4().hex[:12].upper()}"
 
 
 def calculate_annual_renewal_period(
@@ -493,7 +498,7 @@ class PolicyService:
         if created_by_id:
             risk_note_in.created_by_id = created_by_id
         if not risk_note_in.risk_note_number:
-            risk_note_in.risk_note_number = generate_risk_note_number()
+            risk_note_in.risk_note_number = generate_risk_note_number(session)
 
         risk_note = RiskNote.model_validate(risk_note_in)
         session.add(risk_note)

@@ -808,9 +808,12 @@ class ClientLedgerService:
                 f"RiskNote(s) do not belong to client {bulk_in.client_id}: {', '.join(mismatched)}"
             )
 
+        from app.services.agency_profile import AgencyProfileService
+
+        inv_prefix = AgencyProfileService.get_prefix(session, "invoice_prefix", "INV")
         total_amount = sum((rn.total_amount for rn in risk_notes), Decimal("0.00"))
         invoice_in = InvoiceCreate(
-            invoice_number=f"INV-{uuid.uuid4().hex[:8].upper()}",
+            invoice_number=f"{inv_prefix}-{uuid.uuid4().hex[:8].upper()}",
             client_id=bulk_in.client_id,
             date_issued=bulk_in.date_issued,
             total_amount=total_amount,

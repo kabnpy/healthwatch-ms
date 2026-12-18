@@ -119,6 +119,268 @@ export type AdvisoryQuoteRequest = {
 };
 
 /**
+ * AgencyProfileBrandingPublic
+ */
+export type AgencyProfileBrandingPublic = {
+    /**
+     * Agency Name
+     */
+    agency_name: string;
+    /**
+     * Tagline
+     */
+    tagline?: string | null;
+    /**
+     * Currency
+     */
+    currency?: string;
+    /**
+     * Business Timezone
+     */
+    business_timezone?: string;
+};
+
+/**
+ * AgencyProfilePublic
+ */
+export type AgencyProfilePublic = {
+    /**
+     * Agency Name
+     */
+    agency_name?: string;
+    /**
+     * Legal Name
+     */
+    legal_name?: string | null;
+    /**
+     * Tagline
+     */
+    tagline?: string | null;
+    /**
+     * Physical Address
+     */
+    physical_address?: string | null;
+    /**
+     * Postal Address
+     */
+    postal_address?: string | null;
+    /**
+     * Phone
+     */
+    phone?: string | null;
+    /**
+     * Email
+     */
+    email?: string | null;
+    /**
+     * Accounts Email
+     */
+    accounts_email?: string | null;
+    /**
+     * Operations Email
+     */
+    operations_email?: string | null;
+    /**
+     * Kra Pin
+     */
+    kra_pin?: string | null;
+    /**
+     * Ira Registration
+     */
+    ira_registration?: string | null;
+    /**
+     * Mpesa Paybill
+     */
+    mpesa_paybill?: string | null;
+    /**
+     * Bank Name
+     */
+    bank_name?: string | null;
+    /**
+     * Bank Branch
+     */
+    bank_branch?: string | null;
+    /**
+     * Bank Account Name
+     */
+    bank_account_name?: string | null;
+    /**
+     * Bank Account Number
+     */
+    bank_account_number?: string | null;
+    /**
+     * Bank Swift Code
+     */
+    bank_swift_code?: string | null;
+    /**
+     * Risk Note Prefix
+     */
+    risk_note_prefix?: string;
+    /**
+     * Invoice Prefix
+     */
+    invoice_prefix?: string;
+    /**
+     * Credit Note Prefix
+     */
+    credit_note_prefix?: string;
+    /**
+     * Quotation Prefix
+     */
+    quotation_prefix?: string;
+    /**
+     * Claim Prefix
+     */
+    claim_prefix?: string;
+    /**
+     * Receipt Prefix
+     */
+    receipt_prefix?: string;
+    /**
+     * Default Reminder Days
+     */
+    default_reminder_days?: number;
+    /**
+     * Expiry Horizon Days
+     */
+    expiry_horizon_days?: Array<number>;
+    /**
+     * Currency
+     */
+    currency?: string;
+    /**
+     * Business Timezone
+     */
+    business_timezone?: string;
+    /**
+     * Id
+     */
+    id?: string | null;
+    /**
+     * Updated By Id
+     */
+    updated_by_id?: string | null;
+    /**
+     * Updated At
+     */
+    updated_at?: string | null;
+};
+
+/**
+ * AgencyProfileUpdate
+ */
+export type AgencyProfileUpdate = {
+    /**
+     * Agency Name
+     */
+    agency_name?: string | null;
+    /**
+     * Legal Name
+     */
+    legal_name?: string | null;
+    /**
+     * Tagline
+     */
+    tagline?: string | null;
+    /**
+     * Physical Address
+     */
+    physical_address?: string | null;
+    /**
+     * Postal Address
+     */
+    postal_address?: string | null;
+    /**
+     * Phone
+     */
+    phone?: string | null;
+    /**
+     * Email
+     */
+    email?: string | null;
+    /**
+     * Accounts Email
+     */
+    accounts_email?: string | null;
+    /**
+     * Operations Email
+     */
+    operations_email?: string | null;
+    /**
+     * Kra Pin
+     */
+    kra_pin?: string | null;
+    /**
+     * Ira Registration
+     */
+    ira_registration?: string | null;
+    /**
+     * Mpesa Paybill
+     */
+    mpesa_paybill?: string | null;
+    /**
+     * Bank Name
+     */
+    bank_name?: string | null;
+    /**
+     * Bank Branch
+     */
+    bank_branch?: string | null;
+    /**
+     * Bank Account Name
+     */
+    bank_account_name?: string | null;
+    /**
+     * Bank Account Number
+     */
+    bank_account_number?: string | null;
+    /**
+     * Bank Swift Code
+     */
+    bank_swift_code?: string | null;
+    /**
+     * Risk Note Prefix
+     */
+    risk_note_prefix?: string | null;
+    /**
+     * Invoice Prefix
+     */
+    invoice_prefix?: string | null;
+    /**
+     * Credit Note Prefix
+     */
+    credit_note_prefix?: string | null;
+    /**
+     * Quotation Prefix
+     */
+    quotation_prefix?: string | null;
+    /**
+     * Claim Prefix
+     */
+    claim_prefix?: string | null;
+    /**
+     * Receipt Prefix
+     */
+    receipt_prefix?: string | null;
+    /**
+     * Default Reminder Days
+     */
+    default_reminder_days?: number | null;
+    /**
+     * Expiry Horizon Days
+     */
+    expiry_horizon_days?: Array<number> | null;
+    /**
+     * Currency
+     */
+    currency?: string | null;
+    /**
+     * Business Timezone
+     */
+    business_timezone?: string | null;
+};
+
+/**
  * AgingBuckets
  */
 export type AgingBuckets = {
@@ -3146,6 +3408,60 @@ export type RiskNotesPublic = {
 };
 
 /**
+ * SecurityAuditLogPublic
+ */
+export type SecurityAuditLogPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Event Type
+     */
+    event_type: string;
+    /**
+     * Actor Id
+     */
+    actor_id?: string | null;
+    /**
+     * Actor Email
+     */
+    actor_email?: string | null;
+    /**
+     * Target Type
+     */
+    target_type: string;
+    /**
+     * Target Id
+     */
+    target_id?: string | null;
+    /**
+     * Details
+     */
+    details: {
+        [key: string]: unknown;
+    };
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * SecurityAuditLogsPublic
+ */
+export type SecurityAuditLogsPublic = {
+    /**
+     * Data
+     */
+    data: Array<SecurityAuditLogPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
  * SystemInfo
  */
 export type SystemInfo = {
@@ -3230,6 +3546,14 @@ export type UserCreate = {
     full_name?: string | null;
     role?: UserRole;
     /**
+     * Can Access Kyc
+     */
+    can_access_kyc?: boolean;
+    /**
+     * Can Access Medical
+     */
+    can_access_medical?: boolean;
+    /**
      * Password
      */
     password: string;
@@ -3256,6 +3580,14 @@ export type UserPublic = {
      */
     full_name?: string | null;
     role?: UserRole;
+    /**
+     * Can Access Kyc
+     */
+    can_access_kyc?: boolean;
+    /**
+     * Can Access Medical
+     */
+    can_access_medical?: boolean;
     /**
      * Id
      */
@@ -3294,22 +3626,30 @@ export type UserUpdate = {
      */
     email?: string | null;
     /**
+     * Password
+     */
+    password?: string | null;
+    /**
      * Is Active
      */
-    is_active?: boolean;
+    is_active?: boolean | null;
     /**
      * Is Superuser
      */
-    is_superuser?: boolean;
+    is_superuser?: boolean | null;
     /**
      * Full Name
      */
     full_name?: string | null;
-    role?: UserRole;
+    role?: UserRole | null;
     /**
-     * Password
+     * Can Access Kyc
      */
-    password?: string | null;
+    can_access_kyc?: boolean | null;
+    /**
+     * Can Access Medical
+     */
+    can_access_medical?: boolean | null;
 };
 
 /**
@@ -6715,6 +7055,105 @@ export type invoiceBatchesReadInvoiceBatchResponses = {
 };
 
 export type invoiceBatchesReadInvoiceBatchResponse = invoiceBatchesReadInvoiceBatchResponses[keyof invoiceBatchesReadInvoiceBatchResponses];
+
+export type agencyProfileReadPublicBrandingData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/agency-profile/branding';
+};
+
+export type agencyProfileReadPublicBrandingResponses = {
+    /**
+     * Successful Response
+     */
+    200: AgencyProfileBrandingPublic;
+};
+
+export type agencyProfileReadPublicBrandingResponse = agencyProfileReadPublicBrandingResponses[keyof agencyProfileReadPublicBrandingResponses];
+
+export type agencyProfileReadAgencyProfileData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/agency-profile/';
+};
+
+export type agencyProfileReadAgencyProfileResponses = {
+    /**
+     * Successful Response
+     */
+    200: AgencyProfilePublic;
+};
+
+export type agencyProfileReadAgencyProfileResponse = agencyProfileReadAgencyProfileResponses[keyof agencyProfileReadAgencyProfileResponses];
+
+export type agencyProfileUpdateAgencyProfileData = {
+    body: AgencyProfileUpdate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/agency-profile/';
+};
+
+export type agencyProfileUpdateAgencyProfileErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type agencyProfileUpdateAgencyProfileError = agencyProfileUpdateAgencyProfileErrors[keyof agencyProfileUpdateAgencyProfileErrors];
+
+export type agencyProfileUpdateAgencyProfileResponses = {
+    /**
+     * Successful Response
+     */
+    200: AgencyProfilePublic;
+};
+
+export type agencyProfileUpdateAgencyProfileResponse = agencyProfileUpdateAgencyProfileResponses[keyof agencyProfileUpdateAgencyProfileResponses];
+
+export type agencyProfileReadSecurityAuditLogsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Event Type
+         */
+        event_type?: string | null;
+        /**
+         * Target Type
+         */
+        target_type?: string | null;
+    };
+    url: '/api/v1/agency-profile/audit-logs';
+};
+
+export type agencyProfileReadSecurityAuditLogsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type agencyProfileReadSecurityAuditLogsError = agencyProfileReadSecurityAuditLogsErrors[keyof agencyProfileReadSecurityAuditLogsErrors];
+
+export type agencyProfileReadSecurityAuditLogsResponses = {
+    /**
+     * Successful Response
+     */
+    200: SecurityAuditLogsPublic;
+};
+
+export type agencyProfileReadSecurityAuditLogsResponse = agencyProfileReadSecurityAuditLogsResponses[keyof agencyProfileReadSecurityAuditLogsResponses];
 
 export type documentJobsReadDocumentJobsData = {
     body?: never;

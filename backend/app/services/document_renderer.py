@@ -25,6 +25,7 @@ from app.models import (
     get_datetime_utc,
 )
 from app.schemas import MotorPrivateRiskDetails
+from app.services.agency_profile import AgencyProfileService
 from app.services.client_ledger import ClientLedgerService
 
 logger = logging.getLogger(__name__)
@@ -285,8 +286,12 @@ class DocumentRenderer:
         )
 
         rn_number = risk_note.risk_note_number or risk_note.id
+        agency = AgencyProfileService.to_document_snapshot(
+            AgencyProfileService.get_profile(session)
+        )
         snapshot: dict[str, Any] = {
             "found": True,
+            "agency": agency,
             "entity_type": DocumentEntityType.RISK_NOTE.value,
             "entity_id": str(risk_note.id),
             "filename": f"RiskNote_{rn_number}.pdf",
@@ -363,8 +368,12 @@ class DocumentRenderer:
                 Decimal("0.01"), rounding=ROUND_HALF_UP
             )
         )
+        agency = AgencyProfileService.to_document_snapshot(
+            AgencyProfileService.get_profile(session)
+        )
         snapshot: dict[str, Any] = {
             "found": True,
+            "agency": agency,
             "entity_type": DocumentEntityType.CLIENT.value,
             "entity_id": str(inv_entity_id),
             "filename": f"Invoice_{inv_number}.pdf",
@@ -425,8 +434,12 @@ class DocumentRenderer:
             }
 
         client_slug = client_name.replace(" ", "_")
+        agency = AgencyProfileService.to_document_snapshot(
+            AgencyProfileService.get_profile(session)
+        )
         snapshot: dict[str, Any] = {
             "found": found,
+            "agency": agency,
             "entity_type": DocumentEntityType.CLIENT.value,
             "entity_id": str(client_id_val),
             "filename": f"Statement_{client_slug}_{client_id_val}.pdf",
@@ -516,9 +529,10 @@ class DocumentRenderer:
             )
 
         fallback_title = f"Document {resource_type.value}"
+        agency = snapshot.get("agency") or AgencyProfileService.default_snapshot()
         rendered_html = (
             f"<!DOCTYPE html><html><body><h1>{fallback_title}</h1>"
-            "<p>Rendered via HealthWatch MS document pipeline.</p></body></html>"
+            f"<p>Rendered via {agency.get('agency_name', 'Insurance Agency')} document pipeline.</p></body></html>"
         )
         return RenderedDocument(
             html=rendered_html,
@@ -592,9 +606,11 @@ class DocumentRenderer:
         stamp_dt = snapshot.get("stamp_date", "")
         include_digital_stamp = bool(snapshot.get("include_digital_stamp", True))
 
+        agency = snapshot.get("agency") or AgencyProfileService.default_snapshot()
         rendered_html = cls.render_template_html(
             "risk_note.html",
             {
+                "agency": agency,
                 "risk_note": risk_note,
                 "policy": policy,
                 "client": client,
@@ -696,9 +712,11 @@ class DocumentRenderer:
         inv_date_str = snapshot.get("invoice_date_formatted", "")
         due_date_str = snapshot.get("due_date_formatted", "")
 
+        agency = snapshot.get("agency") or AgencyProfileService.default_snapshot()
         rendered_html = cls.render_template_html(
             "invoice.html",
             {
+                "agency": agency,
                 "invoice": invoice,
                 "client": client,
                 "policy": policy,
@@ -782,9 +800,11 @@ class DocumentRenderer:
         has_unallocated_credits = Decimal(
             str(statement_data.get("unallocated_credits") or "0.00")
         ) > Decimal("0.00")
+        agency = snapshot.get("agency") or AgencyProfileService.default_snapshot()
         rendered_html = cls.render_template_html(
             "statement.html",
             {
+                "agency": agency,
                 "statement": statement_data,
                 "has_unallocated_credits": has_unallocated_credits,
                 "generated_at": get_datetime_utc().strftime("%Y-%m-%d %H:%M:%S UTC"),

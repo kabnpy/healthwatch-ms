@@ -35,6 +35,13 @@ def test_render_statement_with_snapshot_override(db: Session) -> None:
             "net_outstanding_balance": "10000.00",
             "invoice_count": 2,
             "allocation_count": 1,
+            "agency": {
+                "agency_name": "Test Agency",
+                "mpesa_paybill": "522522",
+                "bank_name": "NCBA Bank Kenya",
+                "bank_branch": "Kenyatta Avenue",
+                "bank_account_number": "1002345678",
+            },
         },
     )
     result = DocumentRenderer.render_html(
@@ -141,6 +148,19 @@ def test_render_invoice_from_db(db: Session) -> None:
         session=db,
         resource_type=DocumentJobResourceType.INVOICE,
         resource_id=invoice.id,
+        snapshot_override={
+            "agency": {
+                "agency_name": "Test Agency",
+                "legal_name": "Test Agency Ltd",
+                "mpesa_paybill": "522522",
+                "bank_name": "NCBA Bank Kenya",
+                "bank_branch": "Kenyatta Avenue",
+                "bank_account_name": "Test Agency Ltd",
+                "bank_account_number": "1002345678",
+                "bank_swift_code": "NCBAKENA",
+                "accounts_email": "accounts@testagency.co.ke",
+            }
+        },
     )
     result = DocumentRenderer.render_html(
         snapshot, resource_type=DocumentJobResourceType.INVOICE
@@ -182,6 +202,19 @@ def test_render_invoice_omits_duplicate_agency_row_and_renders_balance_due_and_r
         session=db,
         resource_type=DocumentJobResourceType.INVOICE,
         resource_id=invoice.id,
+        snapshot_override={
+            "agency": {
+                "agency_name": "Test Agency",
+                "legal_name": "Test Agency Ltd",
+                "mpesa_paybill": "522522",
+                "bank_name": "NCBA Bank Kenya",
+                "bank_branch": "Kenyatta Avenue",
+                "bank_account_name": "Test Agency Ltd",
+                "bank_account_number": "1002345678",
+                "bank_swift_code": "NCBAKENA",
+                "accounts_email": "accounts@testagency.co.ke",
+            }
+        },
     )
     result = DocumentRenderer.render_html(
         snapshot, resource_type=DocumentJobResourceType.INVOICE
@@ -463,6 +496,13 @@ def test_render_statement_mpesa_invoice_number_ledger_activity_and_date_fallback
             "net_outstanding_balance": "30000.00",
             "invoice_count": 2,
             "allocation_count": 1,
+            "agency": {
+                "agency_name": "Test Agency",
+                "mpesa_paybill": "522522",
+                "bank_name": "NCBA Bank Kenya",
+                "bank_branch": "Kenyatta Avenue",
+                "bank_account_number": "1002345678",
+            },
         },
     )
     result = DocumentRenderer.render_html(
@@ -778,6 +818,19 @@ def test_build_invoice_snapshot_populates_line_items_and_amount_paid(
         session=db,
         resource_type=DocumentJobResourceType.INVOICE,
         resource_id=invoice.id,
+        snapshot_override={
+            "agency": {
+                "agency_name": "Test Agency",
+                "legal_name": "Test Agency Ltd",
+                "mpesa_paybill": "522522",
+                "bank_name": "NCBA Bank Kenya",
+                "bank_branch": "Kenyatta Avenue",
+                "bank_account_name": "Test Agency Ltd",
+                "bank_account_number": "1002345678",
+                "bank_swift_code": "NCBAKENA",
+                "accounts_email": "accounts@testagency.co.ke",
+            }
+        },
     )
     assert len(snapshot["invoice"]["line_items"]) == 1
     assert (

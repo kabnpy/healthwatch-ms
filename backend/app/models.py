@@ -3,6 +3,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from enum import Enum
 from typing import Any, Literal
+from zoneinfo import ZoneInfo
 
 from pydantic import ConfigDict, EmailStr
 from sqlalchemy import JSON, Column, DateTime, Numeric
@@ -13,6 +14,9 @@ from sqlmodel import Field, Relationship, SQLModel
 # ==========================================
 
 
+NAIROBI_TZ = ZoneInfo("Africa/Nairobi")
+
+
 def get_datetime_utc() -> datetime:
     """Return the current time as a timezone-aware UTC datetime.
 
@@ -20,6 +24,14 @@ def get_datetime_utc() -> datetime:
         The current UTC datetime with tzinfo set.
     """
     return datetime.now(UTC)
+
+
+def get_nairobi_today(now_utc: datetime | None = None) -> date:
+    """Return the current business date in Africa/Nairobi (EAT, UTC+3)."""
+    ref = now_utc or get_datetime_utc()
+    if ref.tzinfo is None:
+        ref = ref.replace(tzinfo=UTC)
+    return ref.astimezone(NAIROBI_TZ).date()
 
 
 class AuditMixin(SQLModel):
@@ -245,6 +257,8 @@ class UserBase(SQLModel):
     is_superuser: bool = False
     full_name: str | None = Field(default=None, max_length=255)
     role: UserRole = Field(default=UserRole.VIEWER)
+    can_access_kyc: bool = Field(default=False)
+    can_access_medical: bool = Field(default=False)
 
 
 class UserCreate(UserBase):
@@ -257,9 +271,15 @@ class UserRegister(SQLModel):
     full_name: str | None = Field(default=None, max_length=255)
 
 
-class UserUpdate(UserBase):
-    email: EmailStr | None = Field(default=None, max_length=255)  # type: ignore
+class UserUpdate(SQLModel):
+    email: EmailStr | None = Field(default=None, max_length=255)
     password: str | None = Field(default=None, min_length=8, max_length=128)
+    is_active: bool | None = None
+    is_superuser: bool | None = None
+    full_name: str | None = Field(default=None, max_length=255)
+    role: UserRole | None = None
+    can_access_kyc: bool | None = None
+    can_access_medical: bool | None = None
 
 
 class UserUpdateMe(SQLModel):
@@ -1545,6 +1565,127 @@ class DocumentJob(DocumentJobBase, table=True):
 
 class DocumentJobsPublic(SQLModel):
     data: list[DocumentJobPublic]
+    count: int
+
+
+# ==========================================
+# Agency Profile & Security Audit Models
+# ==========================================
+
+
+class AgencyProfileBase(SQLModel):
+    agency_name: str = Field(default="Insurance Agency", max_length=255)
+    legal_name: str | None = Field(default=None, max_length=255)
+    tagline: str | None = Field(default="Licensed Insurance Agency", max_length=255)
+    physical_address: str | None = Field(default=None, max_length=500)
+    postal_address: str | None = Field(default=None, max_length=255)
+    phone: str | None = Field(default=None, max_length=64)
+    email: str | None = Field(default=None, max_length=255)
+    accounts_email: str | None = Field(default=None, max_length=255)
+    operations_email: str | None = Field(default=None, max_length=255)
+    kra_pin: str | None = Field(default=None, max_length=64)
+    ira_registration: str | None = Field(default=None, max_length=128)
+    mpesa_paybill: str | None = Field(default=None, max_length=64)
+    bank_name: str | None = Field(default=None, max_length=128)
+    bank_branch: str | None = Field(default=None, max_length=128)
+    bank_account_name: str | None = Field(default=None, max_length=255)
+    bank_account_number: str | None = Field(default=None, max_length=64)
+    bank_swift_code: str | None = Field(default=None, max_length=32)
+    risk_note_prefix: str = Field(default="RN", max_length=16)
+    invoice_prefix: str = Field(default="INV", max_length=16)
+    credit_note_prefix: str = Field(default="CN", max_length=16)
+    quotation_prefix: str = Field(default="QT", max_length=16)
+    claim_prefix: str = Field(default="CLM", max_length=16)
+    receipt_prefix: str = Field(default="RCP", max_length=16)
+    default_reminder_days: int = Field(default=30, ge=1, le=365)
+    expiry_horizon_days: list[int] = Field(
+        default_factory=lambda: [30, 60, 90],
+        sa_column=Column(JSON),
+    )
+    currency: str = Field(default="KES", max_length=8)
+    business_timezone: str = Field(default="Africa/Nairobi", max_length=64)
+
+
+class AgencyProfile(AuditMixin, AgencyProfileBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    singleton_key: str = Field(
+        default="default", unique=True, index=True, max_length=32
+    )
+    updated_by_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", index=True
+    )
+
+
+class AgencyProfilePublic(AgencyProfileBase):
+    id: uuid.UUID | None = None
+    updated_by_id: uuid.UUID | None = None
+    updated_at: datetime | None = None
+
+
+class AgencyProfileBrandingPublic(SQLModel):
+    agency_name: str
+    tagline: str | None = None
+    currency: str = "KES"
+    business_timezone: str = "Africa/Nairobi"
+
+
+class AgencyProfileUpdate(SQLModel):
+    agency_name: str | None = Field(default=None, max_length=255)
+    legal_name: str | None = Field(default=None, max_length=255)
+    tagline: str | None = Field(default=None, max_length=255)
+    physical_address: str | None = Field(default=None, max_length=500)
+    postal_address: str | None = Field(default=None, max_length=255)
+    phone: str | None = Field(default=None, max_length=64)
+    email: str | None = Field(default=None, max_length=255)
+    accounts_email: str | None = Field(default=None, max_length=255)
+    operations_email: str | None = Field(default=None, max_length=255)
+    kra_pin: str | None = Field(default=None, max_length=64)
+    ira_registration: str | None = Field(default=None, max_length=128)
+    mpesa_paybill: str | None = Field(default=None, max_length=64)
+    bank_name: str | None = Field(default=None, max_length=128)
+    bank_branch: str | None = Field(default=None, max_length=128)
+    bank_account_name: str | None = Field(default=None, max_length=255)
+    bank_account_number: str | None = Field(default=None, max_length=64)
+    bank_swift_code: str | None = Field(default=None, max_length=32)
+    risk_note_prefix: str | None = Field(default=None, max_length=16)
+    invoice_prefix: str | None = Field(default=None, max_length=16)
+    credit_note_prefix: str | None = Field(default=None, max_length=16)
+    quotation_prefix: str | None = Field(default=None, max_length=16)
+    claim_prefix: str | None = Field(default=None, max_length=16)
+    receipt_prefix: str | None = Field(default=None, max_length=16)
+    default_reminder_days: int | None = Field(default=None, ge=1, le=365)
+    expiry_horizon_days: list[int] | None = None
+    currency: str | None = Field(default=None, max_length=8)
+    business_timezone: str | None = Field(default=None, max_length=64)
+
+
+class SecurityAuditLog(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    event_type: str = Field(index=True, max_length=64)
+    actor_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
+    actor_email: str | None = Field(default=None, max_length=255)
+    target_type: str = Field(index=True, max_length=64)
+    target_id: str | None = Field(default=None, index=True, max_length=64)
+    details: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False, index=True),
+    )
+
+
+class SecurityAuditLogPublic(SQLModel):
+    id: uuid.UUID
+    event_type: str
+    actor_id: uuid.UUID | None = None
+    actor_email: str | None = None
+    target_type: str
+    target_id: str | None = None
+    details: dict[str, Any]
+    created_at: datetime
+
+
+class SecurityAuditLogsPublic(SQLModel):
+    data: list[SecurityAuditLogPublic]
     count: int
 
 

@@ -592,14 +592,20 @@
         </svg>
       </div>
       <div>
-        <div class="brand-title">HealthWatch Insurance Agency</div>
-        <div class="brand-sub">Licensed Insurance Agency</div>
+        <div class="brand-title">{{ agency.agency_name if agency else "Insurance Agency" }}</div>
+        <div class="brand-sub">{{ agency.tagline if agency and agency.tagline else "Licensed Insurance Agency" }}</div>
       </div>
     </div>
     <div class="agency-credentials">
-      <div>Hughes Building, 4th Floor, Kenyatta Avenue, P.O. Box 45123 - 00100 Nairobi</div>
-      <div>Tel: +254 (0) 20 2212345, Email: operations@healthwatch.co.ke</div>
-      <div><strong>KRA PIN:</strong> P051234567Z, <strong>IRA Reg:</strong> IRA/05/2048/2026</div>
+      {% if agency and (agency.physical_address or agency.postal_address) %}
+      <div>{{ agency.physical_address or "" }}{% if agency.physical_address and agency.postal_address %}, {% endif %}{{ agency.postal_address or "" }}</div>
+      {% endif %}
+      {% if agency and (agency.phone or agency.operations_email or agency.email) %}
+      <div>{% if agency.phone %}Tel: {{ agency.phone }}{% endif %}{% if agency.phone and (agency.operations_email or agency.email) %}, {% endif %}{% if agency.operations_email or agency.email %}Email: {{ agency.operations_email or agency.email }}{% endif %}</div>
+      {% endif %}
+      {% if agency and (agency.kra_pin or agency.ira_registration) %}
+      <div>{% if agency.kra_pin %}<strong>KRA PIN:</strong> {{ agency.kra_pin }}{% endif %}{% if agency.kra_pin and agency.ira_registration %}, {% endif %}{% if agency.ira_registration %}<strong>IRA Reg:</strong> {{ agency.ira_registration }}{% endif %}</div>
+      {% endif %}
     </div>
   </header>
 
@@ -791,7 +797,7 @@
     <!-- 8. EXECUTION & OFFICIAL SEAL -->
     <div class="auth-container">
       <div class="signatory-details">
-        <div>Issued by: <strong>HealthWatch Insurance Agency</strong></div>
+        <div>Issued by: <strong>{{ agency.agency_name if agency else "Insurance Agency" }}</strong></div>
         <div>Issue Date: <strong>{{ stamp_date or generated_at or "Pending Issue" }}</strong></div>
         {% if risk_note.status in ['Issued', 'Active'] and include_digital_stamp %}
         <div class="certification-line">
@@ -806,7 +812,7 @@
 
   <!-- 9. STATUTORY REGULATORY NOTICE -->
   <footer class="legal-notice">
-    <strong>Statutory Notice:</strong> This Risk Note confirms insurance cover placed with the named Insurer under the Insurance Act (Cap 487, Laws of Kenya). Under Section 156A (Cash and Carry), cover takes effect upon receipt of cleared premium or an approved premium financing agreement. HealthWatch Insurance Agency acts as an intermediary for licensed insurers.
+    <strong>Statutory Notice:</strong> This Risk Note confirms insurance cover placed with the named Insurer under the Insurance Act (Cap 487, Laws of Kenya). Under Section 156A (Cash and Carry), cover takes effect upon receipt of cleared premium or an approved premium financing agreement. {{ agency.agency_name if agency else "The agency" }} acts as an intermediary for licensed insurers.
   </footer>
 
 </body>

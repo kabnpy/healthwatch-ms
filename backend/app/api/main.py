@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api.routes import (
     activities,
+    agency_profile,
     calculations,
     claims,
     clients,
@@ -67,6 +68,9 @@ api_router.include_router(
 api_router.include_router(statements.router, prefix="/statements", tags=["statements"])
 api_router.include_router(
     invoice_batches.router, prefix="/invoice-batches", tags=["invoice-batches"]
+)
+api_router.include_router(
+    agency_profile.router, prefix="/agency-profile", tags=["agency-profile"]
 )
 api_router.include_router(
     document_jobs.router, prefix="/document-jobs", tags=["document-jobs"]

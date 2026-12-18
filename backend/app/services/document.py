@@ -7,7 +7,25 @@ from typing import Any, BinaryIO
 from sqlmodel import Session, func, select
 
 from app.core.storage import StorageProvider, storage
-from app.models import Document, DocumentCreate
+from app.models import (
+    Document,
+    DocumentCreate,
+    DocumentEntityType,
+    DocumentType,
+    ProductLine,
+    User,
+    UserRole,
+)
+from app.services.agency_profile import AgencyProfileService
+
+KYC_DOCUMENT_TYPES: frozenset[str] = frozenset(
+    {
+        DocumentType.KRA_PIN_CERTIFICATE.value,
+        DocumentType.NATIONAL_ID_PASSPORT.value,
+        DocumentType.CERTIFICATE_OF_INCORPORATION.value,
+        DocumentType.UTILITY_BILL.value,
+    }
+)
 
 
 class DocumentNotFoundError(LookupError):
@@ -20,6 +38,10 @@ class DocumentValidationError(ValueError):
 
 class DocumentConflictError(ValueError):
     """Raised when a document operation conflicts with domain invariants (e.g. ADR-0006)."""
+
+
+class DocumentAccessDeniedError(PermissionError):
+    """Raised when a user lacks permission to access a sensitive KYC or medical document."""
 
 
 @dataclass(frozen=True)
@@ -181,31 +203,143 @@ class DocumentService:
         )
 
     @staticmethod
+    def classify_sensitivity(
+        *,
+        session: Session,
+        document_type: str,
+        entity_type: str,
+        entity_id: uuid.UUID,
+        doc_metadata: dict[str, Any] | None = None,
+    ) -> str | None:
+        """Return 'kyc', 'medical', or None for a document."""
+        meta = doc_metadata or {}
+        if meta.get("sensitivity") in ("kyc", "medical"):
+            return str(meta["sensitivity"])
+        if document_type in KYC_DOCUMENT_TYPES:
+            return "kyc"
+        from app.models import Claim, Policy, Product
+
+        policy: Policy | None = None
+        if entity_type == DocumentEntityType.POLICY.value:
+            policy = session.get(Policy, entity_id)
+        elif entity_type == DocumentEntityType.CLAIM.value:
+            claim = session.get(Claim, entity_id)
+            if claim is not None:
+                policy = session.get(Policy, claim.policy_id)
+        if policy is not None:
+            product = session.get(Product, policy.product_id)
+            if product is not None and product.product_line == ProductLine.MEDICAL:
+                return "medical"
+        return None
+
+    @classmethod
+    def check_user_can_access(
+        cls,
+        *,
+        session: Session,
+        user: User,
+        document: Document,
+        action: str = "read",
+        audit: bool = True,
+    ) -> None:
+        """Enforce KYC and medical document access controls and record audit logs."""
+        sensitivity = cls.classify_sensitivity(
+            session=session,
+            document_type=document.document_type,
+            entity_type=document.entity_type,
+            entity_id=document.entity_id,
+            doc_metadata=document.doc_metadata,
+        )
+        if sensitivity is None:
+            return
+
+        is_admin = user.is_superuser or user.role == UserRole.ADMIN
+        allowed = is_admin or (
+            (sensitivity == "kyc" and user.can_access_kyc)
+            or (sensitivity == "medical" and user.can_access_medical)
+        )
+        if not allowed:
+            if audit:
+                AgencyProfileService.record_audit_event(
+                    session=session,
+                    event_type="sensitive_document_denied",
+                    actor=user,
+                    target_type="Document",
+                    target_id=str(document.id),
+                    details={
+                        "sensitivity": sensitivity,
+                        "action": action,
+                        "document_type": document.document_type,
+                        "entity_type": document.entity_type,
+                        "entity_id": str(document.entity_id),
+                    },
+                )
+            raise DocumentAccessDeniedError(
+                f"User lacks {sensitivity.upper()} document access permission."
+            )
+
+        if audit and action in ("read", "download"):
+            AgencyProfileService.record_audit_event(
+                session=session,
+                event_type="sensitive_document_accessed",
+                actor=user,
+                target_type="Document",
+                target_id=str(document.id),
+                details={
+                    "sensitivity": sensitivity,
+                    "action": action,
+                    "document_type": document.document_type,
+                    "entity_type": document.entity_type,
+                    "entity_id": str(document.entity_id),
+                },
+            )
+
+    @staticmethod
     def get_document(*, session: Session, document_id: uuid.UUID) -> Document | None:
         """Fetch a Document by primary key."""
         return session.get(Document, document_id)
 
-    @staticmethod
+    @classmethod
     def list_documents(
+        cls,
         *,
         session: Session,
         skip: int = 0,
         limit: int = 100,
         entity_id: uuid.UUID | None = None,
         entity_type: str | None = None,
+        user: User | None = None,
     ) -> tuple[list[Document], int]:
-        """Return paginated Documents matching optional entity filters and their total count."""
+        """Return paginated Documents matching optional entity filters and user sensitivity scope."""
         statement = select(Document)
         if entity_id:
             statement = statement.where(Document.entity_id == entity_id)
         if entity_type:
             statement = statement.where(Document.entity_type == entity_type)
 
-        count = session.exec(
-            select(func.count()).select_from(statement.subquery())
-        ).one()
-        items = list(session.exec(statement.offset(skip).limit(limit)).all())
-        return items, count
+        if user is None or user.is_superuser or user.role == UserRole.ADMIN:
+            count = session.exec(
+                select(func.count()).select_from(statement.subquery())
+            ).one()
+            items = list(session.exec(statement.offset(skip).limit(limit)).all())
+            return items, count
+
+        all_items = list(session.exec(statement).all())
+        visible: list[Document] = []
+        for doc in all_items:
+            sensitivity = cls.classify_sensitivity(
+                session=session,
+                document_type=doc.document_type,
+                entity_type=doc.entity_type,
+                entity_id=doc.entity_id,
+                doc_metadata=doc.doc_metadata,
+            )
+            if sensitivity == "kyc" and not user.can_access_kyc:
+                continue
+            if sensitivity == "medical" and not user.can_access_medical:
+                continue
+            visible.append(doc)
+        return visible[skip : skip + limit], len(visible)
 
     @staticmethod
     def remove_document(
