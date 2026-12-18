@@ -1598,6 +1598,10 @@ export type CommissionCalculationRequest = {
  */
 export type CommissionEntitlementCreate = {
     /**
+     * Endorsement Id
+     */
+    endorsement_id?: string | null;
+    /**
      * Insurer Id
      */
     insurer_id: string;
@@ -1675,6 +1679,10 @@ export type CommissionEntitlementPublic = {
      * Deleted By Id
      */
     deleted_by_id?: string | null;
+    /**
+     * Endorsement Id
+     */
+    endorsement_id?: string | null;
     /**
      * Confirmation Document Id
      */
@@ -4449,6 +4457,10 @@ export type PremiumCalculationsPublic = {
  */
 export type PremiumObligationCreate = {
     /**
+     * Endorsement Id
+     */
+    endorsement_id?: string | null;
+    /**
      * Client Id
      */
     client_id: string;
@@ -4514,6 +4526,10 @@ export type PremiumObligationPublic = {
      * Deleted By Id
      */
     deleted_by_id?: string | null;
+    /**
+     * Endorsement Id
+     */
+    endorsement_id?: string | null;
     /**
      * Client Id
      */
@@ -6248,6 +6264,10 @@ export type T5CommissionReconciliationResponse = {
  * T5CommissionRow
  */
 export type T5CommissionRow = {
+    /**
+     * Endorsement Id
+     */
+    endorsement_id?: string | null;
     /**
      * Entitlement Id
      */

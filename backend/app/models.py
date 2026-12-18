@@ -2201,6 +2201,9 @@ class PlacementRequestPublic(PlacementRequestBase):
 
 
 class PremiumObligationBase(AuditMixin, SQLModel):
+    endorsement_id: uuid.UUID | None = Field(
+        default=None, foreign_key="termendorsement.risk_note_id"
+    )
     client_id: uuid.UUID = Field(foreign_key="client.id", index=True)
     insurer_id: uuid.UUID = Field(foreign_key="insurer.id", index=True)
     policy_id: uuid.UUID | None = Field(
@@ -2328,6 +2331,9 @@ class InsurerCommissionConfirmation(SQLModel):
 
 
 class CommissionEntitlementBase(AuditMixin, SQLModel):
+    endorsement_id: uuid.UUID | None = Field(
+        default=None, foreign_key="termendorsement.risk_note_id"
+    )
     confirmation_document_id: uuid.UUID | None = Field(
         default=None, foreign_key="document.id", unique=True
     )

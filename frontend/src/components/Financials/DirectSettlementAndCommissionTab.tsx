@@ -701,7 +701,10 @@ export function DirectSettlementAndCommissionTab({
               <SelectContent>
                 {entitlements.map((e) => (
                   <SelectItem key={e.id} value={e.id}>
-                    Earned: {formatCurrency(Number(e.earned_amount ?? 0))}
+                    {e.endorsement_id
+                      ? `Endorsement ${e.endorsement_id}`
+                      : `Policy ${e.policy_id}`}{" "}
+                    · Earned: {formatCurrency(Number(e.earned_amount ?? 0))}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -745,6 +748,9 @@ export function DirectSettlementAndCommissionTab({
                 </div>
                 <div className="text-muted-foreground">
                   Base: {e.calculation_base} · Policy: {e.policy_id}
+                  {e.endorsement_id && (
+                    <div>Endorsement {e.endorsement_id}</div>
+                  )}
                 </div>
               </div>
               <div className="text-right font-mono tabular-nums">

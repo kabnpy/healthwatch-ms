@@ -284,3 +284,86 @@ def test_endorsement_creation_persists_selected_premium_calculation(
     assert endorsement_calc is not None
     assert endorsement_calc.rate_table_version_id == rtv.id
     assert endorsement_calc.total_premium == Decimal("60310.00")
+
+    # A paid endorsement earns commission independently of the unpaid original premium.
+    from decimal import ROUND_HALF_UP
+
+    from app.models import TermEndorsement
+
+    term = response.json()["active_term"]
+    change = db.exec(
+        select(TermEndorsement).where(TermEndorsement.term_id == uuid.UUID(term["id"]))
+    ).one()
+    base_url = f"{settings.API_V1_STR}/settlements"
+
+    def post(path: str, payload: dict, expected_status: int = 200) -> dict:
+        result = client.post(
+            f"{base_url}/{path}", headers=superuser_token_headers, json=payload
+        )
+        assert result.status_code == expected_status, result.text
+        return result.json()
+
+    party = {"client_id": str(client_obj.id), "insurer_id": str(product.insurer_id)}
+    contract = {"policy_id": str(policy_id), "policy_term_id": term["id"]}
+    day = change.effective_date.isoformat()
+    amount = str(change.total_delta)
+    obligation = {
+        **party,
+        **contract,
+        "transaction_type": "endorsement",
+        "issue_date": day,
+        "due_date": day,
+        "amount": amount,
+    }
+    post("obligations", obligation, 422)
+    link = {"endorsement_id": str(change.risk_note_id)}
+    charge = post("obligations", {**obligation, **link})
+    receipt = post(
+        "direct-receipts",
+        {
+            **party,
+            "reference": str(uuid.uuid4()),
+            "payment_date": day,
+            "amount": amount,
+        },
+    )
+    post(
+        "direct-allocations",
+        {
+            "receipt_id": receipt["id"],
+            "obligation_id": charge["id"],
+            "allocation_date": day,
+            "amount": amount,
+        },
+    )
+    rate = product.default_commission_rate
+    commission = {
+        "insurer_id": party["insurer_id"],
+        **contract,
+        "rate_percent": str(rate),
+        "due_date": day,
+    }
+    url = "commissions/entitlements"
+
+    def earned(net: Decimal) -> str:
+        return str((net * rate / 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+    base = {
+        **commission,
+        "expected_amount": earned(Decimal(term["net_premium"]) - change.net_delta),
+    }
+    original = post(url, base)
+    payment = {"earned_date": day, "source_settlement_id": receipt["id"]}
+    post(url, {**base, **payment, "earned_amount": base["expected_amount"]}, 422)
+    delta = earned(change.net_delta)
+    payload = {
+        **commission,
+        **link,
+        **payment,
+        "expected_amount": delta,
+        "earned_amount": delta,
+    }
+    additional = post(url, payload)
+    assert additional["id"] != original["id"]
+    assert additional["endorsement_id"] == link["endorsement_id"]
+    assert post(url, payload)["id"] == additional["id"]

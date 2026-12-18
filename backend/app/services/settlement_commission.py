@@ -31,6 +31,7 @@ from app.models import (
     PremiumObligation,
     Product,
     Renewal,
+    TermEndorsement,
     User,
     get_datetime_utc,
     get_nairobi_today,
@@ -58,6 +59,7 @@ class SettlementConflictError(SettlementError):
 
 
 class PremiumObligationCreate(BaseModel):
+    endorsement_id: uuid.UUID | None = None
     client_id: uuid.UUID
     insurer_id: uuid.UUID
     policy_id: uuid.UUID | None = None
@@ -131,6 +133,7 @@ def _arrangement(product: Product, start: date) -> CommissionArrangement:
 
 
 class CommissionEntitlementCreate(BaseModel):
+    endorsement_id: uuid.UUID | None = None
     insurer_id: uuid.UUID
     policy_id: uuid.UUID
     policy_term_id: uuid.UUID
@@ -222,6 +225,7 @@ class T4PaymentRegisterResponse(BaseModel):
 
 
 class T5CommissionRow(BaseModel):
+    endorsement_id: uuid.UUID | None = None
     entitlement_id: uuid.UUID
     insurer_id: uuid.UUID
     insurer_name: str
@@ -274,6 +278,19 @@ def _ageing_bucket(days_overdue: int) -> str:
     return "90_plus"
 
 
+def _endorsement(
+    session: Session, term_id: uuid.UUID | None, endorsement_id: uuid.UUID | None
+) -> TermEndorsement | None:
+    if not endorsement_id:
+        return None
+    change = session.get(TermEndorsement, endorsement_id)
+    if not change or change.term_id != term_id or change.total_delta <= 0:
+        raise SettlementValidationError(
+            "A positive endorsement on this term is required."
+        )
+    return change
+
+
 class SettlementCommissionService:
     """Owns direct insurer settlement, dated reversals, credit notes, and monthly commission reconciliation."""
 
@@ -324,6 +341,13 @@ class SettlementCommissionService:
                         "Term must belong to the selected policy."
                     )
 
+        if (req.transaction_type == "endorsement") != bool(req.endorsement_id):
+            raise SettlementValidationError(
+                "An endorsement obligation requires the exact endorsement."
+            )
+        if req.endorsement_id:
+            _endorsement(session, req.policy_term_id, req.endorsement_id)
+
         ref = f"OBL-{uuid.uuid4().hex[:8].upper()}"
         debit_note_num: str | None = None
         if req.issue_authorized_debit_note:
@@ -339,6 +363,7 @@ class SettlementCommissionService:
             policy_term_id=req.policy_term_id,
             payer_name=req.payer_name,
             transaction_type=req.transaction_type,
+            endorsement_id=req.endorsement_id,
             reference_number=ref,
             authorized_debit_note_number=debit_note_num,
             issue_date=req.issue_date,
@@ -714,8 +739,12 @@ class SettlementCommissionService:
         insurer_id: uuid.UUID,
         source_id: uuid.UUID,
         cutoff: date,
+        endorsement_id: uuid.UUID | None,
     ) -> date | None:
         """Replay only verified funds on this term, omitting receipts reversed by cutoff."""
+        change = _endorsement(session, term.id, endorsement_id)
+        premium = change.total_delta if change else term.total_premium
+        transaction_types = ["endorsement"] if change else ["new_business", "renewal"]
         allocations = session.exec(
             select(DirectSettlementAllocation)
             .join(PremiumObligation)
@@ -726,9 +755,8 @@ class SettlementCommissionService:
             )
             .where(
                 PremiumObligation.policy_term_id == term.id,
-                col(PremiumObligation.transaction_type).in_(
-                    ["new_business", "renewal"]
-                ),
+                PremiumObligation.endorsement_id == endorsement_id,
+                col(PremiumObligation.transaction_type).in_(transaction_types),
                 PremiumObligation.policy_id == term.policy_id,
                 PremiumObligation.client_id == client_id,
                 PremiumObligation.insurer_id == insurer_id,
@@ -753,7 +781,7 @@ class SettlementCommissionService:
             if allocation.receipt_id == source_id and not source_date:
                 source_date = allocation.allocation_date
             paid += allocation.amount
-            if term.total_premium and paid >= term.total_premium and not full_date:
+            if premium and paid >= premium and not full_date:
                 full_date = allocation.allocation_date
         return (
             full_date
@@ -787,6 +815,7 @@ class SettlementCommissionService:
                 ent.insurer_id,
                 ent.source_settlement_id,
                 cutoff,
+                ent.endorsement_id,
             )
             is not None
         )
@@ -819,9 +848,14 @@ class SettlementCommissionService:
             raise SettlementValidationError(
                 "Insurer and product must match the policy."
             )
+        change = _endorsement(session, term.id, req.endorsement_id)
+        effective = change.effective_date if change else term.coverage_start
+        total = change.total_delta if change else term.total_premium
+        net = change.net_delta if change else term.net_premium
         existing = session.exec(
             select(CommissionEntitlement).where(
                 CommissionEntitlement.policy_term_id == term.id,
+                CommissionEntitlement.endorsement_id == req.endorsement_id,
                 col(CommissionEntitlement.deleted_at).is_(None),
             )
         ).first()
@@ -829,7 +863,7 @@ class SettlementCommissionService:
             try:
                 rule = CommissionArrangement.model_validate(
                     {
-                        "effective_from": term.coverage_start,
+                        "effective_from": effective,
                         "rate_percent": existing.rate_percent,
                         "calculation_base": existing.calculation_base,
                         "earning_condition": existing.earning_condition,
@@ -840,7 +874,7 @@ class SettlementCommissionService:
                     "Review the existing commission arrangement."
                 ) from exc
         else:
-            rule = _arrangement(product, term.coverage_start)
+            rule = _arrangement(product, effective)
         if (
             req.rate_percent != rule.rate_percent
             or req.calculation_base != rule.calculation_base
@@ -849,11 +883,7 @@ class SettlementCommissionService:
             raise SettlementValidationError(
                 "Commission terms differ from the effective arrangement."
             )
-        base = (
-            term.net_premium
-            if rule.calculation_base == "net_premium"
-            else term.total_premium
-        )
+        base = net if rule.calculation_base == "net_premium" else total
         if base is None or base < 0:
             raise SettlementValidationError(
                 "The configured premium base is unavailable."
@@ -865,8 +895,8 @@ class SettlementCommissionService:
                 raise SettlementValidationError(
                     "Cover-based earning does not use a receipt."
                 )
-            if term.coverage_start <= get_nairobi_today():
-                earned_date = term.coverage_start
+            if effective <= get_nairobi_today():
+                earned_date = effective
         elif rule.earning_condition == "on_insurer_confirmation":
             if req.source_settlement_id:
                 raise SettlementValidationError(
@@ -882,7 +912,7 @@ class SettlementCommissionService:
                 or not receipt.verified_at
                 or receipt.insurer_id != product.insurer_id
                 or receipt.client_id != policy.client_id
-                or not term.total_premium
+                or not total
             ):
                 raise SettlementValidationError(
                     "Verified settlement for the same client and insurer required."
@@ -894,6 +924,7 @@ class SettlementCommissionService:
                 product.insurer_id,
                 receipt.id,
                 get_nairobi_today(),
+                req.endorsement_id,
             )
             if not earned_date:
                 raise SettlementValidationError(
@@ -925,6 +956,7 @@ class SettlementCommissionService:
             insurer_id=product.insurer_id,
             policy_id=policy.id,
             policy_term_id=term.id,
+            endorsement_id=req.endorsement_id,
             product_id=product.id,
             calculation_base=rule.calculation_base,
             rate_percent=rule.rate_percent,
@@ -1478,6 +1510,9 @@ class SettlementCommissionService:
         )
 
         for ent in session.exec(ent_stmt).all():
+            change = _endorsement(session, ent.policy_term_id, ent.endorsement_id)
+            if change and change.effective_date > cutoff:
+                continue
             adjs = list(
                 session.exec(
                     select(CommissionAdjustment).where(
@@ -1537,6 +1572,7 @@ class SettlementCommissionService:
             pol = session.get(Policy, ent.policy_id)
             rows.append(
                 T5CommissionRow(
+                    endorsement_id=ent.endorsement_id,
                     entitlement_id=ent.id,
                     insurer_id=ent.insurer_id,
                     insurer_name=ins.name if ins else "Unknown",
@@ -1663,6 +1699,7 @@ class SettlementCommissionService:
                 "Insurer",
                 "Policy",
                 "Due Date",
+                "Endorsement ID",
                 "Expected (KES)",
                 "Earned (KES)",
                 "Adjustments (KES)",
@@ -1680,6 +1717,7 @@ class SettlementCommissionService:
                     r.insurer_name,
                     r.policy_number,
                     r.due_date.isoformat(),
+                    str(r.endorsement_id or ""),
                     str(r.expected_amount),
                     str(r.earned_amount),
                     str(r.adjustments_net),
