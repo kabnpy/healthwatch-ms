@@ -78,6 +78,8 @@ jobs:
       - run: docker compose build
       - run: docker compose down -v --remove-orphans
       - run: docker compose up -d --wait backend mailpit
+      - name: Seed synthetic browser fixtures in the disposable backend
+        run: docker compose exec -T backend python -m app.seed_mock_data
       - name: Run Playwright tests
         working-directory: frontend
         env:
