@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react"
+import { cleanup, render, screen } from "@testing-library/react"
 import type React from "react"
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { AppSidebar } from "./AppSidebar"
+
+afterEach(() => {
+  cleanup()
+})
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({
@@ -21,16 +25,19 @@ vi.mock("@tanstack/react-router", () => ({
   useRouterState: () => ({ location: { pathname: "/" } }),
 }))
 
+const mockUserState = {
+  user: {
+    id: "u-1",
+    email: "agent@agency.co.ke",
+    full_name: "Agent One",
+    role: "Agent",
+    is_superuser: false,
+  },
+  logout: vi.fn(),
+}
+
 vi.mock("@/hooks/useAuth", () => ({
-  default: () => ({
-    user: {
-      id: "u-1",
-      email: "agent@healthwatch.ke",
-      full_name: "Agent One",
-      is_superuser: false,
-    },
-    logout: vi.fn(),
-  }),
+  default: () => mockUserState,
 }))
 
 vi.mock("@/components/theme-provider", () => ({
@@ -82,5 +89,23 @@ describe("AppSidebar", () => {
 
     const navButton = container.querySelector('[data-sidebar="menu-button"]')
     expect(navButton?.className.split(/\s+/)).not.toContain("font-medium")
+  })
+
+  it("shows Admin and Catalog links for Admin role even when is_superuser is false", () => {
+    mockUserState.user = {
+      id: "u-admin",
+      email: "admin@agency.co.ke",
+      full_name: "Agency Admin",
+      role: "Admin",
+      is_superuser: false,
+    }
+    render(
+      <SidebarProvider>
+        <AppSidebar />
+      </SidebarProvider>,
+    )
+
+    expect(screen.getByText("Admin")).toBeTruthy()
+    expect(screen.getByText("Catalog")).toBeTruthy()
   })
 })

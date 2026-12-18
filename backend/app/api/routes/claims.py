@@ -47,12 +47,15 @@ def read_claims(
 def get_policy_claims_advocacy_summary(
     policy_id: uuid.UUID,
     session: SessionDep,
-    _current_user: CurrentUser,
+    current_user: CurrentUser,
 ) -> Any:
     """Compute claims advocacy summary and loss ratio for policy renewal negotiations."""
-    return ClaimService.calculate_policy_loss_ratio(
-        session=session, policy_id=policy_id
-    )
+    try:
+        return ClaimService.calculate_policy_loss_ratio(
+            session=session, policy_id=policy_id, user=current_user
+        )
+    except ClaimAccessDeniedError as e:
+        raise HTTPException(status_code=403, detail=str(e))
 
 
 @router.get("/{id}", response_model=ClaimPublic)
@@ -87,15 +90,17 @@ def create_claim(
 def update_claim(
     *,
     session: SessionDep,
-    _current_user: AgentUser,
+    current_user: AgentUser,
     id: uuid.UUID,
     claim_in: ClaimUpdate,
 ) -> Any:
     """Update claim advocacy details and progress lifecycle states."""
     try:
         return ClaimService.update_claim(
-            session=session, claim_id=id, claim_in=claim_in
+            session=session, claim_id=id, claim_in=claim_in, user=current_user
         )
+    except ClaimAccessDeniedError as e:
+        raise HTTPException(status_code=403, detail=str(e))
     except ClaimNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except ClaimValidationError as e:
@@ -106,11 +111,13 @@ def update_claim(
 def delete_claim(
     id: uuid.UUID,
     session: SessionDep,
-    _current_user: AgentUser,
+    current_user: AgentUser,
 ) -> Any:
     """Delete a claim."""
     try:
-        ClaimService.delete_claim(session=session, claim_id=id)
+        ClaimService.delete_claim(session=session, claim_id=id, user=current_user)
+    except ClaimAccessDeniedError as e:
+        raise HTTPException(status_code=403, detail=str(e))
     except ClaimNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
     return Message(message="Claim deleted successfully")

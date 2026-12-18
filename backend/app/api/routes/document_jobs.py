@@ -12,6 +12,10 @@ from app.models import (
     DocumentJobsPublic,
     DocumentJobStatus,
 )
+from app.services.document import (
+    DocumentAccessDeniedError,
+    DocumentService,
+)
 from app.services.document_job import (
     DocumentJobConflictError,
     DocumentJobNotFoundError,
@@ -86,17 +90,26 @@ def read_document_jobs(
 def preview_document_html(
     *,
     session: SessionDep,
-    _current_user: CurrentUser,
+    current_user: CurrentUser,
     resource_type: DocumentJobResourceType,
     resource_id: uuid.UUID | None = None,
 ) -> Any:
     """Renders the canonical Jinja2 document HTML for instant browser preview with 100% print fidelity."""
     try:
+        DocumentService.check_user_can_access_resource(
+            session=session,
+            user=current_user,
+            resource_type=resource_type.value,
+            resource_id=resource_id,
+            action="preview",
+        )
         rendered = DocumentRenderer.preview_html(
             session=session,
             resource_type=resource_type,
             resource_id=resource_id,
         )
+    except DocumentAccessDeniedError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
     except DocumentResourceNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except UnsupportedDocumentResourceError as exc:
@@ -143,9 +156,19 @@ def read_document_job(
 def download_document_job_artifact(
     id: uuid.UUID,
     session: SessionDep,
-    _current_user: CurrentUser,
+    current_user: CurrentUser,
 ) -> Any:
     """Download the official generated PDF artifact for a completed document job."""
+    job = DocumentJobService.get_job(session=session, job_id=id)
+    if job and job.document_id:
+        doc = DocumentService.get_document(session=session, document_id=job.document_id)
+        if doc is not None:
+            try:
+                DocumentService.check_user_can_access(
+                    session=session, user=current_user, document=doc, action="download"
+                )
+            except DocumentAccessDeniedError as exc:
+                raise HTTPException(status_code=403, detail=str(exc)) from exc
     try:
         abs_path, filename = DocumentJobService.resolve_download_artifact(
             session=session, job_id=id

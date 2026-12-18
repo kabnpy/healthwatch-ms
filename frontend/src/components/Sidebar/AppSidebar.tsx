@@ -16,6 +16,7 @@ import {
   SidebarHeader,
 } from "@/components/ui/sidebar"
 import useAuth from "@/hooks/useAuth"
+import { can } from "@/lib/rbac"
 import { type Item, Main } from "./Main"
 import { User } from "./User"
 
@@ -29,13 +30,15 @@ const baseItems: Item[] = [
 export function AppSidebar() {
   const { user: currentUser } = useAuth()
 
-  const items = currentUser?.is_superuser
-    ? [
-        ...baseItems,
-        { icon: Library, title: "Catalog", path: "/catalog/products" },
-        { icon: UserCheck, title: "Admin", path: "/admin" },
-      ]
-    : baseItems
+  const items: Item[] = [
+    ...baseItems,
+    ...(can(currentUser, "staff")
+      ? [{ icon: Library, title: "Catalog", path: "/catalog/products" }]
+      : []),
+    ...(can(currentUser, "admin")
+      ? [{ icon: UserCheck, title: "Admin", path: "/admin" }]
+      : []),
+  ]
 
   return (
     <Sidebar variant="inset" collapsible="icon">

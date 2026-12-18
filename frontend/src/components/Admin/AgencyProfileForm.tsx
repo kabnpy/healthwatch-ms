@@ -245,6 +245,15 @@ export function AgencyProfileForm() {
             />
           </Field>
           <Field>
+            <FieldLabel htmlFor="rcp-prefix">Receipt Prefix</FieldLabel>
+            <Input
+              id="rcp-prefix"
+              className="font-mono uppercase"
+              value={form.receipt_prefix ?? "RCP"}
+              onChange={(e) => setField("receipt_prefix", e.target.value)}
+            />
+          </Field>
+          <Field>
             <FieldLabel htmlFor="reminder-days">
               Default Reminder Lead Time (Days)
             </FieldLabel>

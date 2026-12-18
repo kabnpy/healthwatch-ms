@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { clientDataQueries } from "@/data/client"
+import { useAgencyBranding } from "@/hooks/useAgencyProfile"
 import { useClient } from "@/hooks/useClients"
 import { usePolicyDashboard } from "@/hooks/usePolicies"
 import { useRenewals } from "@/hooks/useRenewals"
@@ -70,6 +71,8 @@ function PolicyDashboardContent({
     usePolicyDashboard(policyId)
 
   // We need client name for breadcrumbs
+  const { data: branding } = useAgencyBranding()
+  const agencyName = branding?.agency_name || "Insurance Agency"
   const { data: client } = useClient(clientId)
   const { data: renewalsData } = useRenewals(policyId)
   const activeRenewal = renewalsData?.data?.find(
@@ -262,7 +265,7 @@ function PolicyDashboardContent({
                           `Policy ${policy.policy_number} - ${displayName}`,
                         )
                         const body = encodeURIComponent(
-                          `Dear ${client.name},\n\nPlease find attached details for your policy ${policy.policy_number}.\n\nCoverage Period: ${latestRiskNote?.coverage_start || ""} to ${latestRiskNote?.coverage_end || ""}\n\nKind regards,\nHealthWatch MS`,
+                          `Dear ${client.name},\n\nPlease find attached details for your policy ${policy.policy_number}.\n\nCoverage Period: ${latestRiskNote?.coverage_start || ""} to ${latestRiskNote?.coverage_end || ""}\n\nKind regards,\n${agencyName}`,
                         )
                         window.location.href = `mailto:${client.email}?subject=${subject}&body=${body}`
                       }}

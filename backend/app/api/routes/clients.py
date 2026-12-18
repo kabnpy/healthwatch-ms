@@ -2,6 +2,7 @@ import uuid
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
+from sqlmodel import func, select
 
 from app.api.deps import AdminUser, AgentUser, CurrentUser, SessionDep
 from app.models import (
@@ -18,6 +19,8 @@ from app.models import (
     KycEvidenceItemUpdate,
     KycReadinessPublic,
     Message,
+    Policy,
+    PolicyStatus,
 )
 from app.services.client_intake import (
     ClientImportCommitResult,
@@ -60,8 +63,26 @@ def search_clients(
 ) -> Any:
     """Search clients by name, phone, KRA PIN, policy number, or vehicle registration."""
     matches = ClientIntakeService.search_clients(session=session, query=q, limit=limit)
+    counts_by_client: dict[uuid.UUID, int] = {}
+    if matches:
+        match_ids = [c.id for c in matches]
+        rows = session.exec(
+            select(Policy.client_id, func.count(Policy.id))
+            .where(
+                Policy.client_id.in_(match_ids),  # type: ignore[attr-defined]
+                Policy.deleted_at.is_(None),  # type: ignore[union-attr]
+                Policy.status == PolicyStatus.ACTIVE,
+            )
+            .group_by(Policy.client_id)
+        ).all()
+        counts_by_client = {cid: int(cnt) for cid, cnt in rows}
     public_rows = [
-        ClientPublic.model_validate({**c.model_dump(), "active_policy_count": 0})
+        ClientPublic.model_validate(
+            {
+                **c.model_dump(),
+                "active_policy_count": counts_by_client.get(c.id, 0),
+            }
+        )
         for c in matches
     ]
     return ClientsPublic(data=public_rows, count=len(public_rows))
@@ -265,11 +286,17 @@ def update_client_kyc_item(
 def read_client_kyc_readiness(
     *,
     session: SessionDep,
-    _current_user: CurrentUser,
+    current_user: CurrentUser,
     id: uuid.UUID,
     action: str = "placement",
 ) -> Any:
     """Check whether required KYC evidence is verified and unexpired for a target action."""
+    try:
+        ClientIntakeService.assert_kyc_permission(
+            session=session, user=current_user, client_id=id, action="readiness"
+        )
+    except ClientIntakeAccessDeniedError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
     return ClientIntakeService.evaluate_readiness(
         session=session, client_id=id, action=action
     )

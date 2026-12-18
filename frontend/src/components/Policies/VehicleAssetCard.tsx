@@ -49,7 +49,7 @@ export function VehicleAssetCard({ vehicle }: VehicleAssetCardProps) {
               )}
             </div>
             <p className="text-[11px] text-muted-foreground mt-0.5">
-              Certified NTSA Motor Asset Record • HealthWatch Physical File
+              Certified NTSA Motor Asset Record • Physical Asset File
             </p>
           </div>
         </div>

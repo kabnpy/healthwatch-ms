@@ -296,6 +296,42 @@ class DocumentService:
                 },
             )
 
+    @classmethod
+    def check_user_can_access_resource(
+        cls,
+        *,
+        session: Session,
+        user: User,
+        resource_type: str,
+        resource_id: uuid.UUID | None,
+        action: str = "preview",
+    ) -> None:
+        """Enforce medical access checks when previewing policy-linked document resources."""
+        if resource_id is None or user.is_superuser or user.role == UserRole.ADMIN:
+            return
+        from app.models import Policy, Product, RiskNote
+
+        policy: Policy | None = None
+        if resource_type == "risk_note":
+            rn = session.get(RiskNote, resource_id)
+            if rn and rn.policy_id:
+                policy = session.get(Policy, rn.policy_id)
+        if policy and policy.product_id:
+            product = session.get(Product, policy.product_id)
+            if product and "medical" in (product.class_of_insurance or "").lower():
+                if not user.can_access_medical:
+                    AgencyProfileService.record_audit_event(
+                        session=session,
+                        event_type="sensitive_document_denied",
+                        actor=user,
+                        target_type=resource_type,
+                        target_id=str(resource_id),
+                        details={"sensitivity": "medical", "action": action},
+                    )
+                    raise DocumentAccessDeniedError(
+                        "User lacks MEDICAL document access permission."
+                    )
+
     @staticmethod
     def get_document(*, session: Session, document_id: uuid.UUID) -> Document | None:
         """Fetch a Document by primary key."""

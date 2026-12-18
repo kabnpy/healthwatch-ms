@@ -328,9 +328,15 @@ class ClaimService:
 
     @staticmethod
     def update_claim(
-        *, session: Session, claim_id: uuid.UUID, claim_in: ClaimUpdate
+        *,
+        session: Session,
+        claim_id: uuid.UUID,
+        claim_in: ClaimUpdate,
+        user: User | None = None,
     ) -> Claim:
-        db_claim = ClaimService.get_claim(session=session, claim_id=claim_id)
+        db_claim = ClaimService.get_claim(
+            session=session, claim_id=claim_id, user=user
+        )
         if claim_in.status is not None and claim_in.status != db_claim.status:
             if not ClaimService.validate_transition(db_claim.status, claim_in.status):
                 raise ClaimValidationError(
@@ -345,8 +351,12 @@ class ClaimService:
         return db_claim
 
     @staticmethod
-    def delete_claim(*, session: Session, claim_id: uuid.UUID) -> None:
-        db_claim = ClaimService.get_claim(session=session, claim_id=claim_id)
+    def delete_claim(
+        *, session: Session, claim_id: uuid.UUID, user: User | None = None
+    ) -> None:
+        db_claim = ClaimService.get_claim(
+            session=session, claim_id=claim_id, user=user
+        )
         db_claim.deleted_at = get_datetime_utc()
         session.add(db_claim)
         session.commit()
@@ -362,12 +372,35 @@ class ClaimService:
 
     @staticmethod
     def calculate_policy_loss_ratio(
-        session: Session, policy_id: uuid.UUID
+        session: Session, policy_id: uuid.UUID, *, user: User | None = None
     ) -> dict[str, Any]:
         """
         Calculates historical loss ratio and advocacy metrics for renewal negotiations.
         Loss Ratio = (Total Settled + Open Estimated Reserves) / Total Net Earned Premium
         """
+        if user is not None and not user.is_superuser and user.role != UserRole.ADMIN:
+            policy = session.get(Policy, policy_id)
+            product = (
+                session.get(Product, policy.product_id)
+                if policy and policy.product_id
+                else None
+            )
+            if (
+                product is not None
+                and "medical" in (product.class_of_insurance or "").lower()
+                and not user.can_access_medical
+            ):
+                AgencyProfileService.record_audit_event(
+                    session=session,
+                    event_type="sensitive_medical_claim_denied",
+                    actor=user,
+                    target_type="Policy",
+                    target_id=str(policy_id),
+                    details={"action": "advocacy_summary"},
+                )
+                raise ClaimAccessDeniedError(
+                    "User lacks medical record permission to view medical claim history."
+                )
         # 1. Total Net Premium from active, non-deleted ISSUED risk notes
         from app.models import RiskNoteStatus
 
