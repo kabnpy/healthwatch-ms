@@ -518,6 +518,39 @@ class RenewalService:
                 else f"[{now.isoformat()}] {transition_in.notes}"
             )
 
+        if target in TERMINAL_STATUSES:
+            from app.models import (
+                WorkQueueCategory,
+                WorkQueueItem,
+                WorkQueueStatus,
+            )
+
+            open_items = session.exec(
+                select(WorkQueueItem).where(
+                    WorkQueueItem.policy_id == renewal.policy_id,
+                    WorkQueueItem.deleted_at.is_(None),
+                    WorkQueueItem.category.in_(  # type: ignore[attr-defined]
+                        [
+                            WorkQueueCategory.EXPIRY,
+                            WorkQueueCategory.OVERDUE_RENEWAL,
+                        ]
+                    ),
+                    WorkQueueItem.status.in_(  # type: ignore[attr-defined]
+                        [WorkQueueStatus.OPEN, WorkQueueStatus.IN_PROGRESS]
+                    ),
+                )
+            ).all()
+            for item in open_items:
+                item.status = (
+                    WorkQueueStatus.COMPLETED
+                    if target == RenewalStatus.COMPLETED
+                    else WorkQueueStatus.CANCELLED
+                )
+                item.completed_at = now
+                item.completed_by_id = current_user_id
+                item.updated_at = now
+                session.add(item)
+
         session.add(renewal)
         session.commit()
         session.refresh(renewal)

@@ -386,11 +386,15 @@ class WorkQueueService:
             )
             if not terms:
                 continue
-            exp_term = terms[0]
-            if period_start and exp_term.coverage_end < period_start:
+            matching_terms = [
+                t
+                for t in terms
+                if (period_start is None or t.coverage_end >= period_start)
+                and (period_end is None or t.coverage_end <= period_end)
+            ]
+            if not matching_terms:
                 continue
-            if period_end and exp_term.coverage_end > period_end:
-                continue
+            exp_term = matching_terms[-1] if (period_start is None and period_end is None) else matching_terms[0]
 
             client = session.get(Client, pol.client_id)
             insurer = (

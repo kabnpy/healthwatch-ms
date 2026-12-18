@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import func
@@ -29,6 +30,44 @@ class RateTableNotFoundError(RateTableError):
 
 class RateTableConflictError(RateTableError):
     """Raised when a RateTableVersion state transition or mutation is invalid."""
+
+
+class RateTableValidationError(RateTableError, ValueError):
+    """Raised when rate bracket bounds or schedule inputs are invalid."""
+
+
+def _validate_brackets(
+    brackets: list[RateBracket], *, check_gaps: bool
+) -> None:
+    """Validate bracket bounds, reject overlaps, and optionally reject gaps."""
+    for b in brackets:
+        if b.min_value < Decimal("0"):
+            raise RateTableValidationError("Bracket min_value cannot be negative.")
+        if b.max_value is not None and b.max_value <= b.min_value:
+            raise RateTableValidationError(
+                "Bracket max_value must be strictly greater than min_value."
+            )
+
+    if len(brackets) < 2:
+        return
+
+    ordered = sorted(
+        brackets,
+        key=lambda b: (
+            b.min_value,
+            b.max_value if b.max_value is not None else Decimal("Infinity"),
+        ),
+    )
+    for prev, curr in zip(ordered, ordered[1:], strict=False):
+        if prev.max_value is None or curr.min_value < prev.max_value:
+            raise RateTableConflictError(
+                f"Overlapping rate brackets: [{prev.min_value}, {prev.max_value}) "
+                f"and [{curr.min_value}, {curr.max_value})."
+            )
+        if check_gaps and curr.min_value > prev.max_value:
+            raise RateTableConflictError(
+                f"Gap between rate brackets: {prev.max_value} to {curr.min_value}."
+            )
 
 
 class RateTableService:
@@ -137,6 +176,12 @@ class RateTableService:
                     f"Invalid status transition from '{db_rate_table.status.value}' "
                     f"to '{new_status.value}'."
                 )
+            if (
+                new_status == RateTableStatus.PUBLISHED
+                and db_rate_table.brackets
+                and db_rate_table.pricing_method.value == "bracketed_percentage"
+            ):
+                _validate_brackets(list(db_rate_table.brackets), check_gaps=True)
 
         non_status_fields = {k for k in update_data if k != "status"}
         if non_status_fields and db_rate_table.status != RateTableStatus.DRAFT:
@@ -175,7 +220,15 @@ class RateTableService:
         self, rate_table_id: uuid.UUID, bracket_in: RateBracketCreate
     ) -> RateBracket:
         """Add a RateBracket to a draft RateTableVersion atomically."""
-        return self._add_child(rate_table_id, RateBracket, bracket_in)
+        db_rate_table = self._require_draft_version(rate_table_id)
+        candidate = RateBracket.model_validate(
+            bracket_in.model_copy(update={"rate_table_version_id": rate_table_id})
+        )
+        _validate_brackets([*db_rate_table.brackets, candidate], check_gaps=False)
+        self.session.add(candidate)
+        self.session.commit()
+        self.session.refresh(candidate)
+        return candidate
 
     def add_benefit(
         self, rate_table_id: uuid.UUID, benefit_in: RateBenefitCreate

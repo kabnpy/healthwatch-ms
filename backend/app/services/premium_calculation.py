@@ -70,11 +70,18 @@ def _is_medical_class(class_of_insurance: str) -> bool:
 
 def _find_bracket(brackets: list[RateBracket], value: Decimal) -> RateBracket:
     sorted_brackets = sorted(brackets, key=lambda b: b.min_value)
-    for bracket in sorted_brackets:
-        if value >= bracket.min_value and (
-            bracket.max_value is None or value < bracket.max_value
-        ):
-            return bracket
+    matches = [
+        bracket
+        for bracket in sorted_brackets
+        if value >= bracket.min_value
+        and (bracket.max_value is None or value < bracket.max_value)
+    ]
+    if len(matches) > 1:
+        raise RatingValidationError(
+            f"Ambiguous overlapping brackets match input value {value}."
+        )
+    if len(matches) == 1:
+        return matches[0]
     raise RatingValidationError(
         f"Input value {value} falls outside configured [min_value, max_value) brackets."
     )

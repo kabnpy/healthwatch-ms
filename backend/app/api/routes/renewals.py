@@ -201,11 +201,8 @@ def read_renewal_comparison(
             prior_cover = rn.cover_snapshot
 
     prior_benefits = dict(prior_cover.get("benefits") or {})
-    proposed_benefits = (
-        dict((renewal.quoted_terms or {}).get("benefits") or {})
-        if hasattr(renewal, "quoted_terms")
-        else {}
-    )
+    quoted_terms = dict(getattr(renewal, "quoted_terms", None) or {})
+    proposed_benefits = dict(quoted_terms.get("benefits") or {})
     benefit_comparison: dict[str, dict[str, Any]] = {}
     for key in sorted(set(prior_benefits.keys()) | set(proposed_benefits.keys())):
         benefit_comparison[key] = {
@@ -229,6 +226,26 @@ def read_renewal_comparison(
         "agreed_premium": (
             str(renewal.agreed_premium) if renewal.agreed_premium is not None else None
         ),
+        "expiring_coverage_start": (
+            expiring_term.coverage_start.isoformat() if expiring_term else None
+        ),
+        "expiring_coverage_end": (
+            expiring_term.coverage_end.isoformat() if expiring_term else None
+        ),
+        "expiring_sum_insured": (
+            str(expiring_term.sum_insured)
+            if expiring_term and expiring_term.sum_insured is not None
+            else "unknown"
+        ),
+        "proposed_sum_insured": (
+            str(quoted_terms.get("sum_insured"))
+            if quoted_terms.get("sum_insured") is not None
+            else "unknown"
+        ),
+        "excesses": {
+            "expiring": prior_cover.get("excesses") or "unknown",
+            "proposed": quoted_terms.get("excesses") or "unknown",
+        },
         "renewal_period_start": (
             renewal.renewal_period_start.isoformat()
             if renewal.renewal_period_start

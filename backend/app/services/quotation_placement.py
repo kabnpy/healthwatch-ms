@@ -350,6 +350,10 @@ class QuotationPlacementService:
         ):
             raise QuotationNotFoundError("Quotation revision not found.")
 
+        if opp.status in (QuotationStatus.PLACED, QuotationStatus.LOST):
+            raise QuotationValidationError(
+                f"Cannot accept a revision on a '{opp.status.value}' quotation opportunity."
+            )
         if rev.superseded_by_revision_id is not None:
             raise QuotationValidationError(
                 "Cannot accept a superseded quotation revision. Accept the latest revision instead."
@@ -435,6 +439,21 @@ class QuotationPlacementService:
             raise QuotationValidationError(
                 "Accepted revision is no longer current. Accept the latest revision."
             )
+        today = get_nairobi_today()
+        if rev.valid_until is not None and rev.valid_until < today:
+            raise QuotationValidationError(
+                f"Accepted quotation revision expired on {rev.valid_until.isoformat()}. Reconfirmation required."
+            )
+        existing_plc = session.exec(
+            select(PlacementRequest).where(
+                PlacementRequest.quotation_opportunity_id == opp.id,
+                PlacementRequest.quotation_revision_id == rev.id,
+                PlacementRequest.deleted_at.is_(None),
+                PlacementRequest.status != PlacementStatus.CANCELLED,
+            )
+        ).first()
+        if existing_plc is not None:
+            return existing_plc
         if req.coverage_end < req.coverage_start:
             raise QuotationValidationError(
                 "coverage_end cannot be earlier than coverage_start."
@@ -564,6 +583,52 @@ class QuotationPlacementService:
         session.commit()
         session.refresh(placement)
         return placement
+
+    @staticmethod
+    def list_opportunities(
+        *,
+        session: Session,
+        client_id: uuid.UUID | None = None,
+        status: QuotationStatus | None = None,
+        skip: int = 0,
+        limit: int = 100,
+    ) -> list[QuotationOpportunity]:
+        stmt = select(QuotationOpportunity).where(
+            QuotationOpportunity.deleted_at.is_(None)
+        )
+        if client_id:
+            stmt = stmt.where(QuotationOpportunity.client_id == client_id)
+        if status:
+            stmt = stmt.where(QuotationOpportunity.status == status)
+        return list(
+            session.exec(
+                stmt.order_by(QuotationOpportunity.created_at.desc())  # type: ignore[attr-defined]
+                .offset(skip)
+                .limit(limit)
+            ).all()
+        )
+
+    @staticmethod
+    def list_placements(
+        *,
+        session: Session,
+        client_id: uuid.UUID | None = None,
+        status: PlacementStatus | None = None,
+        skip: int = 0,
+        limit: int = 100,
+    ) -> list[PlacementRequest]:
+        stmt = select(PlacementRequest).where(PlacementRequest.deleted_at.is_(None))
+        if client_id:
+            stmt = stmt.where(PlacementRequest.client_id == client_id)
+        if status:
+            stmt = stmt.where(PlacementRequest.status == status)
+        return list(
+            session.exec(
+                stmt.order_by(PlacementRequest.created_at.desc())  # type: ignore[attr-defined]
+                .offset(skip)
+                .limit(limit)
+            ).all()
+        )
 
     @staticmethod
     def confirm_placement(

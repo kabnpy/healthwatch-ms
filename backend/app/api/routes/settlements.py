@@ -36,6 +36,26 @@ from app.services.settlement_commission import (
 router = APIRouter()
 
 
+@router.get("/obligations", response_model=list[PremiumObligationPublic])
+def list_premium_obligations(
+    *,
+    session: SessionDep,
+    _current_user: FinanceUser,
+    client_id: uuid.UUID | None = None,
+    insurer_id: uuid.UUID | None = None,
+    skip: int = 0,
+    limit: int = 100,
+) -> Any:
+    obls = SettlementCommissionService.list_obligations(
+        session=session,
+        client_id=client_id,
+        insurer_id=insurer_id,
+        skip=skip,
+        limit=limit,
+    )
+    return [PremiumObligationPublic.model_validate(o.model_dump()) for o in obls]
+
+
 @router.post("/obligations", response_model=PremiumObligationPublic)
 def create_premium_obligation(
     *,
@@ -50,6 +70,26 @@ def create_premium_obligation(
         raise HTTPException(status_code=404, detail=str(exc))
     except SettlementValidationError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
+
+
+@router.get("/direct-receipts", response_model=list[DirectSettlementReceiptPublic])
+def list_direct_settlement_receipts(
+    *,
+    session: SessionDep,
+    _current_user: FinanceUser,
+    client_id: uuid.UUID | None = None,
+    insurer_id: uuid.UUID | None = None,
+    skip: int = 0,
+    limit: int = 100,
+) -> Any:
+    rcps = SettlementCommissionService.list_direct_receipts(
+        session=session,
+        client_id=client_id,
+        insurer_id=insurer_id,
+        skip=skip,
+        limit=limit,
+    )
+    return [DirectSettlementReceiptPublic.model_validate(r.model_dump()) for r in rcps]
 
 
 @router.post("/direct-receipts", response_model=DirectSettlementReceiptPublic)
@@ -130,6 +170,23 @@ def record_premium_adjustment(
         raise HTTPException(status_code=422, detail=str(exc))
 
 
+@router.get(
+    "/commissions/entitlements", response_model=list[CommissionEntitlementPublic]
+)
+def list_commission_entitlements(
+    *,
+    session: SessionDep,
+    _current_user: FinanceUser,
+    insurer_id: uuid.UUID | None = None,
+    skip: int = 0,
+    limit: int = 100,
+) -> Any:
+    ents = SettlementCommissionService.list_commission_entitlements(
+        session=session, insurer_id=insurer_id, skip=skip, limit=limit
+    )
+    return [CommissionEntitlementPublic.model_validate(e.model_dump()) for e in ents]
+
+
 @router.post("/commissions/entitlements", response_model=CommissionEntitlementPublic)
 def create_commission_entitlement(
     *,
@@ -144,6 +201,21 @@ def create_commission_entitlement(
         raise HTTPException(status_code=404, detail=str(exc))
     except SettlementValidationError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
+
+
+@router.get("/commissions/receipts", response_model=list[CommissionReceiptPublic])
+def list_commission_receipts(
+    *,
+    session: SessionDep,
+    _current_user: FinanceUser,
+    insurer_id: uuid.UUID | None = None,
+    skip: int = 0,
+    limit: int = 100,
+) -> Any:
+    rcps = SettlementCommissionService.list_commission_receipts(
+        session=session, insurer_id=insurer_id, skip=skip, limit=limit
+    )
+    return [CommissionReceiptPublic.model_validate(r.model_dump()) for r in rcps]
 
 
 @router.post("/commissions/receipts", response_model=CommissionReceiptPublic)

@@ -872,10 +872,21 @@ class PolicyService:
     def get_active_policy_expirations(
         *, session: Session, as_of: date | None = None
     ) -> list["ActivePolicyExpiration"]:  # noqa: UP037
-        """Project active policies with their latest ISSUED RiskNote, completed Renewal, or inception_date."""
-        from app.models import Renewal, RenewalStatus
+        """Project active policies using confirmed PolicyTerm authority (with legacy RiskNote/Renewal fallback, never an invented annual default)."""
+        from app.models import PolicyTerm, PolicyTermStatus, Renewal, RenewalStatus
 
         effective_as_of = as_of or get_datetime_utc().date()
+        latest_term = (
+            select(
+                PolicyTerm.policy_id.label("policy_id"),
+                PolicyTerm.coverage_end.label("coverage_end"),
+            )
+            .where(PolicyTerm.deleted_at.is_(None))  # type: ignore[union-attr]
+            .where(PolicyTerm.status == PolicyTermStatus.CONFIRMED)
+            .distinct(PolicyTerm.policy_id)
+            .order_by(PolicyTerm.policy_id, PolicyTerm.coverage_end.desc())  # type: ignore[attr-defined]
+            .subquery()
+        )
         latest_rn = (
             select(
                 RiskNote.policy_id.label("policy_id"),
@@ -904,10 +915,12 @@ class PolicyService:
             select(
                 Policy,
                 Client.name,
+                latest_term.c.coverage_end,
                 latest_rn.c.coverage_end,
                 latest_completed_renewal.c.renewal_period_end,
             )
             .join(Client, Policy.client_id == Client.id)  # type: ignore[arg-type]
+            .outerjoin(latest_term, latest_term.c.policy_id == Policy.id)  # type: ignore[arg-type]
             .outerjoin(latest_rn, latest_rn.c.policy_id == Policy.id)  # type: ignore[arg-type]
             .outerjoin(
                 latest_completed_renewal,
@@ -918,13 +931,19 @@ class PolicyService:
         ).all()
 
         results: list[ActivePolicyExpiration] = []
-        for policy, client_name, rn_coverage_end, renewal_period_end in rows:
-            if rn_coverage_end is not None:
+        for (
+            policy,
+            client_name,
+            term_coverage_end,
+            rn_coverage_end,
+            renewal_period_end,
+        ) in rows:
+            if term_coverage_end is not None:
+                coverage_end = term_coverage_end
+            elif rn_coverage_end is not None:
                 coverage_end = rn_coverage_end
             elif renewal_period_end is not None:
                 coverage_end = renewal_period_end
-            elif policy.inception_date is not None:
-                coverage_end = _add_one_year_minus_one_day(policy.inception_date)
             else:
                 continue
             results.append(
@@ -998,8 +1017,25 @@ class PolicyService:
                 active_calc
             )
 
-        # Active term dates (coverage_start, coverage_end)
-        if (
+        # Active term dates (coverage_start, coverage_end): confirmed PolicyTerm first, else evidenced RiskNote / Renewal
+        active_term = None
+        if session is not None:
+            from app.models import PolicyTerm, PolicyTermStatus
+
+            active_term = session.exec(
+                select(PolicyTerm)
+                .where(
+                    PolicyTerm.policy_id == policy.id,
+                    PolicyTerm.deleted_at.is_(None),  # type: ignore[union-attr]
+                    PolicyTerm.status == PolicyTermStatus.CONFIRMED,
+                )
+                .order_by(PolicyTerm.coverage_end.desc())  # type: ignore[attr-defined]
+            ).first()
+
+        if active_term is not None:
+            res.coverage_start = active_term.coverage_start
+            res.coverage_end = active_term.coverage_end
+        elif (
             active_rn is not None
             and active_rn.coverage_start is not None
             and active_rn.coverage_end is not None
@@ -1031,9 +1067,6 @@ class PolicyService:
             if latest_renewal is not None:
                 res.coverage_start = latest_renewal.renewal_period_start
                 res.coverage_end = latest_renewal.renewal_period_end
-            elif policy.inception_date is not None:
-                res.coverage_start = policy.inception_date
-                res.coverage_end = _add_one_year_minus_one_day(policy.inception_date)
 
         return res
 
@@ -1175,14 +1208,6 @@ class PolicyService:
         vehicle.deleted_at = get_datetime_utc()
         session.add(vehicle)
         session.commit()
-
-
-def _add_one_year_minus_one_day(d: date) -> date:
-    try:
-        next_year = d.replace(year=d.year + 1)
-    except ValueError:
-        next_year = d.replace(year=d.year + 1, day=28)
-    return next_year - timedelta(days=1)
 
 
 @dataclass(frozen=True)

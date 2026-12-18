@@ -9,8 +9,10 @@ from fastapi.responses import HTMLResponse
 from app.api.deps import AgentUser, CurrentUser, SessionDep
 from app.models import (
     PlacementRequestPublic,
+    PlacementStatus,
     QuotationOpportunityPublic,
     QuotationRevisionPublic,
+    QuotationStatus,
 )
 from app.services.quotation_placement import (
     ConfirmPlacementRequest,
@@ -24,6 +26,22 @@ from app.services.quotation_placement import (
 )
 
 router = APIRouter()
+
+
+@router.get("/opportunities", response_model=list[QuotationOpportunityPublic])
+def list_quotation_opportunities(
+    *,
+    session: SessionDep,
+    _current_user: CurrentUser,
+    client_id: uuid.UUID | None = None,
+    status: QuotationStatus | None = None,
+    skip: int = 0,
+    limit: int = 100,
+) -> Any:
+    opps = QuotationPlacementService.list_opportunities(
+        session=session, client_id=client_id, status=status, skip=skip, limit=limit
+    )
+    return [QuotationOpportunityPublic.model_validate(o.model_dump()) for o in opps]
 
 
 @router.post("/opportunities", response_model=QuotationOpportunityPublic)
@@ -151,6 +169,22 @@ def convert_quotation_to_placement(
         raise HTTPException(status_code=404, detail=str(exc))
     except QuotationValidationError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
+
+
+@router.get("/placements", response_model=list[PlacementRequestPublic])
+def list_placements(
+    *,
+    session: SessionDep,
+    _current_user: CurrentUser,
+    client_id: uuid.UUID | None = None,
+    status: PlacementStatus | None = None,
+    skip: int = 0,
+    limit: int = 100,
+) -> Any:
+    plcs = QuotationPlacementService.list_placements(
+        session=session, client_id=client_id, status=status, skip=skip, limit=limit
+    )
+    return [PlacementRequestPublic.model_validate(p.model_dump()) for p in plcs]
 
 
 @router.post("/placements/direct", response_model=PlacementRequestPublic)

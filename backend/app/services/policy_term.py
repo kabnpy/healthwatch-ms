@@ -868,47 +868,84 @@ class PolicyTermService:
                 or (product.name if product else "Unspecified")
             )
 
-            # Calculate paid amount from linked invoices; distinguish unknown from zero
+            # Calculate paid amount as of target_date: prefer Phase 6 PremiumObligation + DirectSettlementAllocation,
+            # falling back to legacy Invoice if no obligations exist; distinguish unknown from zero.
+            from app.models import PremiumObligation
+            from app.services.settlement_commission import SettlementCommissionService
+
             premium_paid: Decimal | None = None
             payment_status = "unknown"
-            rn_ids = list(
-                session.exec(
-                    select(RiskNote.id).where(
-                        RiskNote.policy_id == pol.id, RiskNote.deleted_at.is_(None)
-                    )
-                ).all()
+            obl_stmt = select(PremiumObligation).where(
+                PremiumObligation.policy_id == pol.id,
+                PremiumObligation.deleted_at.is_(None),
+                PremiumObligation.issue_date <= target_date,
             )
-            if rn_ids:
-                inv_ids = list(
+            if selected_term is not None:
+                obls = [
+                    o
+                    for o in session.exec(obl_stmt).all()
+                    if o.policy_term_id is None or o.policy_term_id == selected_term.id
+                ]
+            else:
+                obls = list(session.exec(obl_stmt).all())
+
+            if obls:
+                tot_allocated = Decimal("0.00")
+                tot_outstanding = Decimal("0.00")
+                for obl in obls:
+                    _adj_net, allocated, outstanding = (
+                        SettlementCommissionService._obligation_outstanding_as_of(
+                            session, obl, target_date
+                        )
+                    )
+                    tot_allocated += allocated
+                    tot_outstanding += outstanding
+                premium_paid = _q2(tot_allocated)
+                if tot_outstanding <= Decimal("0.00"):
+                    payment_status = "paid"
+                elif tot_allocated > Decimal("0.00"):
+                    payment_status = "partial"
+                else:
+                    payment_status = "unpaid"
+            else:
+                rn_ids = list(
                     session.exec(
-                        select(InvoiceLineItem.invoice_id).where(
-                            InvoiceLineItem.risk_note_id.in_(rn_ids)  # type: ignore[attr-defined]
+                        select(RiskNote.id).where(
+                            RiskNote.policy_id == pol.id, RiskNote.deleted_at.is_(None)
                         )
                     ).all()
                 )
-                if inv_ids:
-                    invs = list(
+                if rn_ids:
+                    inv_ids = list(
                         session.exec(
-                            select(Invoice).where(
-                                Invoice.id.in_(inv_ids),  # type: ignore[attr-defined]
-                                Invoice.deleted_at.is_(None),
+                            select(InvoiceLineItem.invoice_id).where(
+                                InvoiceLineItem.risk_note_id.in_(rn_ids)  # type: ignore[attr-defined]
                             )
                         ).all()
                     )
-                    if invs:
-                        total_invoiced = sum(
-                            (inv.total_amount for inv in invs), Decimal("0.00")
+                    if inv_ids:
+                        invs = list(
+                            session.exec(
+                                select(Invoice).where(
+                                    Invoice.id.in_(inv_ids),  # type: ignore[attr-defined]
+                                    Invoice.deleted_at.is_(None),
+                                )
+                            ).all()
                         )
-                        total_balance = sum(
-                            (inv.balance_due for inv in invs), Decimal("0.00")
-                        )
-                        premium_paid = _q2(total_invoiced - total_balance)
-                        if total_balance <= Decimal("0.00"):
-                            payment_status = "paid"
-                        elif premium_paid and premium_paid > Decimal("0.00"):
-                            payment_status = "partial"
-                        else:
-                            payment_status = "unpaid"
+                        if invs:
+                            total_invoiced = sum(
+                                (inv.total_amount for inv in invs), Decimal("0.00")
+                            )
+                            total_balance = sum(
+                                (inv.balance_due for inv in invs), Decimal("0.00")
+                            )
+                            premium_paid = _q2(total_invoiced - total_balance)
+                            if total_balance <= Decimal("0.00"):
+                                payment_status = "paid"
+                            elif premium_paid and premium_paid > Decimal("0.00"):
+                                payment_status = "partial"
+                            else:
+                                payment_status = "unpaid"
 
             rows.append(
                 T2PolicyRegisterRow(

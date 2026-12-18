@@ -411,7 +411,12 @@ class SettlementCommissionService:
             raise SettlementValidationError(
                 "Wrong-recipient allocation rejected: receipt and obligation belong to different insurers."
             )
-        if cls._is_receipt_reversed_as_of(session, receipt.id, req.allocation_date):
+        any_reversal = session.exec(
+            select(DirectSettlementReversal).where(
+                DirectSettlementReversal.receipt_id == receipt.id
+            )
+        ).first()
+        if any_reversal is not None:
             raise SettlementValidationError(
                 "Cannot allocate a reversed settlement receipt."
             )
@@ -711,7 +716,7 @@ class SettlementCommissionService:
                 f"Over-allocation rejected: remaining receipt balance is {rcp.amount_received - used_rcp}."
             )
 
-        # Check remaining owed on entitlement
+        # Check remaining owed on entitlement (accounting for adjustments/reversals)
         alloc_ent = sum(
             (
                 a.allocated_amount
@@ -724,7 +729,19 @@ class SettlementCommissionService:
             ),
             Decimal("0.00"),
         )
-        max_collectible = ent.earned_amount - ent.withholding_tax - ent.other_deductions
+        adj_net = Decimal("0.00")
+        for adj in session.exec(
+            select(CommissionAdjustment).where(
+                CommissionAdjustment.entitlement_id == ent.id
+            )
+        ).all():
+            if adj.adjustment_type == "reversal":
+                adj_net -= adj.amount
+            else:
+                adj_net += adj.amount
+        max_collectible = (
+            ent.earned_amount + adj_net - ent.withholding_tax - ent.other_deductions
+        )
         if alloc_ent + q_amt > max_collectible:
             raise SettlementConflictError(
                 f"Over-allocation rejected: remaining entitlement balance is {max_collectible - alloc_ent}."
@@ -768,6 +785,92 @@ class SettlementCommissionService:
         session.commit()
         session.refresh(adj)
         return adj
+
+    @staticmethod
+    def list_obligations(
+        *,
+        session: Session,
+        client_id: uuid.UUID | None = None,
+        insurer_id: uuid.UUID | None = None,
+        skip: int = 0,
+        limit: int = 100,
+    ) -> list[PremiumObligation]:
+        stmt = select(PremiumObligation).where(PremiumObligation.deleted_at.is_(None))
+        if client_id:
+            stmt = stmt.where(PremiumObligation.client_id == client_id)
+        if insurer_id:
+            stmt = stmt.where(PremiumObligation.insurer_id == insurer_id)
+        return list(
+            session.exec(
+                stmt.order_by(PremiumObligation.due_date.desc())  # type: ignore[attr-defined]
+                .offset(skip)
+                .limit(limit)
+            ).all()
+        )
+
+    @staticmethod
+    def list_direct_receipts(
+        *,
+        session: Session,
+        client_id: uuid.UUID | None = None,
+        insurer_id: uuid.UUID | None = None,
+        skip: int = 0,
+        limit: int = 100,
+    ) -> list[DirectSettlementReceipt]:
+        stmt = select(DirectSettlementReceipt).where(
+            DirectSettlementReceipt.deleted_at.is_(None)
+        )
+        if client_id:
+            stmt = stmt.where(DirectSettlementReceipt.client_id == client_id)
+        if insurer_id:
+            stmt = stmt.where(DirectSettlementReceipt.insurer_id == insurer_id)
+        return list(
+            session.exec(
+                stmt.order_by(DirectSettlementReceipt.payment_date.desc())  # type: ignore[attr-defined]
+                .offset(skip)
+                .limit(limit)
+            ).all()
+        )
+
+    @staticmethod
+    def list_commission_entitlements(
+        *,
+        session: Session,
+        insurer_id: uuid.UUID | None = None,
+        skip: int = 0,
+        limit: int = 100,
+    ) -> list[CommissionEntitlement]:
+        stmt = select(CommissionEntitlement).where(
+            CommissionEntitlement.deleted_at.is_(None)
+        )
+        if insurer_id:
+            stmt = stmt.where(CommissionEntitlement.insurer_id == insurer_id)
+        return list(
+            session.exec(
+                stmt.order_by(CommissionEntitlement.due_date.desc())  # type: ignore[attr-defined]
+                .offset(skip)
+                .limit(limit)
+            ).all()
+        )
+
+    @staticmethod
+    def list_commission_receipts(
+        *,
+        session: Session,
+        insurer_id: uuid.UUID | None = None,
+        skip: int = 0,
+        limit: int = 100,
+    ) -> list[CommissionReceipt]:
+        stmt = select(CommissionReceipt).where(CommissionReceipt.deleted_at.is_(None))
+        if insurer_id:
+            stmt = stmt.where(CommissionReceipt.insurer_id == insurer_id)
+        return list(
+            session.exec(
+                stmt.order_by(CommissionReceipt.receipt_date.desc())  # type: ignore[attr-defined]
+                .offset(skip)
+                .limit(limit)
+            ).all()
+        )
 
     # ==========================================
     # Standard Reports T3, T4, T5 with Historical Cutoff
