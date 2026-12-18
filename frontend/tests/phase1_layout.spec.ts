@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { openMotorPolicy } from "./utils/portfolio"
 
 test.describe("Phase 1: Identity & Layout Foundation", () => {
   test.beforeEach(async ({ page }) => {
@@ -11,7 +12,8 @@ test.describe("Phase 1: Identity & Layout Foundation", () => {
     await expect(sidebar).toBeVisible()
     await expect(sidebar.getByText("Dashboard")).toBeVisible()
     await expect(sidebar.getByText("Clients")).toBeVisible()
-    await expect(sidebar.getByText("Policies")).toBeVisible()
+    await expect(sidebar.getByText("Quotations")).toBeVisible()
+    await expect(sidebar.getByText("Renewals")).toBeVisible()
   })
 
   test("Breadcrumbs are present in the header", async ({ page }) => {
@@ -58,34 +60,13 @@ test.describe("Phase 1: Identity & Layout Foundation", () => {
   })
 
   test("Policy page has correct layout and header", async ({ page }) => {
-    await page.goto("/clients")
-    await page.waitForSelector("table")
+    await openMotorPolicy(page)
+    // Verify PolicyHeader
+    await expect(page.getByRole("button", { name: "Renew" })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Endorse" })).toBeVisible()
 
-    // Click on the first client link (goes to Policies tab)
-    await page
-      .locator("table tbody tr")
-      .first()
-      .getByRole("link")
-      .first()
-      .click()
-
-    await page.waitForURL(/\/clients\/[^/]+\/policies/)
-
-    // Click on the View Policy link for the first policy card
-    const digitalFileLink = page
-      .getByRole("link", { name: /View Policy|Digital File/i })
-      .first()
-    if (await digitalFileLink.isVisible()) {
-      await digitalFileLink.click()
-      await page.waitForURL(/\/clients\/[^/]+\/policies\/[^/]+/)
-
-      // Verify PolicyHeader
-      await expect(page.getByRole("button", { name: "Renew" })).toBeVisible()
-      await expect(page.getByRole("button", { name: "Endorse" })).toBeVisible()
-
-      // Verify Breadcrumbs: Home / [Policy]
-      const breadcrumbs = page.locator("header nav")
-      await expect(breadcrumbs.getByText("Home")).toBeVisible()
-    }
+    // Verify Breadcrumbs: Home / [Policy]
+    const breadcrumbs = page.locator("header nav")
+    await expect(breadcrumbs.getByText("Home")).toBeVisible()
   })
 })

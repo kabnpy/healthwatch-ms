@@ -9,14 +9,17 @@ test.describe("Policy Detail (/clients/$clientId/policies/$policyId)", () => {
       localStorage.getItem("access_token"),
     )
     const res = await page.request.get(
-      "http://localhost:8000/api/v1/policies/?limit=1",
+      "http://localhost:8000/api/v1/policies/?limit=100",
       {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       },
     )
     expect(res.ok()).toBe(true)
     const body = await res.json()
-    const policy = body.data?.[0]
+    const policy = body.data.find(
+      (row: { policy_number: string }) =>
+        row.policy_number === "010/070/1/012473/2017",
+    )
     expect(policy).toBeTruthy()
     await page.goto(`/clients/${policy.client_id}/policies/${policy.id}`)
     await page.waitForLoadState("networkidle")
@@ -39,7 +42,7 @@ test.describe("Policy Detail (/clients/$clientId/policies/$policyId)", () => {
 
       const coverageTab = page.getByRole("tab", { name: "Coverage" })
       await expect(coverageTab).toBeVisible()
-      await expect(coverageTab).toHaveAttribute("data-state", "active")
+      await expect(coverageTab).toHaveAttribute("aria-selected", "true")
 
       const overflow = await page.evaluate(
         () =>
@@ -84,18 +87,18 @@ test.describe("Policy Detail (/clients/$clientId/policies/$policyId)", () => {
       // 4. History (Risk Notes) tab renders DataTable directly without outer double-border wrapper
       const historyTab = page.getByRole("tab", { name: /Risk Note Versions/i })
       await historyTab.click()
-      await expect(historyTab).toHaveAttribute("data-state", "active")
+      await expect(historyTab).toHaveAttribute("aria-selected", "true")
       await expect(page.getByPlaceholder("Search risk notes...")).toBeVisible()
 
       // 5. Activity & Audit Log tab
       const auditTab = page.getByRole("tab", { name: /Activity & Audit Log/i })
       await auditTab.click()
-      await expect(auditTab).toHaveAttribute("data-state", "active")
+      await expect(auditTab).toHaveAttribute("aria-selected", "true")
 
       // 6. Documents tab: standard foreground heading & formatted snake_case document types
       const docsTab = page.getByRole("tab", { name: /Documents/i })
       await docsTab.click()
-      await expect(docsTab).toHaveAttribute("data-state", "active")
+      await expect(docsTab).toHaveAttribute("aria-selected", "true")
 
       // Open upload dialog or check preset/label formatting for valuation_report -> Valuation Report
       const uploadBtn = page.getByRole("button", { name: /Upload Document/i })

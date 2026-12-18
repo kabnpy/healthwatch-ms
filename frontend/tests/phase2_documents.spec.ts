@@ -1,105 +1,50 @@
 import { expect, test } from "@playwright/test"
+import { openMotorPolicy } from "./utils/portfolio"
 
-test.describe("Phase 2: Professional Document Redesign", () => {
+test.describe("Issued motor policy documents", () => {
   test.beforeEach(async ({ page }) => {
-    test.setTimeout(60000)
-    await page.goto("/")
+    await openMotorPolicy(page)
   })
-
-  test("Risk Note template has professional elements", async ({ page }) => {
-    test.setTimeout(60000)
-    await page.goto("/clients")
-    await page.waitForSelector("table")
-
-    // Search for Agnes who we know has a policy in mock data
-    const searchInput = page.getByPlaceholder("Search...")
-    if (await searchInput.isVisible()) {
-      await searchInput.fill("Agnes")
-      await page.waitForTimeout(1000) // Wait for search to filter
-    }
-
-    const clientLink = page
-      .locator('table tbody tr a[href*="/clients/"]')
-      .first()
-    await clientLink.click()
-    await page.waitForURL(/\/clients\/.+/)
-
-    // Check if there are any policies
-    await page.waitForSelector("table")
-    const policyLink = page
-      .locator('table tbody tr a[href*="/policies/"]')
-      .first()
-
-    if (await policyLink.isVisible()) {
-      await policyLink.click()
-      await page.waitForURL(/\/policies\/.+/)
-
-      // The Risk Note should be visible in the Overview tab
-      await expect(
-        page.getByRole("heading", { name: /Risk Note/i }),
-      ).toBeVisible()
-
-      // Check for letterhead/branding
-      await expect(
-        page.getByText("HealthWatch", { exact: false }).first(),
-      ).toBeVisible()
-
-      // Check for professional sections using robust locators from the template
-      await expect(page.getByText("INSURED", { exact: true })).toBeVisible()
-      await expect(page.getByText("CLASS", { exact: true })).toBeVisible()
-      await expect(page.getByText("PERIOD", { exact: true })).toBeVisible()
-    }
+  test("Schedule shows the configured agency, insured, product and cover period", async ({
+    page,
+  }) => {
+    await page
+      .getByRole("button", { name: "View Schedule", exact: true })
+      .click()
+    const schedule = page
+      .getByRole("dialog")
+      .frameLocator('iframe[title="Canonical Document Schedule"]')
+    await expect(
+      schedule.getByRole("heading", { name: "Policy Schedule & Risk Note" }),
+    ).toBeVisible()
+    await expect(schedule.locator(".brand-title")).toHaveText(
+      "Insurance Agency",
+    )
+    await expect(
+      schedule.getByText("Insured Client", { exact: true }),
+    ).toBeVisible()
+    await expect(
+      schedule.getByText("Agnes Njoki Mwangi", { exact: true }),
+    ).toBeVisible()
+    await expect(schedule.getByText("Product", { exact: true })).toBeVisible()
+    await expect(
+      schedule.getByText("Cover Period:", { exact: true }),
+    ).toBeVisible()
   })
-
-  test("Document viewer opens and displays content", async ({ page }) => {
-    test.setTimeout(60000)
-    await page.goto("/clients")
-    await page.waitForSelector("table")
-
-    // Search for Agnes
-    const searchInput = page.getByPlaceholder("Search...")
-    if (await searchInput.isVisible()) {
-      await searchInput.fill("Agnes")
-      await page.waitForTimeout(1000)
-    }
-
-    const clientLink = page
-      .locator('table tbody tr a[href*="/clients/"]')
+  test("History opens the risk note in the document viewer", async ({
+    page,
+  }) => {
+    await page.getByRole("tab", { name: "Risk Note Versions" }).click()
+    await page
+      .getByRole("button", { name: "View", exact: true })
       .first()
-    await clientLink.click()
-    await page.waitForURL(/\/clients\/.+/)
-
-    // Check if there are any policies
-    await page.waitForSelector("table")
-    const policyLink = page
-      .locator('table tbody tr a[href*="/policies/"]')
-      .first()
-
-    if (await policyLink.isVisible()) {
-      await policyLink.click()
-      await page.waitForURL(/\/policies\/.+/)
-
-      // Go to History tab
-      const historyTab = page.getByRole("tab", { name: "History" })
-      await historyTab.click()
-
-      // Wait for the history table to be loaded
-      await page.waitForSelector("table")
-
-      // Find and click the "View" button in the table
-      const viewButton = page.getByRole("button", { name: "View" }).first()
-      await viewButton.waitFor({ state: "visible" })
-      await viewButton.click()
-
-      // Check if modal opens
-      const modal = page.getByRole("dialog")
-      await expect(modal).toBeVisible()
-
-      // Check if document title is rendered inside modal
-      const modalTitle = modal.locator("h1")
-      await expect(
-        modalTitle.filter({ hasText: /Risk Note|Debit Note/i }).first(),
-      ).toBeVisible()
-    }
+      .click()
+    const dialog = page.getByRole("dialog")
+    await expect(dialog).toBeVisible()
+    await expect(
+      dialog
+        .frameLocator('iframe[title="Canonical Document Schedule"]')
+        .getByRole("heading", { name: "Policy Schedule & Risk Note" }),
+    ).toBeVisible()
   })
 })
