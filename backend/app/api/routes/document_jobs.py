@@ -121,17 +121,27 @@ def preview_document_html(
 def preview_document_html_draft(
     *,
     session: SessionDep,
-    _current_user: CurrentUser,
+    current_user: CurrentUser,
     request: DocumentPreviewDraftRequest,
 ) -> Any:
     """Renders the canonical Jinja2 document HTML with live draft snapshot overrides."""
     try:
+        if request.resource_id is not None:
+            DocumentService.check_user_can_access_resource(
+                session=session,
+                user=current_user,
+                resource_type=request.resource_type.value,
+                resource_id=request.resource_id,
+                action="preview_draft",
+            )
         rendered = DocumentRenderer.preview_html(
             session=session,
             resource_type=request.resource_type,
             resource_id=request.resource_id,
             snapshot_override=request.snapshot_data,
         )
+    except DocumentAccessDeniedError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
     except DocumentResourceNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except UnsupportedDocumentResourceError as exc:

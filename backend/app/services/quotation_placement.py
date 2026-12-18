@@ -13,6 +13,7 @@ from sqlmodel import Session, select
 
 from app.models import (
     Client,
+    ClientStatus,
     Document,
     Insurer,
     PlacementEntryPath,
@@ -650,7 +651,16 @@ class QuotationPlacementService:
         ):
             return placement
 
-        # Enforce Phase 2 KYC placement gate!
+        # Enforce Phase 2 promotion/KRA PIN + KYC placement gate!
+        client_rec = session.get(Client, placement.client_id)
+        if not client_rec or client_rec.deleted_at is not None:
+            raise QuotationNotFoundError("Client not found for placement.")
+        if client_rec.status == ClientStatus.ENQUIRY or not (
+            client_rec.kra_pin and client_rec.kra_pin.strip()
+        ):
+            raise QuotationValidationError(
+                "Client must be active with a valid KRA PIN before confirming placement."
+            )
         try:
             ClientIntakeService.assert_action_allowed(
                 session=session,
