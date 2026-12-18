@@ -4,4 +4,4 @@ set -x
 
 python app/tests_pre_start.py
 
-bash scripts/test.sh "$@"
+COVERAGE_TITLE="${1:-coverage}" bash scripts/test.sh

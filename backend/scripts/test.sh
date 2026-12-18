@@ -16,4 +16,4 @@ fi
 
 $COVERAGE_BIN run -m pytest tests/ "$@"
 $COVERAGE_BIN report
-$COVERAGE_BIN html --title "${@-coverage}"
+$COVERAGE_BIN html --title "${COVERAGE_TITLE:-coverage}"
