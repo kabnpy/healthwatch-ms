@@ -1,205 +1,88 @@
-# Product Specifications: Insurance Agency Management System
+# Kenyan insurance agency workspace
 
-> **STATUS:** Authoritative Product Baseline
-> **VOCABULARY & DECISIONS:** Canonical domain definitions live in [GLOSSARY.md](../GLOSSARY.md); architectural decisions live in [docs/adr/](./adr/).
+Release requirements · 18 December 2026 · [Vocabulary](../GLOSSARY.md) · [Acceptance and delivery](release_checks.md)
 
----
+This document defines the intended release. It is not a statement of implemented features or legal approval. The earlier HealthWatch draft (commit `efb8118`) preserves the original scenarios and local edits. Where they conflict, this baseline and [ADR 0007](adr/0007-agency-workflows.md) take precedence. Insurer examples and demo prices have no production authority.
 
-## 1. Operational Background & Vision
+## 1. Purpose and boundaries
 
-At HealthWatch, managing client insurance portfolios historically meant managing physical paper files. If an agent needed to know what a client was charged last year, verify endorsement terms, or inspect a client's logbook and KRA PIN certificate, someone had to walk to the filing cabinets, pull the physical folder, flip through printed pages, and scan documents again.
+A solo agent or small Kenyan agency can find a client's portfolio, establish what evidence supports cover on a specified date, identify outstanding work and reconcile who paid whom. Staff can record legitimate work performed by phone, email or an insurer portal without inventing missing history. A recorded instruction, a payment and insurer confirmation answer separate questions.
 
-HealthWatch MS was built to digitize this business. It translates the real, day-to-day workflow of the agency into a clean digital workspace where an agent can pull up a client's complete portfolio, active covers, payment history, and verified documents in seconds.
+Use one agency per installation, KES, Nairobi business dates, UTC event timestamps and one insurer per contract. Support a clean installation without sample records. Configure identity, contacts, document numbering, staff, reminder lead time (30 days initially), carriers and enabled products. A solo user may perform multiple authorised duties. Record who performed each action even in solo mode.
 
-### Operating Principles
-- **Intermediary Agency Role:** The agency acts as an agent representing insurance policies on behalf of clients and insurance carriers. The system supports agency operations: tracking renewals, managing client documents, issuing invoices, and recording payment allocations.
-- **Dedicated Carrier Liaison & Certificate Flow:** HealthWatch interfaces with dedicated contact persons and account relationship managers at major underwriting partners (e.g., Old Mutual and Britam). Proposed renewal terms, policy schedules, and digital motor certificates (DMIC) are received via direct email correspondence from these carrier representatives. Staff review and upload these authoritative documents directly into the system's Document Vault without requiring direct carrier API integrations.
-- **Single-Underwriter Policy Authority:** HealthWatch places 100% of risk with a single selected insurance carrier per policy container. The agency does not participate in multi-carrier co-insurance consortia or lead/follower percentage syndication.
-- **Portfolio & Vehicle Scope:** Covers individual and SME accounts, including small vehicle groupings / mini-fleets (typically 2 to 6 vehicles under a client portfolio).
-- **Internal Salaried Agency Model:** HealthWatch employs full-time, salaried account managers. Commission is recognized 100% at the agency entity level; there are no freelance sub-agent commission splits or third-party producer commission ledgers.
-- **Carrier Terms as Authority:** The insurer's renewal notice is the authoritative source for offered renewal terms; an agent reviews this document before preparing client invitations.
-- **Deterministic Premium Calculations:** The advisory premium calculator provides verified calculations using published rate schedules and statutory levies (see [docs/04_reference_catalog_and_seeding.md](./04_reference_catalog_and_seeding.md)). Contractual terms agreed with the carrier are recorded separately.
-- **Internal Staff Workspace:** Designed for authenticated agency staff to coordinate operations without spreadsheet drift or lost paperwork.
+Keep the core staff-only. Defer public website integration, client portal, lead campaigns, outbound automation, shared hosting, producer splits, coinsurance, full accounting, payment processing, life and investments. Maintain compatibility with self-hosting and commercial installations without choosing licensing or hosting terms here.
 
+## 2. Daily work, clients and evidence
 
----
+- The home queue answers what is due, overdue, waiting on another party or at risk of expiry. Each open item has a client, owner, next action and due date. Default owner to the creating agent. Allow reassignment without losing the timeline. Filter by agent, insurer, product and period. Completing a task never establishes cover.
+- Search authorised records by client name, phone, PIN, policy number and registration. A client is the primary business relationship. Reference individuals and organisations separately as policyholder, insured, member, payer, contact or interested party. Record relationships without inherited visibility, pooled balances or consolidated billing. Flag possible duplicates for human review.
+- Intake may start with only a necessary contact or reference and purpose. Obtain required privacy information and authority before collecting personal data. Distinguish missing, collected, verified, expired and rejected evidence. Store verifier, time, scope, source and expiry where relevant. Determine required checks by party, insurer, product and action. Prevent an action when its mandatory checks are incomplete. An import cannot imply verification. See the compliance checks before live use.
+- Restrict administrative configuration to administrators, placement and servicing to authorised agents, and settlement, reversals and commission reconciliation to finance-authorised staff. Limit sensitive KYC and medical access separately. Apply permissions to API, attachments, exports, search and print. Disable departed users without erasing attribution. Audit access to sensitive files and changes to authority. Establish retention, legal holds, disposal, incident response and tested backup restoration before live use.
 
-## 2. Domain Vocabulary
+## 3. Placement and quoting
 
-All entity names, artifacts, and ledger concepts follow the canonical definitions and `_Avoid_` lists in [GLOSSARY.md](../GLOSSARY.md).
+Accept three entry paths. Direct placement needs instructions and agreed terms without a prior quotation record. Carrier offers preserve the original document, reference, premium, validity and decision. Schedule quotes follow published rates within delegated authority and can produce a branded quote. Identify the source on every version. Allow multiple offers and negotiated revisions, mark superseded offers and carry the accepted revision into placement without retyping. Expired offers require reconfirmation. No need to recreate carrier PDFs, normalise every exclusion or send messages automatically.
 
----
+Separate the client's instructions from the agency's placement request and the insurer's confirmation. A takeover records the existing contract, dates, evidence and opening items without issuing a second invoice or Risk Note. Flag missing documents for follow-up. Use internal references before a carrier number is available. A draft or unconfirmed placement cannot appear as active.
 
-## 3. Core Workflows
+### Product capabilities
 
-### 3.1 New Business Workflow
-1. **Acquisition & Proposal:** Agent captures client KYC and vehicle details (registration, make, model, year, preliminary/purchase value) on the **Acquisition Form**. Crucially, the Acquisition Form captures operational instructions to the insurer (e.g., requesting a 1-month temporary cover note / binder while awaiting certified valuation, or requesting immediate annual cover for a new car).
-2. **Transfer / Takeover Placement:** For policies transferring to HealthWatch from another agency or directly from a client ("placed under HealthWatch"), a formal appointment/transfer letter is addressed to the carrier and filed under policy `Document` records.
-3. **Certified Valuation:** For motor policies, external certified valuation is completed (typically annual; biennial for Old Mutual), fixing the agreed sum insured.
-4. **Policy Inception & Rating:** Agent creates the `Policy` container, logs the vehicle asset(s), and executes the definitive `PremiumCalculation`.
-5. **Issuance:** Agent produces the Inception `RiskNote` (`new_business`) and transmits it to the insurer to bind the 12-month policy schedule. Invoices are generated post-renewal / when billing the client.
+| Scope | Required information and behaviour |
+| --- | --- |
+| All general and medical products | Register, serve, renew where applicable, attach externally agreed terms, track claims and reconcile money even without a local calculator. Display available actions per product. |
+| Motor | Vehicles, usage, valuation date and validity, agreed values, riders, excesses and certificates. Support comprehensive brackets and minimums, and fixed third-party tariffs independent of value. A fleet size in a sample is no limit. |
+| Domestic | Insured location, component values, limits and selected extensions. Price components separately using approved schedules and preserve totals. |
+| Individual and family medical | Principal, dependants, membership changes, plan, benefits and limits per term. Accept insurer pricing. Restrict medical records. No Risk Note. |
 
-### 3.2 Annual Renewal Lifecycle
-Renewals follow calendar-month periods (e.g. renewals expiring in November are initiated in late September/October). The workflow transitions through explicit business states:
+Use immutable, effective-dated schedules and persisted PremiumCalculation results for calculated amounts. Keep exact decimal inputs, source, rate version, components, tax basis, rounding (half up to cents) and total. Reject gaps and ambiguous brackets. A carrier quote can be recorded without a rate table. Preserve inclusive totals, distinguish unknown components from zero and never add levies twice. Require evidence and reason for a negotiated override. Compare revisions on like bases. Block unreconciled itemised issuance. No sample levy, deposit percentage, cap or tax rate is a universal default.
 
-```
-┌────────────────────┐     ┌─────────────────────┐     ┌────────────────────┐
-│  awaiting_carrier  │ ──► │   carrier_received  │ ──► │   client_invited   │
-└────────────────────┘     └─────────────────────┘     └─────────┬──────────┘
-                                                                 │
-                                                       (Client requests edits)
-                                                                 ▼
-                                                       ┌────────────────────┐
-                                                       │ changes_requested  │
-                                                       └─────────┬──────────┘
-                                                                 │ (Re-agreed)
-                                                                 ▼
-┌────────────────────┐     ┌─────────────────────┐     ┌────────────────────┐
-│     completed      │ ◄── │        paid         │ ◄───┤   client_invited   │
-└────────────────────┘     └─────────────────────┘     └────────────────────┘
-```
+## 4. Policies, terms and changes
 
-1. **Initiation (`awaiting_carrier`):** Agent initiates renewal ~30 days prior to expiry. The system enforces **at most one active renewal per policy**.
-2. **Carrier Document Review (`carrier_received`):** Agent reviews the insurer's renewal notice against the expiring **previous Risk Note** (historical benchmark) to detect rate hikes or carrier loading fees, negotiating unjustified penalties away with the underwriter.
-3. **Invitation Preparation (`client_invited`):** Agent selects a valid `PremiumCalculation` representing agreed terms and generates the client invitation. For motor policies, the invitation dynamically incorporates the carrier-specific valuation disclaimer (annual valuation required vs. Old Mutual 2-year validity). Medical invitations are kept separate from general policies.
-4. **Negotiation (`changes_requested`):** If client requests term adjustments, the conversation is logged in the Activity Timeline, a new calculation is run, and the renewal returns to `client_invited`.
-5. **Payment Evidence & Recording (`paid`):** Agent logs client proof of payment and creates a `PaymentRecord`. A renewal moves to `paid` once payment evidence/record is established.
-6. **Completion (`completed`):**
-   - **Immediate Terms:** Completed once payment conditions are satisfied.
-   - **Deferred Payment:** In the initial release, deferred payments do not introduce a separate formal workflow state. Exceptional instructions are recorded as an internal Activity with author, timestamp, and context.
-   - **Post-Completion:** Updates policy current cover dates and generates completion artifacts: the Renewal `RiskNote` (populated from the settled agency invitation and sent to the carrier) and client `Invoice` (issued post-renewal when billing the client account).
+A policy continues with the same carrier where continuity is confirmed. Keep identifiers and their history. A carrier switch opens a linked successor policy. Each term records inclusive start and end dates, insured parties, assets, agreed cover, price, evidence and confirmation. Default to one calendar year, allow any valid duration including one day. Document validity never determines term duration. Do not infer a term from an anniversary. Preserve unknown dates and display a task to resolve them.
 
-### 3.2.1 Rating Paradigms: Asset-Based Valuation vs. Defined-Benefit Medical Tiers
+Select the confirmed term effective on the requested date, applying changes effective by that date. Show future cover separately. Flag gaps and overlapping terms for resolution. A Risk Note summarises instructions for slip-based products. It is never the sole record of coverage. Medical and cancellations never produce one.
 
-Insurance rating in the agency divides into two distinct operational paradigms:
+An endorsement records requested and confirmed changes, effective date within the term, old and new terms and any additional premium or return premium. Use insurer-confirmed amounts or an approved calculation. Issue a debit or credit when needed. Cancellation requires scope, reason, authority and effective date. Preserve the prior period and record refunds separately. Reinstatement requires explicit evidence and preserves any gap. Losing a renewal cannot cancel existing cover.
 
-#### 1. Asset / Sum-Insured Valuation (General Insurance: Motor, Domestic, Fire)
-- **Principle of Indemnity:** The client insures a tangible physical asset to restore it to its financial condition immediately prior to a loss.
-- **Rating Base:** The policy premium is calculated as a percentage of the declared asset value (**Sum Insured**):
-  $$\text{Base Premium} = \max(\text{Sum Insured} \times \text{Rate \%}, \text{Minimum Premium})$$
-- **Product Classes:**
-  - **Motor Comprehensive & Mini-Fleets:** Bounded value brackets (e.g., up to KES 1.5M, 1.5M–3M, above 3M) with escalating minimum premiums, plus optional add-on riders (Excess Protector, Political Violence & Terrorism/PVT, Courtesy Car, Road Rescue). Mini-fleets group 2 to 6 vehicles under one client portfolio.
-  - **Motor Third Party Only (TPO):** Mandatory statutory cover under the Insurance (Motor Vehicles Third Party Risks) Act (Cap 405, Laws of Kenya). Provides third-party bodily injury/death indemnity and third-party property damage (standard statutory limit KES 3,000,000 up to KES 20,000,000), with zero own-damage or theft protection for the insured vehicle.
-    - *Rating Base:* **Independent of vehicle market value or sum insured.** Rated as a **fixed annual tariff** based strictly on vehicle usage classification (e.g., Private Motorcars: flat KES 7,500–9,500/year; Commercial Own Goods: flat KES 10,000–15,000/year; Boda-Boda: flat KES 3,000–5,000/year; PSV/Taxi: flat base plus Passenger Legal Liability / PLL per licensed passenger seat).
-    - *Levies:* Subject to standard 0.20% ITL, 0.25% PHCF, and KES 40.00 Stamp Duty.
-  - **Domestic Package (Homeowners/Tenants):** Multi-component calculation evaluating Buildings (typically 0.10%–0.15%), Household Contents (0.75%–1.0%), Portable Valuables / All Risks (1.5%–2.0%), and Domestic Servant Liability / WIBA (flat fee per employee).
-  - **Commercial Fire & Special Perils:** Sums insured on Buildings, Plant & Machinery, and Stock in Trade. Rated on basic fire percentage (0.125%–0.20%) plus special perils extension (earthquake, flood, riot/strike ~0.05%), subject to minimum premium (typically KES 15,000).
-  - **Burglary & Theft (Commercial):** Protects business stock, fixtures, and tools against forcible, violent entry/exit. Rated on declared stock or first-loss limit (0.50%–1.00%), minimum premium (typically KES 10,000).
-  - **Standalone All Risks:** Worldwide or Kenya-wide coverage for high-value portable equipment (laptops, cameras, surveying gear, jewelry). Rated as a percentage of itemized declared inventory (1.50%–2.00%), minimum premium (typically KES 5,000).
+## 5. Renewals
 
-#### 2. Defined-Benefit Tiers & Demographic Census (Healthcare / Medical Insurance)
-- **Principle of Defined Benefits:** Human health is not an asset with a replacement cash value. Instead, clients purchase pre-packaged limits of medical care.
-- **Rating Base:** Calculated from preset actuarial rate cards based on **Cover Tiers** and a **Demographic Census** (family size and age brackets):
-  - **Core Inpatient Cover:** The mandatory base tier defining the maximum annual hospitalization limit (e.g., Tier A: KES 500,000; Tier B: KES 1,000,000; Tier C: KES 2,000,000; Tier D: KES 5,000,000). The base price is determined by:
-    - Principal Member age bracket (e.g., 18–30, 31–40, 41–50, 51–60, 61–65).
-    - Spouse age bracket.
-    - Children count (flat per-child rate or bundled family categories M+0, M+1, M+2, M+3, M+4+).
-  - **Optional Outpatient Add-on:** Can only be purchased in conjunction with Inpatient cover. Features preset limits (e.g., KES 50,000, 100,000, 150,000) with fixed premiums per age/family tier.
-  - **Specialist Benefit Riders:** Fixed-price optional options:
-    - *Maternity Benefit:* Preset sub-limit (e.g., KES 100,000) with a standard 10–12 month waiting period.
-    - *Dental & Optical:* Preset sub-limits (e.g., KES 20,000 or 30,000 each) with flat annual fees.
-    - *Last Expense / Funeral Cover:* Fixed lump-sum payout upon member demise.
-  - **Pre-existing & Chronic Conditions:** Either subject to a sub-limit and waiting period or accepted with an underwriter loading percentage.
+Show 0–30, 31–60, 61–90 day and overdue queues. A product supplies the renewable default, overridable per policy. Keep all expiries visible, suppress routine renewal tasks for non-renewable business. Staff may start early. A reminder never creates a transaction. Enforce one open renewal per policy under concurrency. Reject stale writes with HTTP 409. A shortcut must record the same evidence as its individual steps.
 
-#### 3. Declared Wage-Roll Schedules (WIBA / Work Injury Benefits Act)
-- **Principle of Statutory Workplace Indemnity:** Covers employee death, injury, and occupational disease under the Kenyan Work Injury Benefits Act 2007.
-- **Rating Base:** The policy premium is calculated directly against the client's declared annual wage roll categorized by employee risk classification:
-  - *Clerical / Administrative Staff:* Low hazard, baseline rate ~0.50%.
-  - *Skilled / Technical / Artisans:* Moderate hazard, baseline rate ~1.50%.
-  - *Hazardous / Industrial Workers:* High hazard, baseline rate ~3.50%.
-  - Subject to mandatory underwriter minimum premium (typically KES 25,000).
-- **HealthWatch Operational Workflow:** Clients supply schedules with employee payrolls. The agency uses those declared payroll values as-is for quote-to-bind and inception. For annual renewals, if the client does not request adjustments, current payroll values are carried directly into the renewal invitation and agreed terms without complex retrospective audit friction.
+| Milestone | Required behaviour |
+| --- | --- |
+| Start | Identify expiring term, proposed dates and owner. Request insurer terms before relying on any prior arrangement, including fixed tariffs. |
+| Receive | Attach original notice by default. An alternative insurer-issued document requires a reason, source, actor and timestamp. A phone note alone cannot replace the original evidence. |
+| Review | Manually capture proposed terms. Compare against the expiring term and prior Risk Note where applicable. Show premiums, values, dates, rates, levies, benefits, limits and excesses when available. Mark omissions unknown. Require explicit agent review even with no differences. |
+| Negotiate | Keep the original proposal. Append each revision with reason, changed terms, insurer contact, channel, date, author and supporting reference. Record a phone agreement following a notice or attach the email. Honour documented continuing concessions within their scope. Resolve discrepancies before invitation. |
+| Invite | Prepare an invitation from the reviewed revision. Record actual communication separately. Preserve sent versions. A change reopens review and invalidates prior acceptance. |
+| Proceed | Record client instructions against that revision. Verify settlement separately. Record outstanding evidence and carrier response in the order received. A call, guarantee or screenshot cannot create cleared money. |
+| Complete | Require applicable payment checks and insurer evidence confirming dates and cover. Create the successor term once, issue appropriate slip and billing records only when required, retain history and close tasks. A future start remains scheduled. |
+| Close without renewal | Record lapse, loss, client decision or remarketing, date, actor and reason. Link any successor. Stop routine reminders. |
 
-#### 4. Liability Lines: Limit of Indemnity (Professional Indemnity & Public Liability)
-- **Principle of Third-Party Legal Defense & Indemnity:** Covers financial damages or legal liabilities arising from business operations or professional advisory services.
-- **Rating Base:**
-  - **Professional Indemnity (PI):** Rated on declared Limit of Indemnity (e.g., KES 10M, 20M, 50M) and profession/practice fee turnover. Standard protection for accountants, advocates, medical practitioners, and corporate consultants.
-  - **Public Liability (PL):** Rated on Limit of Indemnity and premises/business hazard classification, covering third-party bodily injury and property damage occurring on the insured's commercial premises.
+Support the manual path first. The first post-release enhancement is selectable-text PDF extraction by insurer, product and template version. Preserve originals, offer uncertain matches for review and allow manual fallback. Extraction never approves a renewal. Defer OCR, bulk ingestion and external AI.
 
-#### 5. Packaged & Defined-Benefit Retail Lines (Personal Accident & Golfers Insurance)
-- **Personal Accident (PA):** Protects against accidental injury or death. Benefits include Capital Sum Insured for Accidental Death, Permanent Total Disablement (PTD), Accidental Medical Expenses reimbursement, and Last Expense. Rated as a fixed annual package based on occupational risk category (Class 1: Clerical/indoor, Class 2: Supervisory/light manual, Class 3: Hazardous/heavy manual).
-- **Golfers Insurance:** A standard Kenyan specialty retail package covering:
-  - *Section 1 - Golfing Equipment:* Loss, theft, or damage to clubs and golf bag.
-  - *Section 2 - Personal Effects:* Personal belongings stored in the clubhouse locker.
-  - *Section 3 - Third-Party Liability:* Bodily injury or property damage caused to third parties while playing or practicing golf.
-  - *Section 4 - Personal Accident:* Compensation for accidental death or injury to the player while on any recognized golf course.
-  - *Section 5 - Hole-in-One:* Reimburses celebratory traditional bar expenses incurred at the 19th hole upon achieving an official, certified Hole-in-One.
-  - *Rating:* Flat tiered annual package fee (typically KES 5,000 to KES 12,000 per year).
+## 6. Settlement and commissions
 
-#### 6. Statutory Levies & Taxes (Unified Across All Lines)
-Mandated by the Insurance Regulatory Authority (IRA) of Kenya:
-- **Insurance Training Levy:** 0.2% of net base premium.
-- **Policyholders Compensation Fund (PHCF):** 0.25% of net base premium.
-- **Stamp Duty:** Flat KES 40.00 per policy (Medical policies are exempt from Stamp Duty).
-*(Note: Medical insurance premiums are also exempt from Value Added Tax).*
+Track the debtor, creditor, recipient, transaction and evidence separately. Prefer documented direct insurer settlement. Do not enable agency collection, net remittance or financing exceptions solely because a configuration switch exists. Require verified authority for each supported arrangement.
 
-#### 7. Unified Persisted Artifact: `PremiumCalculation`
-All product classes are modeled as data-driven templates over the four generic rating primitives (Bracketed Percentage, Fixed/Tiered Tariff, Multi-Component, and Wage-Roll / Limit of Indemnity), reserving bespoke codepaths strictly for legally distinct lines (such as Medical and Marine Cargo). Regardless of rating primitive—or an audited `carrier_quoted` negotiated override backed by a carrier quote `Document` and reason—the rating engine produces the exact same deterministic, immutable `PremiumCalculation` snapshot (see [GLOSSARY.md](../GLOSSARY.md) and [ADR-0004](./adr/0004-versioned-deterministic-rating-engine.md)). Every line item is itemized, auditable, and rounded using fixed-point `Decimal` arithmetic (`ROUND_HALF_UP`).
+- A proof upload alone affects no balances. Confirm recipient, amount, date, currency, reference and transaction before matching. A carrier receipt can support multiple facts only where explicitly evidenced. No cross-client or duplicate credit.
+- A direct insurer settlement reduces the matching obligation without increasing agency cash. Keep a confirmed prepayment unmatched until the debit exists. Show unapplied amounts separately by recipient. Never issue a second demand for a settled amount.
+- Lock payment and invoice during allocation. Bound allocations by both remaining amounts. Partial and multiple payments are valid. Post corrections as dated reversals or credits with actor and reason. Reconstruct statements at cutoff from dated events including reversals. Monthly batches group invoices without duplicating debits.
+- Record IPF facility, deposit, commitment and disbursement separately. A guarantee is evidence, never cleared cash. No automatic cover or hard-coded deposit percentage.
+- Maintain effective-dated commission and withholding rules by insurer, product, recipient and authority. Separate expected, earned, received and reversed amounts. Match commission evidence to the correct term. Export balances and differences by carrier and month. Do not use a past receipt to establish present cover.
 
+## 7. Claims and records
 
-### 3.3 Payments, Allocations & Statements
-- **Payment Recording & Settlement Mode:** Agents record payment instruments (`PaymentRecord`) with amount, payment method (M-Pesa, cheque, bank transfer, IPF, cash), reference, and settlement mode (`AGENCY_COLLECTED` when cleared into agency accounts, or `DIRECT_TO_INSURER` under Section 156 when the client pays the carrier Paybill directly and settles the client `Invoice` upon `Insurer Receipt` verification without inflating agency bank collections, creating an Insurer Commission Receivable).
-- **Allocation:** Agents allocate payment amounts to outstanding invoices (`PaymentAllocation`). Multiple payments can fund one invoice; one payment can fund multiple invoices.
-- **Reversals:** Committed payments or allocations cannot be edited or hard-deleted. Corrections are append-only reversal records that restore balances.
-- **Statements:** Reconciled on demand from issued invoices and net active payment allocations. Unallocated payment amounts are displayed separately as unapplied funds.
-- **Spreadsheet Reconciliation Alignment:** Full multi-account banking and carrier commission reconciliation was historically managed in comprehensive agency spreadsheets. The system does not attempt to automate full general ledger or bank feed reconciliation. Instead, it enforces strict transactional integrity across receivables and cleared payments, providing exportable, structured tabular ledger data that directly feeds and reconciles with agency accounting spreadsheets without manual data re-entry.
+Track the affected term at loss date, claimant, asset or member, insurer reference, evidence, owner and next follow-up. Start at reported, track open work, close with reason and outcome. Adjusters, repairs and discharge vouchers are optional milestones. Record carrier decisions and outcomes without implying agency underwriting authority. Surface relevant claims during renewal. Defer loss ratios until the numerator, denominator and period are defined.
 
-### 3.4 Insurance Premium Financing (IPF) Lifecycle
-In compliance with Section 156A of the Insurance Act ("Cash and Carry"), clients purchasing high-value motor or commercial policies frequently utilize tripartite financing facilities through approved commercial banks (such as NCBA, Stanbic, or Equity Bank):
-- **Tripartite Facility:** Involves the Client (borrower), Financing Bank (financier), and Underwriter (insurer). The agency facilitates placement and documentation.
-- **Workflow & Invariants:**
-  1. **Financing Application:** Client executes an IPF contract specifying loan term (typically 4–10 months) and financier facility details.
-  2. **Deposit Verification:** Client pays a mandatory initial deposit (minimum 20%) to the agency or underwriter, recorded via `PaymentRecord`.
-  3. **Commitment Letter:** The financing institution issues a formal irrevocable bank commitment guarantee.
-  4. **Cover Inception:** Under Section 156A, the verified bank guarantee legally satisfies the statutory requirement for risk assumption, permitting policy inception or renewal completion prior to actual disbursement of funds.
-  5. **Disbursement Tracking:** Bank remits loan balance directly to the underwriter or agency, matched against the outstanding invoice balance.
+Preserve issued versions and originating inputs for invitations, slips, invoices and statements. Preview before issue. Retry failed jobs without duplicate issue. Keep confidential records out of public URLs, logs and sample data. Export portfolios and ledger entries with stable references. Run the [release checks](release_checks.md) before calling the project complete.
 
-### 3.5 Outward Carrier Commission & Remittance Ledger
-To eliminate double-entry in external agency spreadsheets, the system computes the agency's outward financial obligations and revenue recognition:
-- **Statutory Commission Caps:** Commission rates comply with the Insurance Act (Cap 487) schedules (e.g., 10% on motor private, 15% on fire, 20% on domestic package).
-- **Configurable Withholding Tax (WHT):** Defaults to **10%** for Kenyan Resident Insurance Agents under the Income Tax Act (Cap 470), configurable to **5%** for Broker mode per agency/schedule configuration.
-- **Automated Calculation Sequence:**
-  - $\text{Gross Agency Commission} = \text{Net Premium} \times \text{Commission Rate}$
-  - $\text{Withholding Tax (WHT)} = \text{Gross Agency Commission} \times \text{WHT Rate}$ (default `0.10` Agent / configurable `0.05` Broker)
-  - $\text{Net Commission Due} = \text{Gross Agency Commission} - \text{Withholding Tax}$
-  - $\text{Net Carrier Remittance} = \text{Gross Invoice Total} - \text{Net Commission Due}$ (for `AGENCY_COLLECTED`; for `DIRECT_TO_INSURER`, Net Commission Due is tracked as an Insurer Commission Receivable)
-- **Remittance Summaries:** Generates exportable monthly carrier remittance statements for rapid reconciliation against insurer credit notes.
+## 8. Live deployment
 
-### 3.6 Claims Advocacy & Policy Lifecycle
-Client retention across renewal cycles is directly influenced by the agency's advocacy during loss events:
-- **Claims Registry:** Lean `Claim` entity linked to `Policy`, `Client`, and asset records.
-- **Operational Lifecycle:**
-  $$\text{intimated} \longrightarrow \text{documents\_pending} \longrightarrow \text{adjuster\_appointed} \longrightarrow \text{repairs\_authorized} \longrightarrow \text{discharge\_voucher} \longrightarrow \text{settled / declined / closed}$$
-- **Renewal Desk Integration:** Active claims and historical loss ratios are surfaced directly on the Renewals Desk. Account managers review outstanding disputes or claim frequency to negotiate appropriate terms, claim-free discounts, or underwriter loadings before preparing client renewal invitations.
+The following are conservative product choices pending verification for a specific agency. These checks apply before using real records. They do not require an agent to supply personal documents for an anonymous estimate.
 
----
+- Verify licence, appointment and current identity requirements per product. The [FRC sector list](https://www.frc.go.ke/compliance/sectors/insurance/) alone does not establish a universal KYC deadline for general insurance agents. Capture the lawful basis, purpose and customer notice for personal data. Verify authority, required documents and exceptions before submitting for binding. Produce a register of client, policy number, insured subject, sum insured, premiums paid and inception and renewal dates for the Kenyan office under [Insurance Act §197](https://ira.go.ke/assets/file/insurance-act-updated-2023.pdf#page=103).
+- Route sensitive declarations directly to the insurer until the agency establishes an applicable [Data Protection Act §46](https://www.odpc.go.ke/wp-content/uploads/2024/02/TheDataProtectionAct__No24of2019.pdf) basis and [health data controls](https://www.odpc.go.ke/wp-content/uploads/2024/02/ODPC-Guidance-Note-on-Processing-of-Health-Data.pdf). Review guardian authority, registration, risk assessment, breach procedures, retention and hosting before enabling those records.
+- Confirm current premium handling rules with qualified Kenyan counsel and obtain each carrier mandate. The [IRA consolidation at §156](https://ira.go.ke/assets/file/insurance-act-updated-2023.pdf#page=88) prints text affected by the [2021 judgment](https://kenyalaw.org/articles/2021-02-04/kenyalawblog/kenya-law-weekly-issue-122021). Later legal effect remains unresolved here. Verify current [commission ceilings](https://www.ira.go.ke/assets/file/insurance-regulations-updated-2023.pdf), agreed rates and [recipient-specific withholding](https://www.zd.kra.go.ke/images/publications/Income-Tax-Act-2026.pdf#page=113) separately. Check lender agreements rather than extrapolating from one [IPF product](https://insurance.co-opbank.co.ke/insurance-premium-finance-ipf/).
 
-## 4. User Interface Architecture
-
-Adheres to the density and styling guidelines in [02_design_system.md](./02_design_system.md).
-
-### 4.1 Dashboard (Command Deck)
-Default landing page after login, surfacing immediate operational queues:
-- Renewals awaiting carrier documents (`awaiting_carrier`).
-- Renewals awaiting client invitation/response (`carrier_received`, `client_invited`).
-- Renewals awaiting payment or instruction.
-- Policies expiring within 30 days without an active renewal.
-- Recently completed renewals.
-
-### 4.2 Global Search (Cmd + K)
-Instant omni-search accessible from anywhere in the application:
-- Searches across Clients (name, phone, KRA PIN), Policies (policy number), Renewals, Vehicles (plate registration), and Documents.
-- Results grouped by entity type with direct keyboard navigation.
-
-### 4.3 Client Hub (`/clients/$clientId`)
-Context-isolated 360° portfolio view:
-- **Active Policies Grid:** High-density status cards with cover type, vehicle plate, insurer, and renewal status.
-- **Financial Ledger & Invoices:** Tabular breakdown of issued invoices, monthly batches, payment records, and allocations.
-- **Document Vault:** Centralized document viewer using `UnifiedDocumentManager` for KYC, valuation reports, and correspondence.
-- **Activity Timeline:** Chronological feed of agent calls, emails, reminders, and notes.
-
-### 4.4 Policy Detail View (`/clients/$clientId/policies/$policyId`)
-- **Header:** Policy number, insurer badge, active status, current cover dates.
-- **Current Cover (Risk Note Snapshot):** Displays active coverage terms, vehicle details, and premium breakdown.
-- **Renewal Workspace:** Dedicated panel when a renewal is in flight, showing current step, carrier document, and receipt logging actions.
-- **History Log:** Immutable archive of historical Risk Notes and prior renewal terms.
+The renewal queue draws on [Wakala360's expiry workflow](https://wakala360.co.ke/renewal-tracking), offer comparison and direct settlement on [NaliSuite](https://hostnali.co.ke/nalisuite/apps/insurance-agency-brokerage/), and the product checks on [Britam motor](https://ke.britam.com/buy/motor) and [Jubilee family benefits](https://jubileeinsurance.com/ke/blog/jubilee-health-insurance-costs-plans-pricing-how-to-choose-the-best-one/). These are examples of supported journeys. Agency-specific approval powers, tariffs and documents must come from the agency's appointments.
