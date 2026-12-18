@@ -13,7 +13,7 @@
     "down": "bash scripts/dev.sh down",
     "logs": "bash scripts/dev.sh logs",
     "test": "bun run test:backend && bun run test:frontend",
-    "test:backend": "bash scripts/dev.sh db:up && bash -c 'cd backend && (uv run pytest -q || ./.venv/bin/pytest -q)'",
+    "test:backend": "cd backend && if [ -x .venv/bin/python ]; then .venv/bin/python -m pytest -q; else uv run pytest -q; fi",
     "test:frontend": "cd frontend && bun run test",
     "test:e2e": "cd frontend && bunx playwright test",
     "typecheck": "cd frontend && bun x tsc -p tsconfig.build.json",

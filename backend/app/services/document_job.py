@@ -6,7 +6,7 @@ from typing import Any
 
 from sqlmodel import Session, func, select
 
-from app.core.db import engine
+from app.core import db as core_db
 from app.core.storage import StorageProvider, storage
 from app.models import (
     DocumentJob,
@@ -122,7 +122,7 @@ class DocumentJobService:
     @classmethod
     def process_job_in_background(cls, job_id: uuid.UUID) -> None:
         """Process a document job in a fresh DB session for FastAPI BackgroundTasks."""
-        with Session(engine) as session:
+        with Session(core_db.engine) as session:
             try:
                 cls.process_job(session=session, job_id=job_id)
             except Exception:
