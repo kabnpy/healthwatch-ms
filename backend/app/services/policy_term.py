@@ -756,7 +756,11 @@ class PolicyTermService:
                                 policy_id=pol.id,
                                 coverage_start=ren.renewal_period_start,
                                 coverage_end=ren.renewal_period_end,
-                                total_premium=ren.quoted_premium,
+                                total_premium=(
+                                    ren.agreed_premium
+                                    if ren.agreed_premium is not None
+                                    else ren.proposed_premium
+                                ),
                                 source_type="backfill_renewal",
                                 source_reference=src_ref,
                                 status=PolicyTermStatus.CONFIRMED,

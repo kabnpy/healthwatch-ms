@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen } from "@testing-library/react"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { RateTablesService } from "@/client"
 import { PricingRulesInspector } from "./PricingRulesInspector"
 
@@ -16,14 +16,18 @@ vi.mock("@/client", async () => {
   }
 })
 
+const activeQueryClients: QueryClient[] = []
+
 function renderWithQuery(ui: React.ReactElement) {
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: {
         retry: false,
+        gcTime: 0,
       },
     },
   })
+  activeQueryClients.push(queryClient)
   return render(
     <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>,
   )
@@ -40,6 +44,12 @@ const motorProduct = {
 describe("PricingRulesInspector", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+  })
+
+  afterEach(() => {
+    for (const qc of activeQueryClients.splice(0)) {
+      qc.clear()
+    }
   })
 
   it("renders a clear empty state when no published rate table schedule exists", async () => {

@@ -166,12 +166,15 @@ def test_r2a_minimal_enquiry_relationships_repeatable_import_and_search(
     )
     db.add(policy)
     db.flush()
+    from decimal import Decimal
+
     veh = Vehicle(
         policy_id=policy.id,
         registration_number=reg_num,
         make="Toyota",
         model="Hilux",
         year_of_manufacture=2023,
+        insured_value=Decimal("2500000.00"),
     )
     db.add(veh)
     db.commit()
