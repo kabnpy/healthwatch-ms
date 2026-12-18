@@ -99,6 +99,25 @@ class PolicyTermStatus(str, Enum):
     SUPERSEDED = "superseded"
 
 
+class WorkQueueCategory(str, Enum):
+    EXPIRY = "expiry"
+    OVERDUE_RENEWAL = "overdue_renewal"
+    QUOTATION_DECISION = "quotation_decision"
+    PLACEMENT_CONFIRMATION = "placement_confirmation"
+    MISSING_DOCUMENT = "missing_document"
+    PAYMENT_VERIFICATION = "payment_verification"
+    OUTSTANDING_PREMIUM = "outstanding_premium"
+    CLAIM = "claim"
+    GENERAL_FOLLOWUP = "general_followup"
+
+
+class WorkQueueStatus(str, Enum):
+    OPEN = "open"
+    IN_PROGRESS = "in_progress"
+    COMPLETED = "completed"
+    CANCELLED = "cancelled"
+
+
 class TransactionType(str, Enum):
     NEW_BUSINESS = "New Business"
     RENEWAL = "Renewal"
@@ -1908,6 +1927,75 @@ class PolicyTermPublic(PolicyTermBase):
 
 class PolicyTermsPublic(SQLModel):
     data: list[PolicyTermPublic]
+    count: int
+
+
+# ==========================================
+# Shared Operational Work Queue Models
+# ==========================================
+
+
+class WorkQueueItemBase(AuditMixin, SQLModel):
+    category: WorkQueueCategory = Field(index=True)
+    status: WorkQueueStatus = Field(default=WorkQueueStatus.OPEN, index=True)
+    client_id: uuid.UUID = Field(foreign_key="client.id", index=True)
+    policy_id: uuid.UUID | None = Field(
+        default=None, foreign_key="policy.id", index=True
+    )
+    insurer_id: uuid.UUID | None = Field(
+        default=None, foreign_key="insurer.id", index=True
+    )
+    product_id: uuid.UUID | None = Field(
+        default=None, foreign_key="product.id", index=True
+    )
+    owner_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
+    next_action: str = Field(max_length=500)
+    due_date: date = Field(index=True)
+    source_entity_type: str | None = Field(default=None, max_length=64)
+    source_entity_id: uuid.UUID | None = Field(default=None, index=True)
+    reassignment_history: list[dict[str, Any]] = Field(
+        default_factory=list, sa_column=Column(JSON)
+    )
+    completed_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    completed_by_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", index=True
+    )
+
+
+class WorkQueueItem(WorkQueueItemBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class WorkQueueItemCreate(SQLModel):
+    category: WorkQueueCategory
+    client_id: uuid.UUID
+    policy_id: uuid.UUID | None = None
+    insurer_id: uuid.UUID | None = None
+    product_id: uuid.UUID | None = None
+    owner_id: uuid.UUID | None = None
+    next_action: str = Field(max_length=500)
+    due_date: date
+    source_entity_type: str | None = None
+    source_entity_id: uuid.UUID | None = None
+
+
+class WorkQueueItemUpdate(SQLModel):
+    status: WorkQueueStatus | None = None
+    owner_id: uuid.UUID | None = None
+    next_action: str | None = Field(default=None, max_length=500)
+    due_date: date | None = None
+    reassignment_reason: str | None = Field(default=None, max_length=500)
+
+
+class WorkQueueItemPublic(WorkQueueItemBase):
+    id: uuid.UUID
+
+
+class WorkQueueItemsPublic(SQLModel):
+    data: list[WorkQueueItemPublic]
     count: int
 
 

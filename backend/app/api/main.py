@@ -27,6 +27,7 @@ from app.api.routes import (
     users,
     utils,
     vehicles,
+    work_queue,
 )
 from app.core.config import settings
 
@@ -70,6 +71,7 @@ api_router.include_router(statements.router, prefix="/statements", tags=["statem
 api_router.include_router(
     invoice_batches.router, prefix="/invoice-batches", tags=["invoice-batches"]
 )
+api_router.include_router(work_queue.router, prefix="/work-queue", tags=["work-queue"])
 api_router.include_router(reports.router, prefix="/reports", tags=["reports"])
 api_router.include_router(
     agency_profile.router, prefix="/agency-profile", tags=["agency-profile"]

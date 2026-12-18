@@ -1718,6 +1718,100 @@ export type EndorsementCreate = {
 };
 
 /**
+ * ExpiryDeskEntry
+ */
+export type ExpiryDeskEntry = {
+    /**
+     * Policy Id
+     */
+    policy_id: string;
+    /**
+     * Policy Number
+     */
+    policy_number: string;
+    /**
+     * Term Id
+     */
+    term_id: string;
+    /**
+     * Client Id
+     */
+    client_id: string;
+    /**
+     * Client Name
+     */
+    client_name: string;
+    /**
+     * Insurer Id
+     */
+    insurer_id?: string | null;
+    /**
+     * Insurer Name
+     */
+    insurer_name?: string | null;
+    /**
+     * Product Id
+     */
+    product_id?: string | null;
+    /**
+     * Product Name
+     */
+    product_name?: string | null;
+    /**
+     * Coverage End
+     */
+    coverage_end: string;
+    /**
+     * Days Until Expiry
+     */
+    days_until_expiry: number;
+    /**
+     * Bucket
+     */
+    bucket: string;
+    /**
+     * Is Renewable
+     */
+    is_renewable: boolean;
+    /**
+     * Suppress Routine Renewal Task
+     */
+    suppress_routine_renewal_task: boolean;
+    /**
+     * Open Renewal Id
+     */
+    open_renewal_id?: string | null;
+    /**
+     * Open Renewal Status
+     */
+    open_renewal_status?: string | null;
+};
+
+/**
+ * ExpiryDeskResponse
+ */
+export type ExpiryDeskResponse = {
+    /**
+     * As Of
+     */
+    as_of: string;
+    /**
+     * Lead Days
+     */
+    lead_days: number;
+    /**
+     * Counts By Bucket
+     */
+    counts_by_bucket: {
+        [key: string]: number;
+    };
+    /**
+     * Items
+     */
+    items: Array<ExpiryDeskEntry>;
+};
+
+/**
  * HTTPValidationError
  */
 export type HTTPValidationError = {
@@ -4466,6 +4560,86 @@ export type T2PolicyRegisterRow = {
 };
 
 /**
+ * T6RenewalPerformanceResponse
+ */
+export type T6RenewalPerformanceResponse = {
+    /**
+     * Period Start
+     */
+    period_start?: string | null;
+    /**
+     * Period End
+     */
+    period_end?: string | null;
+    /**
+     * Eligible Expiries
+     */
+    eligible_expiries: number;
+    /**
+     * In Progress Count
+     */
+    in_progress_count: number;
+    /**
+     * Renewed Count
+     */
+    renewed_count: number;
+    /**
+     * Lost Count
+     */
+    lost_count: number;
+    /**
+     * Rows
+     */
+    rows?: Array<T6RenewalPerformanceRow>;
+};
+
+/**
+ * T6RenewalPerformanceRow
+ */
+export type T6RenewalPerformanceRow = {
+    /**
+     * Policy Id
+     */
+    policy_id: string;
+    /**
+     * Policy Number
+     */
+    policy_number: string;
+    /**
+     * Client Id
+     */
+    client_id: string;
+    /**
+     * Client Name
+     */
+    client_name: string;
+    /**
+     * Insurer Name
+     */
+    insurer_name?: string | null;
+    /**
+     * Product Name
+     */
+    product_name?: string | null;
+    /**
+     * Expiry Date
+     */
+    expiry_date: string;
+    /**
+     * Outcome
+     */
+    outcome: string;
+    /**
+     * Renewal Id
+     */
+    renewal_id?: string | null;
+    /**
+     * Loss Reason
+     */
+    loss_reason?: string | null;
+};
+
+/**
  * Token
  */
 export type Token = {
@@ -4841,6 +5015,174 @@ export type VehiclesPublic = {
      */
     count: number;
 };
+
+/**
+ * WorkQueueCategory
+ */
+export type WorkQueueCategory = 'expiry' | 'overdue_renewal' | 'quotation_decision' | 'placement_confirmation' | 'missing_document' | 'payment_verification' | 'outstanding_premium' | 'claim' | 'general_followup';
+
+/**
+ * WorkQueueItemCreate
+ */
+export type WorkQueueItemCreate = {
+    category: WorkQueueCategory;
+    /**
+     * Client Id
+     */
+    client_id: string;
+    /**
+     * Policy Id
+     */
+    policy_id?: string | null;
+    /**
+     * Insurer Id
+     */
+    insurer_id?: string | null;
+    /**
+     * Product Id
+     */
+    product_id?: string | null;
+    /**
+     * Owner Id
+     */
+    owner_id?: string | null;
+    /**
+     * Next Action
+     */
+    next_action: string;
+    /**
+     * Due Date
+     */
+    due_date: string;
+    /**
+     * Source Entity Type
+     */
+    source_entity_type?: string | null;
+    /**
+     * Source Entity Id
+     */
+    source_entity_id?: string | null;
+};
+
+/**
+ * WorkQueueItemPublic
+ */
+export type WorkQueueItemPublic = {
+    /**
+     * Created At
+     */
+    created_at?: string;
+    /**
+     * Updated At
+     */
+    updated_at?: string;
+    /**
+     * Deleted At
+     */
+    deleted_at?: string | null;
+    /**
+     * Deleted By Id
+     */
+    deleted_by_id?: string | null;
+    category: WorkQueueCategory;
+    status?: WorkQueueStatus;
+    /**
+     * Client Id
+     */
+    client_id: string;
+    /**
+     * Policy Id
+     */
+    policy_id?: string | null;
+    /**
+     * Insurer Id
+     */
+    insurer_id?: string | null;
+    /**
+     * Product Id
+     */
+    product_id?: string | null;
+    /**
+     * Owner Id
+     */
+    owner_id?: string | null;
+    /**
+     * Next Action
+     */
+    next_action: string;
+    /**
+     * Due Date
+     */
+    due_date: string;
+    /**
+     * Source Entity Type
+     */
+    source_entity_type?: string | null;
+    /**
+     * Source Entity Id
+     */
+    source_entity_id?: string | null;
+    /**
+     * Reassignment History
+     */
+    reassignment_history?: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
+     * Completed At
+     */
+    completed_at?: string | null;
+    /**
+     * Completed By Id
+     */
+    completed_by_id?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+};
+
+/**
+ * WorkQueueItemUpdate
+ */
+export type WorkQueueItemUpdate = {
+    status?: WorkQueueStatus | null;
+    /**
+     * Owner Id
+     */
+    owner_id?: string | null;
+    /**
+     * Next Action
+     */
+    next_action?: string | null;
+    /**
+     * Due Date
+     */
+    due_date?: string | null;
+    /**
+     * Reassignment Reason
+     */
+    reassignment_reason?: string | null;
+};
+
+/**
+ * WorkQueueItemsPublic
+ */
+export type WorkQueueItemsPublic = {
+    /**
+     * Data
+     */
+    data: Array<WorkQueueItemPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * WorkQueueStatus
+ */
+export type WorkQueueStatus = 'open' | 'in_progress' | 'completed' | 'cancelled';
 
 export type loginLoginAccessTokenData = {
     body: Body_login_login_access_token;
@@ -8591,6 +8933,169 @@ export type invoiceBatchesReadInvoiceBatchResponses = {
 
 export type invoiceBatchesReadInvoiceBatchResponse = invoiceBatchesReadInvoiceBatchResponses[keyof invoiceBatchesReadInvoiceBatchResponses];
 
+export type workQueueReadExpiryDeskData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * As Of
+         */
+        as_of?: string | null;
+        /**
+         * Lead Days
+         */
+        lead_days?: number;
+        /**
+         * Insurer Id
+         */
+        insurer_id?: string | null;
+        /**
+         * Product Id
+         */
+        product_id?: string | null;
+        /**
+         * Include Non Renewable
+         */
+        include_non_renewable?: boolean;
+    };
+    url: '/api/v1/work-queue/expiry-desk';
+};
+
+export type workQueueReadExpiryDeskErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type workQueueReadExpiryDeskError = workQueueReadExpiryDeskErrors[keyof workQueueReadExpiryDeskErrors];
+
+export type workQueueReadExpiryDeskResponses = {
+    /**
+     * Successful Response
+     */
+    200: ExpiryDeskResponse;
+};
+
+export type workQueueReadExpiryDeskResponse = workQueueReadExpiryDeskResponses[keyof workQueueReadExpiryDeskResponses];
+
+export type workQueueReadWorkQueueData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Owner Id
+         */
+        owner_id?: string | null;
+        /**
+         * Insurer Id
+         */
+        insurer_id?: string | null;
+        /**
+         * Product Id
+         */
+        product_id?: string | null;
+        /**
+         * Category
+         */
+        category?: WorkQueueCategory | null;
+        /**
+         * Status
+         */
+        status?: WorkQueueStatus | null;
+        /**
+         * Due From
+         */
+        due_from?: string | null;
+        /**
+         * Due To
+         */
+        due_to?: string | null;
+        /**
+         * Skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/work-queue/';
+};
+
+export type workQueueReadWorkQueueErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type workQueueReadWorkQueueError = workQueueReadWorkQueueErrors[keyof workQueueReadWorkQueueErrors];
+
+export type workQueueReadWorkQueueResponses = {
+    /**
+     * Successful Response
+     */
+    200: WorkQueueItemsPublic;
+};
+
+export type workQueueReadWorkQueueResponse = workQueueReadWorkQueueResponses[keyof workQueueReadWorkQueueResponses];
+
+export type workQueueCreateWorkQueueItemData = {
+    body: WorkQueueItemCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/work-queue/';
+};
+
+export type workQueueCreateWorkQueueItemErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type workQueueCreateWorkQueueItemError = workQueueCreateWorkQueueItemErrors[keyof workQueueCreateWorkQueueItemErrors];
+
+export type workQueueCreateWorkQueueItemResponses = {
+    /**
+     * Successful Response
+     */
+    200: WorkQueueItemPublic;
+};
+
+export type workQueueCreateWorkQueueItemResponse = workQueueCreateWorkQueueItemResponses[keyof workQueueCreateWorkQueueItemResponses];
+
+export type workQueueUpdateWorkQueueItemData = {
+    body: WorkQueueItemUpdate;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/work-queue/{id}';
+};
+
+export type workQueueUpdateWorkQueueItemErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type workQueueUpdateWorkQueueItemError = workQueueUpdateWorkQueueItemErrors[keyof workQueueUpdateWorkQueueItemErrors];
+
+export type workQueueUpdateWorkQueueItemResponses = {
+    /**
+     * Successful Response
+     */
+    200: WorkQueueItemPublic;
+};
+
+export type workQueueUpdateWorkQueueItemResponse = workQueueUpdateWorkQueueItemResponses[keyof workQueueUpdateWorkQueueItemResponses];
+
 export type reportsReadT2PolicyRegisterData = {
     body?: never;
     path?: never;
@@ -8674,6 +9179,90 @@ export type reportsExportT2PolicyRegisterCsvResponses = {
 };
 
 export type reportsExportT2PolicyRegisterCsvResponse = reportsExportT2PolicyRegisterCsvResponses[keyof reportsExportT2PolicyRegisterCsvResponses];
+
+export type reportsReadT6RenewalPerformanceData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Period Start
+         */
+        period_start?: string | null;
+        /**
+         * Period End
+         */
+        period_end?: string | null;
+        /**
+         * Insurer Id
+         */
+        insurer_id?: string | null;
+        /**
+         * Product Id
+         */
+        product_id?: string | null;
+    };
+    url: '/api/v1/reports/t6-renewal-performance';
+};
+
+export type reportsReadT6RenewalPerformanceErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type reportsReadT6RenewalPerformanceError = reportsReadT6RenewalPerformanceErrors[keyof reportsReadT6RenewalPerformanceErrors];
+
+export type reportsReadT6RenewalPerformanceResponses = {
+    /**
+     * Successful Response
+     */
+    200: T6RenewalPerformanceResponse;
+};
+
+export type reportsReadT6RenewalPerformanceResponse = reportsReadT6RenewalPerformanceResponses[keyof reportsReadT6RenewalPerformanceResponses];
+
+export type reportsExportT6RenewalPerformanceCsvData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Period Start
+         */
+        period_start?: string | null;
+        /**
+         * Period End
+         */
+        period_end?: string | null;
+        /**
+         * Insurer Id
+         */
+        insurer_id?: string | null;
+        /**
+         * Product Id
+         */
+        product_id?: string | null;
+    };
+    url: '/api/v1/reports/t6-renewal-performance.csv';
+};
+
+export type reportsExportT6RenewalPerformanceCsvErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type reportsExportT6RenewalPerformanceCsvError = reportsExportT6RenewalPerformanceCsvErrors[keyof reportsExportT6RenewalPerformanceCsvErrors];
+
+export type reportsExportT6RenewalPerformanceCsvResponses = {
+    /**
+     * Successful Response
+     */
+    200: string;
+};
+
+export type reportsExportT6RenewalPerformanceCsvResponse = reportsExportT6RenewalPerformanceCsvResponses[keyof reportsExportT6RenewalPerformanceCsvResponses];
 
 export type agencyProfileReadPublicBrandingData = {
     body?: never;
