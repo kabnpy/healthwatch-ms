@@ -21,7 +21,14 @@ export interface CanonicalDocumentViewerHandle {
 }
 
 interface CanonicalDocumentViewerProps {
-  resourceType: "risk_note" | "invoice" | "statement"
+  resourceType:
+    | "risk_note"
+    | "invoice"
+    | "statement"
+    | "quotation"
+    | "invitation"
+    | "credit_note"
+    | "settlement_confirmation"
   resourceId?: string
   draftSnapshot?: Record<string, any>
   title?: string

@@ -2,7 +2,9 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { ExternalLink, Mail, Phone, Search, Users } from "lucide-react"
 import { useMemo, useState } from "react"
+import { ClientsService } from "@/client"
 import { AddClient } from "@/components/Clients/AddClient"
+import { ClientImportDialog } from "@/components/Clients/ClientImportDialog"
 import { ClientsTableSkeleton } from "@/components/Clients/ClientsTableSkeleton"
 import { type ClientRow, columns } from "@/components/Clients/columns"
 import { DataTable } from "@/components/Common/DataTable"
@@ -32,24 +34,42 @@ export const Route = createFileRoute("/_layout/clients/")({
 })
 
 type ClientTypeFilter = "All" | "Individual" | "Corporate"
+type ClientStatusFilter = "All" | "enquiry" | "active"
 
 const CLIENT_TYPE_OPTIONS: ClientTypeFilter[] = [
   "All",
   "Individual",
   "Corporate",
 ]
+const CLIENT_STATUS_OPTIONS: Array<{
+  value: ClientStatusFilter
+  label: string
+}> = [
+  { value: "All", label: "All Stages" },
+  { value: "enquiry", label: "Enquiries" },
+  { value: "active", label: "Active" },
+]
 
 function ClientsTable() {
   const [clientTypeFilter, setClientTypeFilter] =
     useState<ClientTypeFilter>("All")
+  const [statusFilter, setStatusFilter] = useState<ClientStatusFilter>("All")
+  const [unifiedSearch, setUnifiedSearch] = useState("")
   const [mobileSearch, setMobileSearch] = useState("")
 
-  const {
-    data: clients,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery(clientDataQueries.clients.list({ skip: 0, limit: 100 }))
+  const trimmedQuery = unifiedSearch.trim()
+  const listQuery = useQuery({
+    ...clientDataQueries.clients.list({ skip: 0, limit: 100 }),
+    enabled: !trimmedQuery,
+  })
+  const searchQuery = useQuery({
+    queryKey: ["clients", "search", trimmedQuery],
+    queryFn: async () =>
+      (await ClientsService.searchClients({ query: { q: trimmedQuery } })).data,
+    enabled: Boolean(trimmedQuery),
+  })
+  const activeQuery = trimmedQuery ? searchQuery : listQuery
+  const { data: clients, isLoading, isError, refetch } = activeQuery
 
   const enrichedClients: ClientRow[] = useMemo(() => {
     return (clients?.data ?? []).map((client) => ({
@@ -66,9 +86,15 @@ function ClientsTable() {
       ) {
         return false
       }
+      if (
+        statusFilter !== "All" &&
+        ((client as any).status ?? "active") !== statusFilter
+      ) {
+        return false
+      }
       return true
     })
-  }, [enrichedClients, clientTypeFilter])
+  }, [enrichedClients, clientTypeFilter, statusFilter])
 
   const mobileFilteredClients = useMemo(() => {
     const q = mobileSearch.trim().toLowerCase()
@@ -95,7 +121,7 @@ function ClientsTable() {
     )
   }
 
-  if (clients.data.length === 0) {
+  if (clients.data.length === 0 && !trimmedQuery) {
     return (
       <EmptyState
         title="No clients found"
@@ -106,23 +132,52 @@ function ClientsTable() {
   }
 
   const clientTypeToolbar = (
-    <div
-      role="group"
-      aria-label="Client Type"
-      className="flex items-center gap-1 rounded-md border bg-muted/40 p-1"
-    >
-      {CLIENT_TYPE_OPTIONS.map((option) => (
-        <Button
-          key={option}
-          type="button"
-          size="sm"
-          variant={clientTypeFilter === option ? "default" : "ghost"}
-          className="h-7 px-3 text-xs"
-          onClick={() => setClientTypeFilter(option)}
-        >
-          {option}
-        </Button>
-      ))}
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="relative w-full sm:w-72">
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          placeholder="Search name, phone, PIN, policy #, or reg..."
+          value={unifiedSearch}
+          onChange={(e) => setUnifiedSearch(e.target.value)}
+          className="pl-9 h-9 text-xs"
+        />
+      </div>
+      <div
+        role="group"
+        aria-label="Client Type"
+        className="flex items-center gap-1 rounded-md border bg-muted/40 p-1"
+      >
+        {CLIENT_TYPE_OPTIONS.map((option) => (
+          <Button
+            key={option}
+            type="button"
+            size="sm"
+            variant={clientTypeFilter === option ? "default" : "ghost"}
+            className="h-7 px-3 text-xs"
+            onClick={() => setClientTypeFilter(option)}
+          >
+            {option}
+          </Button>
+        ))}
+      </div>
+      <div
+        role="group"
+        aria-label="Intake Stage"
+        className="flex items-center gap-1 rounded-md border bg-muted/40 p-1"
+      >
+        {CLIENT_STATUS_OPTIONS.map((opt) => (
+          <Button
+            key={opt.value}
+            type="button"
+            size="sm"
+            variant={statusFilter === opt.value ? "default" : "ghost"}
+            className="h-7 px-3 text-xs"
+            onClick={() => setStatusFilter(opt.value)}
+          >
+            {opt.label}
+          </Button>
+        ))}
+      </div>
     </div>
   )
 
@@ -236,8 +291,13 @@ function Clients() {
       <PageHeader
         eyebrow="Client Portfolio Management"
         title="Clients"
-        subtitle="Manage client profiles, policies, and servicing records"
-        actions={<AddClient />}
+        subtitle="Manage client profiles, enquiries, batch imports, and servicing records"
+        actions={
+          <div className="flex items-center gap-2">
+            <ClientImportDialog />
+            <AddClient />
+          </div>
+        }
       />
       <ClientsTable />
     </div>

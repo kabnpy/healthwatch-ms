@@ -1122,7 +1122,10 @@ def test_render_and_freeze_v1_quotation_invitation_credit_note_and_settlement_co
             pdf_rasterizer=rasterizer,
         )
         assert processed.status == DocumentJobStatus.SUCCEEDED
-        assert processed.snapshot_data["agency"]["agency_name"] == "Savannah Shield Brokers Ltd"
+        assert (
+            processed.snapshot_data["agency"]["agency_name"]
+            == "Savannah Shield Brokers Ltd"
+        )
         frozen_jobs.append((rtype, str(processed.id)))
 
     # Rebrand agency afterwards; live preview changes while frozen job snapshots keep old brand
@@ -1143,7 +1146,10 @@ def test_render_and_freeze_v1_quotation_invitation_credit_note_and_settlement_co
 
         job_row = DocumentJobService.get_job(session=db, job_id=UUID(job_id_str))
         assert job_row is not None
-        assert job_row.snapshot_data["agency"]["agency_name"] == "Savannah Shield Brokers Ltd"
+        assert (
+            job_row.snapshot_data["agency"]["agency_name"]
+            == "Savannah Shield Brokers Ltd"
+        )
         re_rendered = DocumentRenderer.render_html(
             job_row.snapshot_data,
             resource_type=job_row.resource_type,

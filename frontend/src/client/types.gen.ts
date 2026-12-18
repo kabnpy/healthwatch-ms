@@ -2347,7 +2347,7 @@ export type DocumentJobPublic = {
 /**
  * DocumentJobResourceType
  */
-export type DocumentJobResourceType = 'risk_note' | 'invitation' | 'invoice' | 'invoice_batch' | 'statement';
+export type DocumentJobResourceType = 'risk_note' | 'invitation' | 'quotation' | 'invoice' | 'credit_note' | 'invoice_batch' | 'statement' | 'settlement_confirmation';
 
 /**
  * DocumentJobStatus
@@ -11033,6 +11033,50 @@ export type workQueueUpdateWorkQueueItemResponses = {
 
 export type workQueueUpdateWorkQueueItemResponse = workQueueUpdateWorkQueueItemResponses[keyof workQueueUpdateWorkQueueItemResponses];
 
+export type quotationsListQuotationOpportunitiesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Client Id
+         */
+        client_id?: string | null;
+        /**
+         * Status
+         */
+        status?: QuotationStatus | null;
+        /**
+         * Skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/quotations/opportunities';
+};
+
+export type quotationsListQuotationOpportunitiesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type quotationsListQuotationOpportunitiesError = quotationsListQuotationOpportunitiesErrors[keyof quotationsListQuotationOpportunitiesErrors];
+
+export type quotationsListQuotationOpportunitiesResponses = {
+    /**
+     * Response Quotations-List Quotation Opportunities
+     *
+     * Successful Response
+     */
+    200: Array<QuotationOpportunityPublic>;
+};
+
+export type quotationsListQuotationOpportunitiesResponse = quotationsListQuotationOpportunitiesResponses[keyof quotationsListQuotationOpportunitiesResponses];
+
 export type quotationsCreateQuotationOpportunityData = {
     body: QuotationOpportunityCreate;
     path?: never;
@@ -11218,6 +11262,50 @@ export type quotationsConvertQuotationToPlacementResponses = {
 
 export type quotationsConvertQuotationToPlacementResponse = quotationsConvertQuotationToPlacementResponses[keyof quotationsConvertQuotationToPlacementResponses];
 
+export type quotationsListPlacementsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Client Id
+         */
+        client_id?: string | null;
+        /**
+         * Status
+         */
+        status?: PlacementStatus | null;
+        /**
+         * Skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/quotations/placements';
+};
+
+export type quotationsListPlacementsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type quotationsListPlacementsError = quotationsListPlacementsErrors[keyof quotationsListPlacementsErrors];
+
+export type quotationsListPlacementsResponses = {
+    /**
+     * Response Quotations-List Placements
+     *
+     * Successful Response
+     */
+    200: Array<PlacementRequestPublic>;
+};
+
+export type quotationsListPlacementsResponse = quotationsListPlacementsResponses[keyof quotationsListPlacementsResponses];
+
 export type quotationsCreateDirectPlacementData = {
     body: DirectPlacementCreate;
     path?: never;
@@ -11303,6 +11391,50 @@ export type quotationsConfirmPlacementResponses = {
 
 export type quotationsConfirmPlacementResponse = quotationsConfirmPlacementResponses[keyof quotationsConfirmPlacementResponses];
 
+export type settlementsListPremiumObligationsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Client Id
+         */
+        client_id?: string | null;
+        /**
+         * Insurer Id
+         */
+        insurer_id?: string | null;
+        /**
+         * Skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/settlements/obligations';
+};
+
+export type settlementsListPremiumObligationsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type settlementsListPremiumObligationsError = settlementsListPremiumObligationsErrors[keyof settlementsListPremiumObligationsErrors];
+
+export type settlementsListPremiumObligationsResponses = {
+    /**
+     * Response Settlements-List Premium Obligations
+     *
+     * Successful Response
+     */
+    200: Array<PremiumObligationPublic>;
+};
+
+export type settlementsListPremiumObligationsResponse = settlementsListPremiumObligationsResponses[keyof settlementsListPremiumObligationsResponses];
+
 export type settlementsCreatePremiumObligationData = {
     body: PremiumObligationCreate;
     path?: never;
@@ -11327,6 +11459,50 @@ export type settlementsCreatePremiumObligationResponses = {
 };
 
 export type settlementsCreatePremiumObligationResponse = settlementsCreatePremiumObligationResponses[keyof settlementsCreatePremiumObligationResponses];
+
+export type settlementsListDirectSettlementReceiptsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Client Id
+         */
+        client_id?: string | null;
+        /**
+         * Insurer Id
+         */
+        insurer_id?: string | null;
+        /**
+         * Skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/settlements/direct-receipts';
+};
+
+export type settlementsListDirectSettlementReceiptsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type settlementsListDirectSettlementReceiptsError = settlementsListDirectSettlementReceiptsErrors[keyof settlementsListDirectSettlementReceiptsErrors];
+
+export type settlementsListDirectSettlementReceiptsResponses = {
+    /**
+     * Response Settlements-List Direct Settlement Receipts
+     *
+     * Successful Response
+     */
+    200: Array<DirectSettlementReceiptPublic>;
+};
+
+export type settlementsListDirectSettlementReceiptsResponse = settlementsListDirectSettlementReceiptsResponses[keyof settlementsListDirectSettlementReceiptsResponses];
 
 export type settlementsRecordDirectSettlementReceiptData = {
     body: DirectSettlementReceiptCreate;
@@ -11433,6 +11609,46 @@ export type settlementsRecordPremiumAdjustmentResponses = {
 
 export type settlementsRecordPremiumAdjustmentResponse = settlementsRecordPremiumAdjustmentResponses[keyof settlementsRecordPremiumAdjustmentResponses];
 
+export type settlementsListCommissionEntitlementsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Insurer Id
+         */
+        insurer_id?: string | null;
+        /**
+         * Skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/settlements/commissions/entitlements';
+};
+
+export type settlementsListCommissionEntitlementsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type settlementsListCommissionEntitlementsError = settlementsListCommissionEntitlementsErrors[keyof settlementsListCommissionEntitlementsErrors];
+
+export type settlementsListCommissionEntitlementsResponses = {
+    /**
+     * Response Settlements-List Commission Entitlements
+     *
+     * Successful Response
+     */
+    200: Array<CommissionEntitlementPublic>;
+};
+
+export type settlementsListCommissionEntitlementsResponse = settlementsListCommissionEntitlementsResponses[keyof settlementsListCommissionEntitlementsResponses];
+
 export type settlementsCreateCommissionEntitlementData = {
     body: CommissionEntitlementCreate;
     path?: never;
@@ -11457,6 +11673,46 @@ export type settlementsCreateCommissionEntitlementResponses = {
 };
 
 export type settlementsCreateCommissionEntitlementResponse = settlementsCreateCommissionEntitlementResponses[keyof settlementsCreateCommissionEntitlementResponses];
+
+export type settlementsListCommissionReceiptsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Insurer Id
+         */
+        insurer_id?: string | null;
+        /**
+         * Skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/settlements/commissions/receipts';
+};
+
+export type settlementsListCommissionReceiptsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type settlementsListCommissionReceiptsError = settlementsListCommissionReceiptsErrors[keyof settlementsListCommissionReceiptsErrors];
+
+export type settlementsListCommissionReceiptsResponses = {
+    /**
+     * Response Settlements-List Commission Receipts
+     *
+     * Successful Response
+     */
+    200: Array<CommissionReceiptPublic>;
+};
+
+export type settlementsListCommissionReceiptsResponse = settlementsListCommissionReceiptsResponses[keyof settlementsListCommissionReceiptsResponses];
 
 export type settlementsRecordCommissionReceiptData = {
     body: CommissionReceiptCreate;

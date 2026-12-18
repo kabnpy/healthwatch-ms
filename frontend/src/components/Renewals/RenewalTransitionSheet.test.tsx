@@ -13,6 +13,7 @@ const mockUseRenewals = vi.fn()
 
 vi.mock("@/hooks/useRenewals", () => ({
   useRenewalDecisions: () => ({ data: [] }),
+  useRenewalComparison: () => ({ data: undefined }),
   useRenewal: (id: string) => mockUseRenewal(id),
   useRenewals: (policyId?: string) => mockUseRenewals(policyId),
   useCreateRenewal: () => ({

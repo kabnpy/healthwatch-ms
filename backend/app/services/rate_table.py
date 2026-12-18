@@ -36,9 +36,7 @@ class RateTableValidationError(RateTableError, ValueError):
     """Raised when rate bracket bounds or schedule inputs are invalid."""
 
 
-def _validate_brackets(
-    brackets: list[RateBracket], *, check_gaps: bool
-) -> None:
+def _validate_brackets(brackets: list[RateBracket], *, check_gaps: bool) -> None:
     """Validate bracket bounds, reject overlaps, and optionally reject gaps."""
     for b in brackets:
         if b.min_value < Decimal("0"):

@@ -1,8 +1,12 @@
 import {
+  BarChart3,
+  ClipboardList,
   CreditCard,
+  FileSpreadsheet,
   LayoutDashboard,
   Library,
   RefreshCw,
+  ShieldAlert,
   UserCheck,
   UserRound,
 } from "lucide-react"
@@ -22,9 +26,13 @@ import { User } from "./User"
 
 const baseItems: Item[] = [
   { icon: LayoutDashboard, title: "Dashboard", path: "/" },
+  { icon: ClipboardList, title: "Work Queue", path: "/work-queue" },
   { icon: UserRound, title: "Clients", path: "/clients" },
+  { icon: FileSpreadsheet, title: "Quotations", path: "/quotations" },
   { icon: RefreshCw, title: "Renewals", path: "/renewals" },
+  { icon: ShieldAlert, title: "Claims", path: "/claims" },
   { icon: CreditCard, title: "Financials", path: "/financials" },
+  { icon: BarChart3, title: "Reports", path: "/reports" },
 ]
 
 export function AppSidebar() {

@@ -605,7 +605,9 @@ class DocumentRenderer:
             tot_alloc += al.amount
             alloc_rows.append(
                 {
-                    "obligation_reference": obl.reference_number if obl else str(al.obligation_id),
+                    "obligation_reference": obl.reference_number
+                    if obl
+                    else str(al.obligation_id),
                     "allocation_date": al.allocation_date.strftime("%d %B %Y"),
                     "amount": str(al.amount),
                 }
@@ -626,7 +628,9 @@ class DocumentRenderer:
             "client": jsonable_encoder(client) if client else None,
             "insurer": jsonable_encoder(insurer) if insurer else None,
             "allocations": alloc_rows,
-            "total_allocated": str(tot_alloc.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
+            "total_allocated": str(
+                tot_alloc.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            ),
             "unmatched_amount": str(unmatched),
             "payment_date_formatted": rcp.payment_date.strftime("%d %B %Y"),
         }
@@ -944,7 +948,9 @@ class DocumentRenderer:
             tot_alloc += al.amount
             alloc_rows.append(
                 {
-                    "obligation_reference": obl.reference_number if obl else str(al.obligation_id),
+                    "obligation_reference": obl.reference_number
+                    if obl
+                    else str(al.obligation_id),
                     "allocation_date": al.allocation_date.strftime("%d %B %Y"),
                     "amount": str(al.amount),
                 }
@@ -965,7 +971,9 @@ class DocumentRenderer:
             "client": jsonable_encoder(client) if client else None,
             "insurer": jsonable_encoder(insurer) if insurer else None,
             "allocations": alloc_rows,
-            "total_allocated": str(tot_alloc.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
+            "total_allocated": str(
+                tot_alloc.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            ),
             "unmatched_amount": str(unmatched),
             "payment_date_formatted": rcp.payment_date.strftime("%d %B %Y"),
         }
@@ -1272,7 +1280,9 @@ class DocumentRenderer:
             tot_alloc += al.amount
             alloc_rows.append(
                 {
-                    "obligation_reference": obl.reference_number if obl else str(al.obligation_id),
+                    "obligation_reference": obl.reference_number
+                    if obl
+                    else str(al.obligation_id),
                     "allocation_date": al.allocation_date.strftime("%d %B %Y"),
                     "amount": str(al.amount),
                 }
@@ -1293,7 +1303,9 @@ class DocumentRenderer:
             "client": jsonable_encoder(client) if client else None,
             "insurer": jsonable_encoder(insurer) if insurer else None,
             "allocations": alloc_rows,
-            "total_allocated": str(tot_alloc.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
+            "total_allocated": str(
+                tot_alloc.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            ),
             "unmatched_amount": str(unmatched),
             "payment_date_formatted": rcp.payment_date.strftime("%d %B %Y"),
         }

@@ -41,6 +41,19 @@ export const useRenewalsHorizon = () => {
   })
 }
 
+export const useRenewalComparison = (renewalId?: string, enabled = true) => {
+  return useQuery({
+    queryKey: ["renewals", renewalId, "comparison"],
+    queryFn: async () =>
+      (
+        await RenewalsService.readRenewalComparison({
+          path: { id: renewalId! },
+        })
+      ).data,
+    enabled: Boolean(renewalId) && enabled,
+  })
+}
+
 export const useCreateRenewal = () => {
   const queryClient = useQueryClient()
   return useMutation({

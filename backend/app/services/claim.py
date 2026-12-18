@@ -334,9 +334,7 @@ class ClaimService:
         claim_in: ClaimUpdate,
         user: User | None = None,
     ) -> Claim:
-        db_claim = ClaimService.get_claim(
-            session=session, claim_id=claim_id, user=user
-        )
+        db_claim = ClaimService.get_claim(session=session, claim_id=claim_id, user=user)
         if claim_in.status is not None and claim_in.status != db_claim.status:
             if not ClaimService.validate_transition(db_claim.status, claim_in.status):
                 raise ClaimValidationError(
@@ -354,9 +352,7 @@ class ClaimService:
     def delete_claim(
         *, session: Session, claim_id: uuid.UUID, user: User | None = None
     ) -> None:
-        db_claim = ClaimService.get_claim(
-            session=session, claim_id=claim_id, user=user
-        )
+        db_claim = ClaimService.get_claim(session=session, claim_id=claim_id, user=user)
         db_claim.deleted_at = get_datetime_utc()
         session.add(db_claim)
         session.commit()

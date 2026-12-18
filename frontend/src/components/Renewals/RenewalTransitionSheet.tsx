@@ -22,6 +22,7 @@ import {
   CalculationsService,
   type RenewalStatus,
 } from "@/client"
+import { CanonicalDocumentViewer } from "@/components/Documents/CanonicalDocumentViewer"
 import { AdvisoryRatingCalculator } from "@/components/Insurance/AdvisoryRatingCalculator"
 import {
   buildRenewalFinancialUpdatePayload,
@@ -36,6 +37,12 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { CurrencyInput } from "@/components/ui/currency-input"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -49,11 +56,13 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { usePolicyClaimsAdvocacySummary } from "@/hooks/useClaims"
 import useCustomToast from "@/hooks/useCustomToast"
+import { useDocumentPdfExport } from "@/hooks/useDocumentJobs"
 import { usePolicy } from "@/hooks/usePolicies"
 import {
   useBindRenewalCalculation,
   useCreateRenewal,
   useRenewal,
+  useRenewalComparison,
   useRenewals,
   useTransitionRenewal,
   useUpdateRenewal,
@@ -63,6 +72,41 @@ import { formatCurrency } from "@/utils"
 import { extractCoverSummary } from "@/utils/coverSnapshot"
 import { type EvidenceInput, RenewalEvidence } from "./RenewalEvidence"
 import { RENEWAL_WORKFLOW_STAGES } from "./renewalWorkflow"
+
+interface RenewalInvitationPreviewDialogProps {
+  renewalId: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}
+
+function RenewalInvitationPreviewDialog({
+  renewalId,
+  open,
+  onOpenChange,
+}: RenewalInvitationPreviewDialogProps) {
+  const { exportPdf, isExporting } = useDocumentPdfExport()
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Renewal Invitation Letter Preview</DialogTitle>
+        </DialogHeader>
+        <CanonicalDocumentViewer
+          resourceType="invitation"
+          resourceId={renewalId}
+          title="Renewal Invitation Letter"
+          onDownloadPdf={() =>
+            exportPdf({
+              resource_type: "invitation",
+              resource_id: renewalId,
+            })
+          }
+          isDownloadingPdf={isExporting}
+        />
+      </DialogContent>
+    </Dialog>
+  )
+}
 
 interface RenewalTransitionSheetProps {
   isOpen: boolean
@@ -97,6 +141,8 @@ export function RenewalTransitionSheet({
             r.status !== "cancelled",
         )
       : undefined
+  const [invitationPreviewOpen, setInvitationPreviewOpen] = useState(false)
+  const { data: comparison } = useRenewalComparison(renewal?.id, isOpen)
   const [evidence, setEvidence] = useState<EvidenceInput>({})
   const [termStart, setTermStart] = useState("")
   const [termEnd, setTermEnd] = useState("")
@@ -625,6 +671,75 @@ export function RenewalTransitionSheet({
           />
         </div>
 
+        {/* Expiring vs Proposed Comparison & Branded Invitation Preview */}
+        {renewal && (
+          <div className="rounded-lg border bg-card p-3 space-y-2 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-bold uppercase tracking-wider text-muted-foreground">
+                Term Comparison (Expiring vs Renewal)
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 text-xs gap-1.5 cursor-pointer"
+                onClick={() => setInvitationPreviewOpen(true)}
+              >
+                <FileText className="size-3.5" />
+                Preview Invitation A4
+              </Button>
+            </div>
+            {comparison && (
+              <div className="grid grid-cols-2 gap-2 pt-1 border-t">
+                <div>
+                  <span className="text-muted-foreground">
+                    Expiring Sum Insured:
+                  </span>{" "}
+                  <span className="font-mono font-medium">
+                    {String(
+                      (comparison as Record<string, any>)
+                        .expiring_sum_insured ?? "unknown",
+                    )}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">
+                    Proposed Sum Insured:
+                  </span>{" "}
+                  <span className="font-mono font-medium">
+                    {String(
+                      (comparison as Record<string, any>)
+                        .proposed_sum_insured ?? "unknown",
+                    )}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">
+                    Expiring Excess:
+                  </span>{" "}
+                  <span className="font-mono font-medium">
+                    {String(
+                      (comparison as Record<string, any>).expiring_excess ??
+                        "unknown",
+                    )}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">
+                    Proposed Excess:
+                  </span>{" "}
+                  <span className="font-mono font-medium">
+                    {String(
+                      (comparison as Record<string, any>).proposed_excess ??
+                        "unknown",
+                    )}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Workflow Actions */}
         <div className="flex flex-col gap-2 pt-2 border-t">
           <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">
@@ -876,6 +991,14 @@ export function RenewalTransitionSheet({
         }
         onApplyCalculation={handleApplyRating}
       />
+
+      {renewal && invitationPreviewOpen && (
+        <RenewalInvitationPreviewDialog
+          renewalId={renewal.id}
+          open={invitationPreviewOpen}
+          onOpenChange={setInvitationPreviewOpen}
+        />
+      )}
     </Sheet>
   )
 }

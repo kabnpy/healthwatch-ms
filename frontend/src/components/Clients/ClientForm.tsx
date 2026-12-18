@@ -23,18 +23,37 @@ const contactSchema = z.object({
   email: z.string().email("Invalid email").or(z.literal("")).optional(),
 })
 
-const formSchema = z.object({
-  client_type: z.enum(["Individual", "Corporate"]),
-  name: z.string().min(1, "Name is required"),
-  kra_pin: z.string().min(11, "KRA PIN must be 11 characters").max(11),
-  email: z.string().email("Invalid email").or(z.literal("")),
-  phone: z.string().min(10, "Phone number is required"),
-  physical_address: z.string().optional(),
-  postal_number: z.string().optional(),
-  postal_code: z.string().optional(),
-  town: z.string().optional(),
-  contacts: z.array(contactSchema).default([]),
-})
+const formSchema = z
+  .object({
+    client_type: z.enum(["Individual", "Corporate"]),
+    status: z.enum(["enquiry", "active"]).default("active"),
+    name: z.string().min(1, "Name is required"),
+    kra_pin: z.string().optional().default(""),
+    email: z.string().email("Invalid email").or(z.literal("")),
+    phone: z.string().min(10, "Phone number is required"),
+    enquiry_purpose: z.string().optional().default(""),
+    physical_address: z.string().optional(),
+    postal_number: z.string().optional(),
+    postal_code: z.string().optional(),
+    town: z.string().optional(),
+    contacts: z.array(contactSchema).default([]),
+  })
+  .superRefine((val, ctx) => {
+    const pin = (val.kra_pin || "").trim()
+    if (val.status === "active" && pin.length !== 11) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["kra_pin"],
+        message: "KRA PIN must be 11 characters for active clients",
+      })
+    } else if (pin.length > 0 && pin.length !== 11) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["kra_pin"],
+        message: "KRA PIN must be 11 characters when supplied",
+      })
+    }
+  })
 
 type FormData = z.infer<typeof formSchema>
 
@@ -57,10 +76,12 @@ export const ClientForm = ({
     resolver: zodResolver(formSchema) as any,
     defaultValues: {
       client_type: (initialData?.client_type as any) || "Individual",
+      status: ((initialData as any)?.status as any) || "active",
       name: initialData?.name || "",
       kra_pin: initialData?.kra_pin || "",
       email: initialData?.email || "",
       phone: initialData?.phone || "",
+      enquiry_purpose: (initialData as any)?.enquiry_purpose || "",
       physical_address: (initialData as any)?.physical_address || "",
       postal_number: (initialData as any)?.postal_number || "",
       postal_code: (initialData as any)?.postal_code || "",
@@ -74,10 +95,15 @@ export const ClientForm = ({
     name: "contacts",
   })
 
+  const currentStatus = form.watch("status")
+
   const handleFormSubmit = (data: FormData) => {
+    const trimmedPin = (data.kra_pin || "").trim().toUpperCase()
     const formattedData = {
       ...data,
+      kra_pin: trimmedPin === "" ? null : trimmedPin,
       email: data.email === "" ? null : data.email,
+      enquiry_purpose: data.enquiry_purpose?.trim() || null,
       physical_address: data.physical_address || null,
       postal_number: data.postal_number || null,
       postal_code: data.postal_code || null,
@@ -123,10 +149,40 @@ export const ClientForm = ({
 
           <Controller
             control={form.control}
+            name="status"
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel>Intake Stage</FieldLabel>
+                <Select
+                  onValueChange={field.onChange}
+                  defaultValue={field.value}
+                >
+                  <SelectTrigger aria-invalid={fieldState.invalid}>
+                    <SelectValue placeholder="Select stage" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="enquiry">
+                      Enquiry (No KRA PIN yet)
+                    </SelectItem>
+                    <SelectItem value="active">Active Client</SelectItem>
+                  </SelectContent>
+                </Select>
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
+              </Field>
+            )}
+          />
+
+          <Controller
+            control={form.control}
             name="kra_pin"
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel>KRA PIN</FieldLabel>
+                <FieldLabel>
+                  KRA PIN{" "}
+                  {currentStatus === "enquiry" ? "(Optional for enquiry)" : "*"}
+                </FieldLabel>
                 <Input
                   placeholder="A00..."
                   aria-invalid={fieldState.invalid}
@@ -138,6 +194,26 @@ export const ClientForm = ({
               </Field>
             )}
           />
+
+          <div className="md:col-span-2">
+            <Controller
+              control={form.control}
+              name="enquiry_purpose"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel>Enquiry Purpose / Scope</FieldLabel>
+                  <Input
+                    placeholder="e.g. Motor comprehensive quote for KDK 901M"
+                    aria-invalid={fieldState.invalid}
+                    {...field}
+                  />
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
+            />
+          </div>
 
           <div className="md:col-span-2">
             <Controller
