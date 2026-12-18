@@ -4,9 +4,13 @@ from collections.abc import Sequence
 from datetime import date
 
 from sqlmodel import Session, col, func, select
+from sqlmodel.sql.expression import SelectOfScalar
 
 from app.models import (
     Client,
+    DirectSettlementAllocation,
+    DirectSettlementReceipt,
+    DirectSettlementReversal,
     Document,
     DocumentEntityType,
     DocumentType,
@@ -14,6 +18,8 @@ from app.models import (
     InvitationCreate,
     Policy,
     PremiumCalculation,
+    PremiumObligation,
+    Product,
     Renewal,
     RenewalBindCalculation,
     RenewalCreate,
@@ -25,6 +31,7 @@ from app.models import (
     RenewalTransition,
     RenewalUpdate,
     get_datetime_utc,
+    get_nairobi_today,
 )
 from app.services.policy import PolicyService
 
@@ -145,17 +152,28 @@ class RenewalService:
 
     @staticmethod
     def get_horizon(
-        *, session: Session, as_of: date | None = None
+        *, session: Session, as_of: date | None = None, include_medical: bool = True
     ) -> RenewalHorizonResponse:
         """Compute overdue, 0_30, 31_60, and 61_90 expiration buckets across all active policies."""
         from app.services.policy import policy_service
 
+        excluded = (
+            set()
+            if include_medical
+            else set(
+                session.exec(
+                    select(Product.id).where(
+                        col(Product.class_of_insurance).ilike("%medical%")
+                    )
+                ).all()
+            )
+        )
         expirations = [
             proj
             for proj in policy_service.get_active_policy_expirations(
                 session=session, as_of=as_of
             )
-            if proj.days_left <= 90
+            if proj.days_left <= 90 and proj.policy.product_id not in excluded
         ]
 
         policy_ids = [proj.policy.id for proj in expirations]
@@ -224,6 +242,25 @@ class RenewalService:
         )
 
     @staticmethod
+    def _renewals_query(
+        policy_id: uuid.UUID | None, status: RenewalStatus | None, include_medical: bool
+    ) -> SelectOfScalar[Renewal]:
+        statement = select(Renewal).where(col(Renewal.deleted_at).is_(None))
+        if not include_medical:
+            statement = statement.where(
+                col(Renewal.policy_id).not_in(
+                    select(Policy.id)
+                    .join(Product, col(Policy.product_id) == Product.id)
+                    .where(col(Product.class_of_insurance).ilike("%medical%"))
+                )
+            )
+        if policy_id:
+            statement = statement.where(Renewal.policy_id == policy_id)
+        if status:
+            statement = statement.where(Renewal.status == status)
+        return statement
+
+    @staticmethod
     def get_renewals(
         *,
         session: Session,
@@ -231,13 +268,10 @@ class RenewalService:
         limit: int = 100,
         policy_id: uuid.UUID | None = None,
         status: RenewalStatus | None = None,
+        include_medical: bool = True,
     ) -> list[Renewal]:
         """List non-deleted renewals with optional policy and status filtering."""
-        statement = select(Renewal).where(col(Renewal.deleted_at).is_(None))
-        if policy_id:
-            statement = statement.where(Renewal.policy_id == policy_id)
-        if status:
-            statement = statement.where(Renewal.status == status)
+        statement = RenewalService._renewals_query(policy_id, status, include_medical)
         statement = (
             statement.order_by(col(Renewal.renewal_period_start).desc())
             .offset(skip)
@@ -251,13 +285,10 @@ class RenewalService:
         session: Session,
         policy_id: uuid.UUID | None = None,
         status: RenewalStatus | None = None,
+        include_medical: bool = True,
     ) -> int:
         """Count non-deleted renewals matching optional policy and status filters."""
-        statement = select(Renewal).where(col(Renewal.deleted_at).is_(None))
-        if policy_id:
-            statement = statement.where(Renewal.policy_id == policy_id)
-        if status:
-            statement = statement.where(Renewal.status == status)
+        statement = RenewalService._renewals_query(policy_id, status, include_medical)
         count_statement = select(func.count()).select_from(statement.subquery())
         return session.exec(count_statement).one()
 
@@ -309,6 +340,57 @@ class RenewalService:
         )
 
     @staticmethod
+    def _verified_payment(
+        session: Session, renewal: Renewal, document_id: uuid.UUID | None
+    ) -> DirectSettlementReceipt:
+        policy = session.get(Policy, renewal.policy_id)
+        product = (
+            session.get(Product, policy.product_id)
+            if policy and policy.product_id
+            else None
+        )
+        if not policy or not product or not document_id:
+            raise RenewalValidationError(
+                "Renewal payment requires a policy, carrier and evidence."
+            )
+        receipts = session.exec(
+            select(DirectSettlementReceipt)
+            .where(
+                DirectSettlementReceipt.evidence_document_id == document_id,
+                DirectSettlementReceipt.client_id == policy.client_id,
+                DirectSettlementReceipt.insurer_id == product.insurer_id,
+                DirectSettlementReceipt.amount == renewal.agreed_premium,
+                DirectSettlementReceipt.payment_date <= get_nairobi_today(),
+                col(DirectSettlementReceipt.verified_at).is_not(None),
+                col(DirectSettlementReceipt.verified_by_id).is_not(None),
+                col(DirectSettlementReceipt.deleted_at).is_(None),
+            )
+            .with_for_update()
+        ).all()
+        if len(receipts) != 1:
+            raise RenewalValidationError(
+                "Finance must verify the insurer receipt for this renewal and agreed premium."
+            )
+        receipt = receipts[0]
+        if (
+            session.exec(
+                select(DirectSettlementReversal).where(
+                    DirectSettlementReversal.receipt_id == receipt.id
+                )
+            ).first()
+            or session.exec(
+                select(DirectSettlementAllocation).where(
+                    DirectSettlementAllocation.receipt_id == receipt.id,
+                    col(DirectSettlementAllocation.deleted_at).is_(None),
+                )
+            ).first()
+        ):
+            raise RenewalValidationError(
+                "The renewal receipt has been reversed or already used."
+            )
+        return receipt
+
+    @staticmethod
     def _record_decision(
         session: Session,
         renewal: Renewal,
@@ -347,6 +429,8 @@ class RenewalService:
                 raise RenewalValidationError(
                     "Explain the alternative insurer evidence."
                 )
+        if target == RenewalStatus.PAID:
+            RenewalService._verified_payment(session, renewal, action.document_id)
         if target == RenewalStatus.PAID and not note:
             raise RenewalValidationError(
                 "Record client instructions and the verified payment reference."
@@ -443,6 +527,15 @@ class RenewalService:
             session=session, renewal_id=renewal_id, for_update=True
         )
 
+        if renewal.status == transition_in.target_status == RenewalStatus.COMPLETED:
+            decision = session.get(RenewalDecision, (renewal.id, renewal.version))
+            if (
+                decision
+                and transition_in.confirmed
+                and decision.document_id == transition_in.document_id
+                and transition_in.expected_version == renewal.version - 1
+            ):
+                return renewal
         if renewal.version != transition_in.expected_version:
             raise RenewalConflictError(
                 "Renewal was modified concurrently by another process. Please reload and try again.",
@@ -476,6 +569,14 @@ class RenewalService:
             renewal.paid_at = now
 
         if target == RenewalStatus.COMPLETED:
+            payment = session.get(RenewalDecision, (renewal.id, renewal.version - 1))
+            if not payment or payment.stage != RenewalStatus.PAID.value:
+                raise RenewalValidationError(
+                    "Verify payment against the current reviewed terms."
+                )
+            receipt = RenewalService._verified_payment(
+                session, renewal, payment.document_id
+            )
             renewal.completed_at = now
             fallback_total = (
                 renewal.agreed_premium
@@ -498,17 +599,45 @@ class RenewalService:
             ):
                 from app.services.policy_term import PolicyTermService
 
-                PolicyTermService.register_term(
+                successor = PolicyTermService.register_term(
                     session=session,
                     policy_id=renewal.policy_id,
                     coverage_start=renewal.renewal_period_start,
                     coverage_end=renewal.renewal_period_end,
                     total_premium=fallback_total,
+                    net_premium=issued_rn.net_premium if issued_rn else None,
+                    agreed_cover=issued_rn.cover_snapshot if issued_rn else {},
                     source_type="renewal",
                     source_reference=f"ren:{renewal.id}",
                     risk_note_id=issued_rn.id if issued_rn else None,
                     evidence_document_id=transition_in.document_id,
                     commit=False,
+                )
+
+                # Post the debt and the previously unmatched receipt in the same transaction.
+                today = get_nairobi_today()
+                obligation = PremiumObligation(
+                    policy_id=renewal.policy_id,
+                    policy_term_id=successor.id,
+                    client_id=receipt.client_id,
+                    insurer_id=receipt.insurer_id,
+                    payer_name=receipt.payer_name,
+                    amount=receipt.amount,
+                    transaction_type="renewal",
+                    reference_number=f"REN-{renewal.id}",
+                    issue_date=today,
+                    due_date=renewal.renewal_period_start,
+                )
+                session.add(obligation)
+                session.flush()
+                session.add(
+                    DirectSettlementAllocation(
+                        receipt_id=receipt.id,
+                        obligation_id=obligation.id,
+                        amount=receipt.amount,
+                        allocation_date=today,
+                        recorded_by_id=current_user_id,
+                    )
                 )
 
         if transition_in.notes:
@@ -528,7 +657,7 @@ class RenewalService:
             open_items = session.exec(
                 select(WorkQueueItem).where(
                     WorkQueueItem.policy_id == renewal.policy_id,
-                    WorkQueueItem.deleted_at.is_(None),
+                    col(WorkQueueItem.deleted_at).is_(None),
                     WorkQueueItem.category.in_(  # type: ignore[attr-defined]
                         [
                             WorkQueueCategory.EXPIRY,

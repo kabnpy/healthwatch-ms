@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, BinaryIO
 
-from sqlmodel import Session, func, select
+from sqlmodel import Session, SQLModel, col, func, select
 
 from app.core.storage import StorageProvider, storage
 from app.models import (
@@ -89,7 +89,7 @@ class DocumentService:
             User,
         )
 
-        entity_model_map = {
+        entity_model_map: dict[DocumentEntityType, type[SQLModel]] = {
             DocumentEntityType.CLIENT: Client,
             DocumentEntityType.POLICY: Policy,
             DocumentEntityType.RENEWAL: Renewal,
@@ -141,9 +141,9 @@ class DocumentService:
         )
 
         document_in = DocumentCreate(
-            entity_type=entity_type,
+            entity_type=DocumentEntityType(entity_type),
             entity_id=entity_id,
-            document_type=document_type,
+            document_type=DocumentType(document_type),
             file_path=relative_path,
             mime_type=mime_type,
             doc_metadata=parsed_metadata,
@@ -209,18 +209,35 @@ class DocumentService:
         entity_type: str,
         entity_id: uuid.UUID,
         doc_metadata: dict[str, Any] | None = None,
-    ) -> str | None:
-        """Return 'kyc', 'medical', or None for a document."""
+    ) -> set[str]:
+        """A document may require both medical and KYC permissions."""
         meta = doc_metadata or {}
-        if meta.get("sensitivity") in ("kyc", "medical"):
-            return str(meta["sensitivity"])
-        if document_type in KYC_DOCUMENT_TYPES:
-            return "kyc"
-        from app.models import Claim, Policy, Product
+        requirements = set()
+        if document_type in KYC_DOCUMENT_TYPES or meta.get("sensitivity") == "kyc":
+            requirements.add("kyc")
+        if meta.get("sensitivity") == "medical":
+            requirements.add("medical")
+        from app.models import Claim, PlacementRequest, Policy, Product, Renewal
 
         policy: Policy | None = None
         if entity_type == DocumentEntityType.POLICY.value:
             policy = session.get(Policy, entity_id)
+        elif entity_type == DocumentEntityType.RENEWAL.value:
+            renewal = session.get(Renewal, entity_id)
+            if renewal:
+                policy = session.get(Policy, renewal.policy_id)
+        elif entity_type == DocumentEntityType.CLIENT.value and meta.get(
+            "placement_id"
+        ):
+            try:
+                placement_id = uuid.UUID(str(meta["placement_id"]))
+            except ValueError:
+                requirements.add("medical")
+                return requirements
+            placement = session.get(PlacementRequest, placement_id)
+            product = session.get(Product, placement.product_id) if placement else None
+            if product and product.is_medical:
+                requirements.add("medical")
         elif entity_type == DocumentEntityType.CLAIM.value:
             claim = session.get(Claim, entity_id)
             if claim is not None:
@@ -231,8 +248,8 @@ class DocumentService:
                 product is not None
                 and "medical" in (product.class_of_insurance or "").lower()
             ):
-                return "medical"
-        return None
+                requirements.add("medical")
+        return requirements
 
     @classmethod
     def check_user_can_access(
@@ -252,13 +269,13 @@ class DocumentService:
             entity_id=document.entity_id,
             doc_metadata=document.doc_metadata,
         )
-        if sensitivity is None:
+        if not sensitivity:
             return
 
         is_admin = user.is_superuser or user.role == UserRole.ADMIN
         allowed = is_admin or (
-            (sensitivity == "kyc" and user.can_access_kyc)
-            or (sensitivity == "medical" and user.can_access_medical)
+            ("kyc" not in sensitivity or user.can_access_kyc)
+            and ("medical" not in sensitivity or user.can_access_medical)
         )
         if not allowed:
             if audit:
@@ -269,7 +286,7 @@ class DocumentService:
                     target_type="Document",
                     target_id=str(document.id),
                     details={
-                        "sensitivity": sensitivity,
+                        "sensitivity": ", ".join(sorted(sensitivity)),
                         "action": action,
                         "document_type": document.document_type,
                         "entity_type": document.entity_type,
@@ -277,7 +294,7 @@ class DocumentService:
                     },
                 )
             raise DocumentAccessDeniedError(
-                f"User lacks {sensitivity.upper()} document access permission."
+                f"User lacks {', '.join(sorted(sensitivity)).upper()} document access permission."
             )
 
         if audit and action in ("read", "download"):
@@ -288,13 +305,35 @@ class DocumentService:
                 target_type="Document",
                 target_id=str(document.id),
                 details={
-                    "sensitivity": sensitivity,
+                    "sensitivity": ", ".join(sorted(sensitivity)),
                     "action": action,
                     "document_type": document.document_type,
                     "entity_type": document.entity_type,
                     "entity_id": str(document.entity_id),
                 },
             )
+
+    @staticmethod
+    def resolve_resource_id(
+        session: Session, resource_type: str, resource_id: uuid.UUID | None
+    ) -> uuid.UUID | None:
+        """Pin quotation aliases to the exact revision checked and rendered."""
+        if resource_type != "quotation" or resource_id is None:
+            return resource_id
+        from app.models import QuotationOpportunity, QuotationRevision
+
+        if session.get(QuotationRevision, resource_id):
+            return resource_id
+        opportunity = session.get(QuotationOpportunity, resource_id)
+        if not opportunity:
+            return None
+        if opportunity.accepted_revision_id:
+            return opportunity.accepted_revision_id
+        return session.exec(
+            select(QuotationRevision.id)
+            .where(QuotationRevision.opportunity_id == resource_id)
+            .order_by(col(QuotationRevision.revision_number).desc())
+        ).first()
 
     @classmethod
     def check_user_can_access_resource(
@@ -309,28 +348,39 @@ class DocumentService:
         """Enforce medical access checks when previewing policy-linked document resources."""
         if resource_id is None or user.is_superuser or user.role == UserRole.ADMIN:
             return
-        from app.models import Policy, Product, RiskNote
+        from app.models import Policy, Product, QuotationRevision, Renewal, RiskNote
 
         policy: Policy | None = None
-        if resource_type == "risk_note":
+        product = None
+        if resource_type == "invitation":
+            renewal = session.get(Renewal, resource_id)
+            if renewal:
+                policy = session.get(Policy, renewal.policy_id)
+        elif resource_type == "quotation":
+            revision_id = cls.resolve_resource_id(session, resource_type, resource_id)
+            revision = (
+                session.get(QuotationRevision, revision_id) if revision_id else None
+            )
+            if revision:
+                product = session.get(Product, revision.product_id)
+        elif resource_type == "risk_note":
             rn = session.get(RiskNote, resource_id)
             if rn and rn.policy_id:
                 policy = session.get(Policy, rn.policy_id)
         if policy and policy.product_id:
             product = session.get(Product, policy.product_id)
-            if product and "medical" in (product.class_of_insurance or "").lower():
-                if not user.can_access_medical:
-                    AgencyProfileService.record_audit_event(
-                        session=session,
-                        event_type="sensitive_document_denied",
-                        actor=user,
-                        target_type=resource_type,
-                        target_id=str(resource_id),
-                        details={"sensitivity": "medical", "action": action},
-                    )
-                    raise DocumentAccessDeniedError(
-                        "User lacks MEDICAL document access permission."
-                    )
+        if product and product.is_medical and not user.can_access_medical:
+            AgencyProfileService.record_audit_event(
+                session=session,
+                event_type="sensitive_document_denied",
+                actor=user,
+                target_type=resource_type,
+                target_id=str(resource_id),
+                details={"sensitivity": "medical", "action": action},
+            )
+            raise DocumentAccessDeniedError(
+                "User lacks MEDICAL document access permission."
+            )
 
     @staticmethod
     def get_document(*, session: Session, document_id: uuid.UUID) -> Document | None:
@@ -372,9 +422,9 @@ class DocumentService:
                 entity_id=doc.entity_id,
                 doc_metadata=doc.doc_metadata,
             )
-            if sensitivity == "kyc" and not user.can_access_kyc:
+            if "kyc" in sensitivity and not user.can_access_kyc:
                 continue
-            if sensitivity == "medical" and not user.can_access_medical:
+            if "medical" in sensitivity and not user.can_access_medical:
                 continue
             visible.append(doc)
         return visible[skip : skip + limit], len(visible)
@@ -391,7 +441,27 @@ class DocumentService:
         if not db_document:
             raise DocumentNotFoundError("Document not found")
 
-        from app.models import DocumentJob, IPFAgreement, PaymentRecord, RenewalDecision
+        from app.models import (
+            CommissionEntitlement,
+            DirectSettlementReceipt,
+            DocumentJob,
+            IPFAgreement,
+            PaymentRecord,
+            PlacementRequest,
+            PolicyTerm,
+            RenewalDecision,
+        )
+
+        for reference in (
+            CommissionEntitlement.confirmation_document_id,
+            PlacementRequest.carrier_confirmation_document_id,
+            DirectSettlementReceipt.evidence_document_id,
+            PolicyTerm.evidence_document_id,
+        ):
+            if session.exec(select(reference).where(reference == document_id)).first():
+                raise DocumentConflictError(
+                    "Cannot delete linked coverage or settlement evidence."
+                )
 
         if session.exec(
             select(RenewalDecision).where(RenewalDecision.document_id == document_id)
@@ -410,7 +480,7 @@ class DocumentService:
         if session.exec(
             select(PaymentRecord).where(
                 PaymentRecord.proof_document_id == document_id,
-                PaymentRecord.deleted_at.is_(None),
+                col(PaymentRecord.deleted_at).is_(None),
             )
         ).first():
             raise DocumentConflictError(

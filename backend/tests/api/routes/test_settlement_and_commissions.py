@@ -214,6 +214,22 @@ def test_r7a_kes_40000_direct_settlement_dated_reversal_and_r4c_credit_note(
     assert t4_today["agency_cash_total"] == "0.00"
     assert t4_today["total_allocated"] == "40000.00"
 
+    earlier = client.post(
+        f"{settings.API_V1_STR}/settlements/direct-receipts",
+        headers=superuser_token_headers,
+        json={**r2_payload, "reference": f"EARLY-{tag}", "payment_date": "2026-08-09"},
+    ).json()
+    conflict = client.post(
+        f"{settings.API_V1_STR}/settlements/direct-allocations",
+        headers=superuser_token_headers,
+        json={
+            **a2_payload,
+            "receipt_id": earlier["id"],
+            "allocation_date": "2026-08-09",
+        },
+    )
+    assert conflict.status_code == 409
+
     # Reverse second receipt tomorrow (2026-08-11)
     assert (
         client.post(
@@ -311,7 +327,25 @@ def test_r7b_kes_85000_17_policies_commission_reconciliation(
     db.flush()
 
     prod = Product(
-        insurer_id=ins.id, name=f"Comm Motor {tag}", class_of_insurance="Motor"
+        insurer_id=ins.id,
+        name=f"Comm Motor {tag}",
+        class_of_insurance="Motor",
+        product_details={
+            "commission_arrangements": [
+                {
+                    "effective_from": "2026-01-01",
+                    "rate_percent": "10",
+                    "calculation_base": "total_premium",
+                    "earning_condition": "on_cover",
+                },
+                {
+                    "effective_from": "2026-10-01",
+                    "rate_percent": "12",
+                    "calculation_base": "net_premium",
+                    "earning_condition": "on_settlement",
+                },
+            ]
+        },
     )
     db.add(prod)
     db.flush()
@@ -339,11 +373,12 @@ def test_r7b_kes_85000_17_policies_commission_reconciliation(
             status=PolicyTermStatus.CONFIRMED,
             coverage_start=date(2026, 1, 1),
             coverage_end=date(2026, 12, 31),
-            total_premium=Decimal("50000.00"),
+            total_premium=Decimal("60000.00" if i == 16 else "50000.00"),
             agreed_cover={},
         )
         db.add(term)
         db.flush()
+        db.commit()  # API requests use a separate connection on PostgreSQL.
         is_last = i == 16
         ent_resp = client.post(
             f"{settings.API_V1_STR}/settlements/commissions/entitlements",
@@ -353,13 +388,15 @@ def test_r7b_kes_85000_17_policies_commission_reconciliation(
                 "policy_id": str(pol.id),
                 "policy_term_id": str(term.id),
                 "product_id": str(prod.id),
+                "calculation_base": "total_premium",
+                "earning_condition": "on_cover",
                 "rate_percent": "10.0000",
                 "expected_amount": "6000.00" if is_last else "5000.00",
                 "earned_amount": "6000.00" if is_last else "5000.00",
                 "withholding_tax": "300.00" if is_last else "0.00",
                 "other_deductions": "200.00" if is_last else "0.00",
                 "due_date": "2026-09-15",
-                "earned_date": "2026-09-01",
+                "earned_date": "2026-01-01",
             },
         )
         assert ent_resp.status_code == 200
@@ -417,6 +454,32 @@ def test_r7b_kes_85000_17_policies_commission_reconciliation(
     assert last_row["outstanding_amount"] == "500.00"
     assert last_row["days_overdue"] == 10
 
+    def report_at(cutoff: str) -> dict:
+        return client.get(
+            f"{settings.API_V1_STR}/reports/t5-commission-reconciliation",
+            headers=superuser_token_headers,
+            params={"as_of": cutoff, "insurer_id": str(ins.id)},
+        ).json()
+
+    assert report_at("2025-12-31")["rows"] == []
+    assert t5["month_received"] == t5["month_allocated"] == "85000.00"
+    reversal = client.post(
+        f"{settings.API_V1_STR}/settlements/commissions/adjustments",
+        headers=superuser_token_headers,
+        json={
+            "entitlement_id": entitlement_ids[0],
+            "adjustment_type": "reversal",
+            "effective_date": "2026-10-01",
+            "amount": "500.00",
+            "reason": "Carrier correction",
+        },
+    )
+    assert reversal.status_code == 200
+    assert report_at("2026-09-30")["total_overpaid"] == "0.00"
+    october = report_at("2026-10-01")
+    assert october["month_received"] == october["month_allocated"] == "0.00"
+    assert october["total_overpaid"] == october["total_outstanding"] == "500.00"
+
     # T3 and T4 remain completely untouched by commission receipts!
     t3 = client.get(
         f"{settings.API_V1_STR}/reports/t3-premium-ageing",
@@ -430,3 +493,219 @@ def test_r7b_kes_85000_17_policies_commission_reconciliation(
     ).json()
     assert t3["total_outstanding"] == "0.00"
     assert t4["total_verified"] == "0.00"
+
+
+def test_postgres_competing_allocations_preserve_capacity(db: Session) -> None:
+    """Two different receipts, two connections, one obligation and one winner."""
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    import pytest
+    from sqlmodel import select
+
+    from app.models import DirectSettlementReceipt, PremiumObligation, User
+    from app.services.settlement_commission import (
+        DirectSettlementAllocationCreate,
+        SettlementCommissionService,
+        SettlementConflictError,
+    )
+
+    engine = db.get_bind()
+    if engine.dialect.name != "postgresql":
+        pytest.skip("Requires independent PostgreSQL transactions")
+    tag = random_lower_string()[:8]
+    insurer = Insurer(name=f"Race {tag}")
+    party = Client(name=f"Race {tag}", kra_pin=f"P1{tag.upper()}Z", phone="0712345678")
+    db.add_all([insurer, party])
+    db.flush()
+    actor_id = db.exec(select(User.id).where(User.is_superuser)).first()
+    day = date(2026, 8, 10)
+    debt = PremiumObligation(
+        client_id=party.id,
+        insurer_id=insurer.id,
+        reference_number=tag,
+        issue_date=day,
+        due_date=day,
+        amount=Decimal("40000"),
+    )
+    payments = [
+        DirectSettlementReceipt(
+            client_id=party.id,
+            insurer_id=insurer.id,
+            reference=f"{tag}-{i}",
+            payment_date=day,
+            amount=debt.amount,
+        )
+        for i in range(2)
+    ]
+    db.add_all([debt, *payments])
+    requests = [
+        DirectSettlementAllocationCreate(
+            receipt_id=p.id,
+            obligation_id=debt.id,
+            amount=debt.amount,
+            allocation_date=day,
+        )
+        for p in payments
+    ]
+    db.commit()
+    barrier = Barrier(2, timeout=10)
+
+    def allocate(req: DirectSettlementAllocationCreate) -> str:
+        with Session(engine) as session:
+            actor = session.get(User, actor_id)
+            assert actor
+            barrier.wait()
+            try:
+                SettlementCommissionService.allocate_direct_receipt(
+                    session=session, req=req, actor=actor
+                )
+            except SettlementConflictError:
+                return "conflict"
+            return "posted"
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert sorted(pool.map(allocate, requests)) == ["conflict", "posted"]
+
+
+def test_insurer_confirmation_is_scoped_dated_and_replayable(
+    client: TestClient,
+    db: Session,
+    superuser_token_headers: dict[str, str],
+    normal_user_token_headers: dict[str, str],
+) -> None:
+    import json
+
+    tag = random_lower_string()[:7]
+    insurer = Insurer(name=f"Written commission {tag}")
+    party = Client(
+        name=f"Client {tag}", kra_pin=f"P01{tag.upper()}Z", phone="0712345678"
+    )
+    db.add_all([insurer, party])
+    db.flush()
+    product = Product(
+        insurer_id=insurer.id,
+        name=f"Domestic {tag}",
+        class_of_insurance="Domestic",
+        product_details={
+            "commission_arrangements": [
+                {
+                    "effective_from": "2025-01-01",
+                    "rate_percent": "10",
+                    "calculation_base": "net_premium",
+                    "earning_condition": "on_insurer_confirmation",
+                }
+            ]
+        },
+    )
+    db.add(product)
+    db.flush()
+    policy = Policy(
+        client_id=party.id, product_id=product.id, policy_number=f"CONF-{tag}"
+    )
+    db.add(policy)
+    db.flush()
+    term = PolicyTerm(
+        policy_id=policy.id,
+        coverage_start=date(2025, 1, 1),
+        coverage_end=date(2025, 12, 31),
+        net_premium=Decimal("10000.05"),
+        total_premium=Decimal("11000.00"),
+    )
+    finance_email = random_email()
+    db.add(term)
+    db.commit()
+    user_service.create_user(
+        session=db,
+        user_create=UserCreate(
+            email=finance_email, password=f"Pass!{tag}88", role=UserRole.FINANCE
+        ),
+    )
+    db.commit()
+    headers = user_authentication_headers(
+        client=client, email=finance_email, password=f"Pass!{tag}88"
+    )
+    url = f"{settings.API_V1_STR}/settlements/commissions/entitlements"
+    data = {
+        "insurer_id": str(insurer.id),
+        "policy_id": str(policy.id),
+        "policy_term_id": str(term.id),
+        "rate_percent": "10",
+        "earning_condition": "on_insurer_confirmation",
+        "expected_amount": "1000.01",
+        "due_date": "2025-03-01",
+    }
+    assert (
+        client.post(
+            url,
+            headers=headers,
+            json={**data, "earned_amount": "1000.01", "earned_date": "2025-02-01"},
+        ).status_code
+        == 422
+    )
+    pending = client.post(url, headers=headers, json=data)
+    assert pending.status_code == 200
+    ent = pending.json()
+    assert Decimal(ent["earned_amount"]) == 0
+    endpoint = f"{url}/{ent['id']}/confirm"
+
+    def upload(link: str) -> str:
+        response = client.post(
+            f"{settings.API_V1_STR}/documents/upload",
+            headers=headers,
+            files={
+                "file": (
+                    "confirmation.pdf",
+                    b"%PDF-1.4 written confirmation",
+                    "application/pdf",
+                )
+            },
+            data={
+                "entity_type": "Policy",
+                "entity_id": str(policy.id),
+                "document_type": "other",
+                "metadata_json": json.dumps({"commission_entitlement_id": link}),
+            },
+        )
+        assert response.status_code == 200
+        return response.json()["id"]
+
+    body = {
+        "document_id": upload(ent["id"]),
+        "confirmed_on": "2025-02-01",
+        "reference": "Letter 23",
+    }
+    assert (
+        client.post(endpoint, headers=normal_user_token_headers, json=body).status_code
+        == 403
+    )
+    assert (
+        client.post(
+            endpoint, headers=headers, json={**body, "document_id": upload("wrong")}
+        ).status_code
+        == 422
+    )
+    first = client.post(endpoint, headers=headers, json=body)
+    assert first.status_code == 200
+    assert first.json()["confirmed_by_id"] and first.json()["confirmed_at"]
+    assert client.post(endpoint, headers=headers, json=body).json() == first.json()
+    assert (
+        client.post(
+            endpoint, headers=headers, json={**body, "reference": "Changed"}
+        ).status_code
+        == 409
+    )
+    assert (
+        client.delete(
+            f"{settings.API_V1_STR}/documents/{body['document_id']}",
+            headers=superuser_token_headers,
+        ).status_code
+        == 409
+    )
+    for cutoff, expected in (("2025-01-31", "0.00"), ("2025-02-01", "1000.01")):
+        report = client.get(
+            f"{settings.API_V1_STR}/reports/t5-commission-reconciliation",
+            headers=headers,
+            params={"insurer_id": str(insurer.id), "as_of": cutoff},
+        )
+        assert report.json()["total_earned"] == expected

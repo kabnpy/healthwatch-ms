@@ -71,4 +71,4 @@ def read_security_audit_logs(
         event_type=event_type,
         target_type=target_type,
     )
-    return SecurityAuditLogsPublic(data=logs, count=count)
+    return SecurityAuditLogsPublic.model_validate({"data": logs, "count": count})

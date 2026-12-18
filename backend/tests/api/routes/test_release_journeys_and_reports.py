@@ -2,7 +2,10 @@
 
 import uuid
 from datetime import timedelta
+from decimal import Decimal
+from io import BytesIO
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
@@ -13,10 +16,14 @@ from app.models import (
     Product,
     get_nairobi_today,
 )
+from app.services.document import DocumentService
+from tests.utils.placement import submit_with_schedule
 from tests.utils.utils import random_lower_string
 
 
+@pytest.mark.parametrize("split_roles", [False, True], ids=["solo", "handover"])
 def test_r9b_all_eight_standard_reports_t1_through_t8_json_and_csv(
+    split_roles: bool,
     client: TestClient,
     db: Session,
     superuser_token_headers: dict[str, str],
@@ -29,6 +36,16 @@ def test_r9b_all_eight_standard_reports_t1_through_t8_json_and_csv(
     prod = Product(
         insurer_id=ins.id,
         name=f"Release Motor {tag}",
+        product_details={
+            "commission_arrangements": [
+                {
+                    "effective_from": "2026-01-01",
+                    "rate_percent": "10",
+                    "calculation_base": "total_premium",
+                    "earning_condition": "on_settlement",
+                }
+            ]
+        },
         class_of_insurance="Motor",
     )
     db.add(prod)
@@ -41,15 +58,42 @@ def test_r9b_all_eight_standard_reports_t1_through_t8_json_and_csv(
     db.add(cl)
     db.commit()
 
+    agent = finance = superuser_token_headers
+    if split_roles:
+        from app.models import UserCreate, UserRole
+        from app.services.user import user_service
+        from tests.utils.user import user_authentication_headers
+
+        def login(role: UserRole) -> dict[str, str]:
+            email = f"{role.value}-{tag}@agency.co.ke"
+            password = "AgencyPass123!"
+            user_service.create_user(
+                session=db,
+                user_create=UserCreate(email=email, password=password, role=role),
+            )
+            return user_authentication_headers(
+                client=client, email=email, password=password
+            )
+
+        agent = login(UserRole.AGENT)
+        finance = login(UserRole.FINANCE)
+        assert (
+            client.get(
+                f"{settings.API_V1_STR}/reports/t5-commission-reconciliation",
+                headers=agent,
+            ).status_code
+            == 403
+        )
+
     # 1. Quotation -> Revision -> Accept -> Convert -> Confirm Placement (feeds T1, T2, T6, T7)
     opp = client.post(
         f"{settings.API_V1_STR}/quotations/opportunities",
-        headers=superuser_token_headers,
+        headers=agent,
         json={"client_id": str(cl.id), "title": f"Release Quote {tag}"},
     ).json()
     rev = client.post(
         f"{settings.API_V1_STR}/quotations/opportunities/{opp['id']}/revisions",
-        headers=superuser_token_headers,
+        headers=agent,
         json={
             "source_type": "external_carrier_offer",
             "insurer_id": str(ins.id),
@@ -63,27 +107,47 @@ def test_r9b_all_eight_standard_reports_t1_through_t8_json_and_csv(
     assert (
         client.post(
             f"{settings.API_V1_STR}/quotations/opportunities/{opp['id']}/revisions/{rev['id']}/accept",
-            headers=superuser_token_headers,
+            headers=agent,
         ).status_code
         == 200
     )
     plc = client.post(
         f"{settings.API_V1_STR}/quotations/opportunities/{opp['id']}/convert",
-        headers=superuser_token_headers,
+        headers=agent,
         json={"coverage_start": "2026-01-01", "coverage_end": "2026-12-31"},
     ).json()
+    schedule_id = submit_with_schedule(client, agent, plc)
     conf = client.post(
         f"{settings.API_V1_STR}/quotations/placements/{plc['id']}/confirm",
-        headers=superuser_token_headers,
-        json={"carrier_policy_number": f"REL-POL-{tag.upper()}"},
+        headers=agent,
+        json={
+            "carrier_confirmation_document_id": schedule_id,
+            "carrier_policy_number": f"REL-POL-{tag.upper()}",
+        },
     ).json()
     pol_id = conf["confirmed_policy_id"]
     term_id = conf["confirmed_term_id"]
 
+    assert (
+        client.post(
+            f"{settings.API_V1_STR}/settlements/obligations",
+            headers=finance,
+            json={
+                "client_id": str(cl.id),
+                "insurer_id": str(ins.id),
+                "policy_id": pol_id,
+                "policy_term_id": str(uuid.uuid4()),
+                "issue_date": "2026-01-01",
+                "due_date": "2026-01-15",
+                "amount": "75000.00",
+            },
+        ).status_code
+        == 422
+    )
     # 2. Direct Settlement + Commission Reconciliation (feeds T3, T4, T5)
     obl = client.post(
         f"{settings.API_V1_STR}/settlements/obligations",
-        headers=superuser_token_headers,
+        headers=finance,
         json={
             "client_id": str(cl.id),
             "insurer_id": str(ins.id),
@@ -96,7 +160,7 @@ def test_r9b_all_eight_standard_reports_t1_through_t8_json_and_csv(
     ).json()
     rcp = client.post(
         f"{settings.API_V1_STR}/settlements/direct-receipts",
-        headers=superuser_token_headers,
+        headers=finance,
         json={
             "client_id": str(cl.id),
             "insurer_id": str(ins.id),
@@ -108,7 +172,7 @@ def test_r9b_all_eight_standard_reports_t1_through_t8_json_and_csv(
     assert (
         client.post(
             f"{settings.API_V1_STR}/settlements/direct-allocations",
-            headers=superuser_token_headers,
+            headers=finance,
             json={
                 "receipt_id": rcp["id"],
                 "obligation_id": obl["id"],
@@ -118,14 +182,39 @@ def test_r9b_all_eight_standard_reports_t1_through_t8_json_and_csv(
         ).status_code
         == 200
     )
+    for invalid in (
+        {"source_settlement_id": None},
+        {"earned_amount": "99999.00"},
+        {"rate_percent": "90"},
+    ):
+        rejected = client.post(
+            f"{settings.API_V1_STR}/settlements/commissions/entitlements",
+            headers=finance,
+            json={
+                "insurer_id": str(ins.id),
+                "policy_id": pol_id,
+                "policy_term_id": term_id,
+                "rate_percent": "10",
+                "source_settlement_id": rcp["id"],
+                "calculation_base": "total_premium",
+                "expected_amount": "7500.00",
+                "earned_amount": "7500.00",
+                "due_date": "2026-02-15",
+                "earned_date": "2026-01-10",
+                **invalid,
+            },
+        )
+        assert rejected.status_code == 422
     ent = client.post(
         f"{settings.API_V1_STR}/settlements/commissions/entitlements",
-        headers=superuser_token_headers,
+        headers=finance,
         json={
             "insurer_id": str(ins.id),
             "policy_id": pol_id,
             "policy_term_id": term_id,
             "rate_percent": "10.0000",
+            "source_settlement_id": rcp["id"],
+            "calculation_base": "total_premium",
             "expected_amount": "7500.00",
             "earned_amount": "7500.00",
             "due_date": "2026-02-15",
@@ -134,7 +223,7 @@ def test_r9b_all_eight_standard_reports_t1_through_t8_json_and_csv(
     ).json()
     c_rcp = client.post(
         f"{settings.API_V1_STR}/settlements/commissions/receipts",
-        headers=superuser_token_headers,
+        headers=finance,
         json={
             "insurer_id": str(ins.id),
             "reference": f"REL-COMM-{tag}",
@@ -145,7 +234,7 @@ def test_r9b_all_eight_standard_reports_t1_through_t8_json_and_csv(
     assert (
         client.post(
             f"{settings.API_V1_STR}/settlements/commissions/allocations",
-            headers=superuser_token_headers,
+            headers=finance,
             json={
                 "receipt_id": c_rcp["id"],
                 "entitlement_id": ent["id"],
@@ -159,7 +248,7 @@ def test_r9b_all_eight_standard_reports_t1_through_t8_json_and_csv(
     # 3. Claim (feeds T8)
     clm = client.post(
         f"{settings.API_V1_STR}/claims/",
-        headers=superuser_token_headers,
+        headers=agent,
         json={
             "claim_number": f"REL-CLM-{tag.upper()}",
             "policy_id": pol_id,
@@ -183,21 +272,71 @@ def test_r9b_all_eight_standard_reports_t1_through_t8_json_and_csv(
         ("t7-quotation-conversion", {}),
         ("t8-claims-register", {"policy_id": pol_id}),
     ]
+    expected_totals = {
+        "t1-business-production": {"total_premium": 75000},
+        "t3-premium-ageing": {"total_outstanding": 0},
+        "t4-payment-register": {
+            "total_verified": 75000,
+            "total_allocated": 75000,
+            "agency_cash_total": 0,
+        },
+        "t5-commission-reconciliation": {
+            "total_expected": 7500,
+            "total_earned": 7500,
+            "total_received": 7500,
+            "total_allocated": 7500,
+            "total_outstanding": 0,
+        },
+    }
     for slug, params in report_endpoints:
         r_json = client.get(
             f"{settings.API_V1_STR}/reports/{slug}",
-            headers=superuser_token_headers,
+            headers=finance,
             params=params,
         )
         assert r_json.status_code == 200, f"{slug} JSON failed"
+        body = r_json.json()
+        for field, expected in expected_totals.get(slug, {}).items():
+            assert Decimal(body[field]) == expected, (slug, field)
+        if slug == "t2-policy-register":
+            (policy_row,) = body["rows"]
+            assert policy_row["policy_id"] == pol_id
+            assert policy_row["term_id"] == term_id
+            assert Decimal(policy_row["premium_paid"]) == 75000
+            assert policy_row["payment_status"] == "paid"
+        if slug == "t6-renewal-performance":
+            (expiry,) = body["rows"]
+            assert expiry["policy_id"] == pol_id
+            assert expiry["expiry_date"] == "2026-12-31"
+            assert expiry["outcome"] == "eligible_unstarted"
+        if slug == "t8-claims-register":
+            (claim,) = body["rows"]
+            assert claim["claim_id"] == clm.json()["id"]
+            assert claim["policy_term_id"] == term_id
+        if slug == "t7-quotation-conversion":
+            assert any(row["opportunity_id"] == opp["id"] for row in body["rows"])
         r_csv = client.get(
             f"{settings.API_V1_STR}/reports/{slug}.csv",
-            headers=superuser_token_headers,
+            headers=finance,
             params=params,
         )
         assert r_csv.status_code == 200, f"{slug} CSV failed"
         assert "text/csv" in r_csv.headers["content-type"]
         assert len(r_csv.text.strip().splitlines()) >= 2, f"{slug} CSV had no data rows"
+
+    reversed_payment = client.post(
+        f"{settings.API_V1_STR}/settlements/direct-receipts/{rcp['id']}/reverse",
+        headers=finance,
+        json={"effective_date": "2026-02-21", "reason": "Insurer reversal"},
+    )
+    assert reversed_payment.status_code == 200
+    for cutoff, earned in (("2026-02-20", "7500.00"), ("2026-02-21", "0.00")):
+        report = client.get(
+            f"{settings.API_V1_STR}/reports/t5-commission-reconciliation",
+            headers=finance,
+            params={"insurer_id": str(ins.id), "as_of": cutoff},
+        )
+        assert report.json()["total_earned"] == earned
 
 
 def test_r1_clean_install_without_demo_data_and_dual_agency_rebrand(
@@ -281,6 +420,7 @@ def test_r1_clean_install_without_demo_data_and_dual_agency_rebrand(
         snap_a, resource_type=DocumentJobResourceType.STATEMENT
     ).html
     assert "Acorn Shield Insurance Brokers" in html_a
+    assert 'class="brand-symbol"' not in html_a
 
     # 3. Rebrand to Brand B -> live preview changes while frozen snapshot retains Brand A
     r_upd_b = client.put(
@@ -306,13 +446,13 @@ def test_r1_clean_install_without_demo_data_and_dual_agency_rebrand(
     assert "Rift Valley Cover Agency" not in frozen_html_a
 
 
+@pytest.mark.usefixtures("stub_pdf_rasterizer")
 def test_rbac_medical_kyc_document_and_deactivated_session_enforcement(
     client: TestClient,
     db: Session,
 ) -> None:
     """Enforce Agent/Finance/Viewer boundaries, KYC/medical/download gates, T8 exclusion, and deactivated JWT rejection."""
     from app.models import (
-        Document,
         DocumentEntityType,
         DocumentType,
         Policy,
@@ -548,13 +688,17 @@ def test_rbac_medical_kyc_document_and_deactivated_session_enforcement(
     assert f"CLM-MED-{tag.upper()}" in t8_admin_nums
 
     # Verify Document download access check on medical policy returns 403 for non-medical user
-    doc = Document(
+    doc = DocumentService.store_document(
+        session=db,
+        file=BytesIO(b"%PDF-1.4 synthetic evidence"),
+        mime_type="application/pdf",
+        commit=False,
         entity_type=DocumentEntityType.POLICY,
         entity_id=med_pol.id,
         document_type=DocumentType.POLICY_SCHEDULE,
-        file_path="/tmp/med_sched.pdf",
+        filename="med_sched.pdf",
+        metadata={"sensitivity": "kyc"},
     )
-    db.add(doc)
     db.commit()
     db.refresh(doc)
     assert (
@@ -564,6 +708,87 @@ def test_rbac_medical_kyc_document_and_deactivated_session_enforcement(
         ).status_code
         == 403
     )
+
+    api = settings.API_V1_STR
+    assert (
+        client.get(f"{api}/documents/{doc.id}/download", headers=h_finance).status_code
+        == 403
+    )
+    assert (
+        client.put(
+            f"{api}/products/{med_prod.id}",
+            headers=h_admin,
+            json={"class_of_insurance": "Health"},
+        ).status_code
+        == 409
+    )
+    opportunity = client.post(
+        f"{api}/quotations/opportunities",
+        headers=h_admin,
+        json={"client_id": str(cl.id), "title": "Medical renewal"},
+    ).json()
+    revision = client.post(
+        f"{api}/quotations/opportunities/{opportunity['id']}/revisions",
+        headers=h_admin,
+        json={
+            "source_type": "external_carrier_offer",
+            "insurer_id": str(ins.id),
+            "product_id": str(med_prod.id),
+            "total_premium": "15000.00",
+            "is_inclusive_external": True,
+            "valid_until": (get_nairobi_today() + timedelta(days=30)).isoformat(),
+        },
+    ).json()
+    for target in [opportunity["id"], revision["id"]]:
+        params = {"resource_type": "quotation", "resource_id": target}
+        assert (
+            client.get(
+                f"{api}/document-jobs/preview/html", headers=h_agent, params=params
+            ).status_code
+            == 403
+        )
+        assert (
+            client.post(
+                f"{api}/document-jobs/", headers=h_agent, json=params
+            ).status_code
+            == 403
+        )
+    queued = client.post(
+        f"{api}/document-jobs/",
+        headers=h_admin,
+        json={"resource_type": "quotation", "resource_id": opportunity["id"]},
+    )
+    assert queued.status_code == 202
+    job_id = queued.json()["id"]
+    job = client.get(f"{api}/document-jobs/{job_id}", headers=h_admin).json()
+    assert job["resource_id"] == revision["id"]
+    assert job["document_id"]
+    assert (
+        client.get(f"{api}/document-jobs/{job_id}", headers=h_agent).status_code == 403
+    )
+    assert (
+        client.get(
+            f"{api}/documents/{job['document_id']}/download", headers=h_agent
+        ).status_code
+        == 403
+    )
+
+    renewal = client.post(
+        f"{api}/renewals/",
+        headers=h_admin,
+        json={
+            "policy_id": str(med_pol.id),
+            "renewal_period_start": "2028-01-01",
+            "renewal_period_end": "2028-12-31",
+        },
+    ).json()
+    assert (
+        client.get(f"{api}/renewals/{renewal['id']}", headers=h_agent).status_code
+        == 403
+    )
+    assert client.get(
+        f"{api}/renewals/", headers=h_agent, params={"policy_id": str(med_pol.id)}
+    ).json() == {"count": 0, "data": []}
 
     # Deactivate Agent and confirm already-issued token fails immediately
     agent.is_active = False
@@ -645,11 +870,15 @@ def test_j1_enquiry_kyc_quote_placement_and_term_cover_continuity(
         json={"coverage_start": "2026-03-01", "coverage_end": "2027-02-28"},
     ).json()
 
+    schedule_id = submit_with_schedule(client, superuser_token_headers, plc)
     # 3. Missing KRA PIN blocks placement confirmation
     blocked = client.post(
         f"{settings.API_V1_STR}/quotations/placements/{plc['id']}/confirm",
         headers=superuser_token_headers,
-        json={"carrier_policy_number": f"J1-POL-{tag.upper()}"},
+        json={
+            "carrier_confirmation_document_id": schedule_id,
+            "carrier_policy_number": f"J1-POL-{tag.upper()}",
+        },
     )
     assert blocked.status_code == 422
 
@@ -662,15 +891,18 @@ def test_j1_enquiry_kyc_quote_placement_and_term_cover_continuity(
         ).status_code
         == 200
     )
-    from app.models import Document, DocumentEntityType, DocumentType
+    from app.models import DocumentEntityType, DocumentType
 
-    kyc_doc = Document(
+    kyc_doc = DocumentService.store_document(
+        session=db,
+        file=BytesIO(b"%PDF-1.4 synthetic evidence"),
+        mime_type="application/pdf",
+        commit=False,
         entity_type=DocumentEntityType.CLIENT,
         entity_id=uuid.UUID(cid),
         document_type=DocumentType.KRA_PIN_CERTIFICATE,
-        file_path="/tmp/kra_pin.pdf",
+        filename="kra_pin.pdf",
     )
-    db.add(kyc_doc)
     db.commit()
     db.refresh(kyc_doc)
 
@@ -696,7 +928,10 @@ def test_j1_enquiry_kyc_quote_placement_and_term_cover_continuity(
     conf = client.post(
         f"{settings.API_V1_STR}/quotations/placements/{plc['id']}/confirm",
         headers=superuser_token_headers,
-        json={"carrier_policy_number": f"J1-POL-{tag.upper()}"},
+        json={
+            "carrier_confirmation_document_id": schedule_id,
+            "carrier_policy_number": f"J1-POL-{tag.upper()}",
+        },
     )
     assert conf.status_code == 200
     pol_id = conf.json()["confirmed_policy_id"]

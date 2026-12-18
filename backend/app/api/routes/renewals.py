@@ -3,6 +3,7 @@ from typing import Any, NoReturn
 
 from fastapi import APIRouter, HTTPException, status
 
+from app.api.cover_access import can_view_medical, check_cover_access
 from app.api.deps import AgentUser, CurrentUser, SessionDep
 from app.models import (
     RenewalBindCalculation,
@@ -57,10 +58,18 @@ def read_renewals(
 ) -> Any:
     """Retrieve renewals portfolio with status and policy filtering."""
     renewals = RenewalService.get_renewals(
-        session=session, skip=skip, limit=limit, policy_id=policy_id, status=status
+        session=session,
+        skip=skip,
+        limit=limit,
+        policy_id=policy_id,
+        status=status,
+        include_medical=can_view_medical(_current_user),
     )
     count = RenewalService.count_renewals(
-        session=session, policy_id=policy_id, status=status
+        session=session,
+        policy_id=policy_id,
+        status=status,
+        include_medical=can_view_medical(_current_user),
     )
     return RenewalsPublic(
         data=[RenewalPublic.model_validate(r) for r in renewals], count=count
@@ -73,7 +82,9 @@ def read_renewals_horizon(
     _current_user: CurrentUser,
 ) -> Any:
     """Retrieve renewal expiration horizon buckets across all active policies."""
-    return RenewalService.get_horizon(session=session)
+    return RenewalService.get_horizon(
+        session=session, include_medical=can_view_medical(_current_user)
+    )
 
 
 @router.get("/{id}", response_model=RenewalPublic)
@@ -84,7 +95,9 @@ def read_renewal(
 ) -> Any:
     """Get single renewal details by ID."""
     try:
-        return RenewalService.get_renewal(session=session, renewal_id=id)
+        renewal = RenewalService.get_renewal(session=session, renewal_id=id)
+        check_cover_access(session, _current_user, policy_id=renewal.policy_id)
+        return renewal
     except RenewalError as exc:
         _raise_http_for_renewal_error(exc)
 
@@ -98,6 +111,7 @@ def create_renewal(
 ) -> Any:
     """Initiate an annual renewal for a policy (enforces single active renewal invariant)."""
     try:
+        check_cover_access(session, _current_user, policy_id=renewal_in.policy_id)
         return RenewalService.create_renewal(session=session, renewal_in=renewal_in)
     except RenewalError as exc:
         _raise_http_for_renewal_error(exc)
@@ -116,6 +130,7 @@ def transition_renewal(
     Returns 409 Conflict if renewal version differs from expected version.
     """
     try:
+        read_renewal(id, session, current_user)
         return RenewalService.transition_renewal(
             session=session,
             renewal_id=id,
@@ -136,6 +151,7 @@ def update_renewal(
 ) -> Any:
     """Update renewal metadata with OCC verification."""
     try:
+        read_renewal(id, session, _current_user)
         return RenewalService.update_renewal(
             session=session, renewal_id=id, renewal_in=renewal_in
         )
@@ -153,6 +169,7 @@ def bind_calculation(
 ) -> Any:
     """Bind a PremiumCalculation to a Renewal with OCC verification."""
     try:
+        read_renewal(id, session, _current_user)
         return RenewalService.bind_calculation(
             session=session, renewal_id=id, bind_in=bind_in
         )
@@ -165,6 +182,11 @@ def read_renewal_decisions(
     id: uuid.UUID, session: SessionDep, _current_user: CurrentUser
 ) -> Any:
     """Read immutable versions of terms and evidence in decision order."""
+    try:
+        renewal = RenewalService.get_renewal(session=session, renewal_id=id)
+    except RenewalError as exc:
+        _raise_http_for_renewal_error(exc)
+    check_cover_access(session, _current_user, policy_id=renewal.policy_id)
     return RenewalService.get_decisions(session=session, renewal_id=id)
 
 
@@ -181,19 +203,20 @@ def read_renewal_comparison(
     except RenewalError as exc:
         _raise_http_for_renewal_error(exc)
 
+    check_cover_access(session, _current_user, policy_id=renewal.policy_id)
     policy = session.get(Policy, renewal.policy_id)
     terms = PolicyTermService.list_terms(session=session, policy_id=renewal.policy_id)
     expiring_term = terms[-1] if terms else None
     prior_cover = expiring_term.agreed_cover if expiring_term else {}
     if not prior_cover and policy:
-        from sqlmodel import select
+        from sqlmodel import col, select
 
         rn = session.exec(
             select(RiskNote)
             .where(
                 RiskNote.policy_id == policy.id,
                 RiskNote.status == RiskNoteStatus.ISSUED,
-                RiskNote.deleted_at.is_(None),
+                col(RiskNote.deleted_at).is_(None),
             )
             .order_by(RiskNote.created_at.desc())  # type: ignore[attr-defined]
         ).first()
@@ -274,11 +297,13 @@ def preview_renewal_invitation_html(
     )
 
     try:
+        renewal = RenewalService.get_renewal(session=session, renewal_id=id)
+        check_cover_access(session, _current_user, policy_id=renewal.policy_id)
         rendered = DocumentRenderer.preview_html(
             session=session,
             resource_type=DocumentJobResourceType.INVITATION,
             resource_id=id,
         )
         return HTMLResponse(content=rendered.html)
-    except DocumentResourceNotFoundError as exc:
+    except (DocumentResourceNotFoundError, RenewalNotFoundError) as exc:
         raise HTTPException(status_code=404, detail=str(exc))

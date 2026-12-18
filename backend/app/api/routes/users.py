@@ -45,7 +45,7 @@ def read_users(
     Retrieve users.
     """
     users, count = user_service.list_users(session=session, skip=skip, limit=limit)
-    return UsersPublic(data=users, count=count)
+    return UsersPublic.model_validate({"data": users, "count": count})
 
 
 @router.post(

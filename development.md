@@ -5,7 +5,7 @@
 All workspace commands live in root [package.json](package.json) and auto-detect **Podman** (`podman compose` / `podman-compose`) or **Docker** (`docker compose`).
 
 ```bash
-# Start PostgreSQL + Mailpit in Podman/Docker, apply migrations, seed initial data,
+# Start PostgreSQL + Mailpit in Podman/Docker, apply migrations, create the admin account,
 # and run FastAPI + Vite natively with hot-reload:
 bun run dev
 
@@ -54,11 +54,49 @@ bun run clean             # Remove Python caches and frontend build artifacts
 
 ---
 
-## Renewal upgrade
+## Clean installation and release checks
 
-Apply `bun run migrate` before using the evidence workflow. Migration `84ad575ef310` adds an empty decision history. It never infers review or payment from legacy statuses. For an open legacy case at client invitation or payment, reopen the terms, confirm the insurer evidence and record the receipt again before completing. This records verification and makes no ledger posting. Completed historical cases remain unchanged. Back up the database and document storage before upgrades.
+Use a fresh PostgreSQL database for synthetic work. Set the database credentials, secret key and initial administrator credentials before the first start. Leave `SEED_DEMO_DATA=false` for an empty portfolio. `bun run dev` creates the schema with Alembic and initializes the administrator. On an isolated demonstration installation, use `bun run seed` or start once with `SEED_DEMO_DATA=true`. Turn the flag off again before restarting.
 
-The PostgreSQL check needs the backend virtual environment, OpenSSL and Podman or Docker. It uses a random localhost port and a fresh ephemeral database. Ordinary pytest never resets the configured application database.
+An empty portfolio needs no historical backfill. `bun run migrate` applies pending schema changes to an existing installation. Keep `AUTO_CREATE_TABLES=false` for managed installations. Creating missing tables from metadata cannot upgrade existing columns. Use a fresh database for a clean rehearsal and retain the original database until verification is complete.
+
+`bash scripts/test-renewal-postgres.sh` needs the backend virtual environment, OpenSSL and Podman or Docker. It uses a random localhost port and an ephemeral PostgreSQL 17 database. It checks that two starts create one renewal and two simultaneous edits produce one conflict. Ordinary pytest uses SQLite.
+
+### Confirmed earnings
+
+As administrator, set `product_details.commission_arrangements` on the carrier's product. Preserve earlier entries and add changes with distinct effective dates. For example, this synthetic arrangement applies to terms starting on or after 1 January 2026.
+
+```json
+{"commission_arrangements":[{"effective_from":"2026-01-01","rate_percent":"10.00","calculation_base":"net_premium","earning_condition":"on_insurer_confirmation"}]}
+```
+
+Allowed bases are `net_premium` and `total_premium`. The other conditions are `on_cover` and `on_settlement`. Without a configured schedule the product's default commission rate applies to net premium on full settlement. A missing net premium requires review.
+
+For written confirmation, create an expected entitlement through the finance API with zero earned and no earning date. Open the entitlement in Commissions, select **Record insurer confirmation**, enter the insurer reference and confirmation date, and upload its letter. Confirm the amount moves into earned commission in T5 on that date. A commission receipt is a separate transaction.
+
+For renewal, upload the insurer receipt and schedule in either order. Finance selects the matching client, carrier, policy, renewal and receipt in Direct Settlements. Record the full agreed amount against the uploaded receipt. On completion the system creates a successor term and allocates the previously unmatched payment to its renewal obligation. Agency cash stays unchanged.
+
+### Database and document recovery
+
+Use PostgreSQL 17 client tools, the matching application revision and the backend virtual environment. Stop application writes and document workers for the whole snapshot. Keep backups encrypted and limit access to authorized operators. Set `SOURCE_URL` and `RESTORE_URL` to PostgreSQL connection URLs accepted by libpq, targeting separate databases. The restore target must be newly created and empty. Use absolute paths for the document root and the new backup and restore directories. Keep these directories separate from one another.
+
+```bash
+cd backend
+set -eu
+umask 077
+mkdir "${BACKUP:?}" "${RESTORED_STORE:?}"
+DATABASE_URL="${SOURCE_URL:?}" STORAGE_BASE_DIR="${SOURCE_STORE:?}" \
+  .venv/bin/python scripts/recovery_manifest.py > "$BACKUP/before.json"
+pg_dump --format=custom --file="$BACKUP/database.dump" "$SOURCE_URL"
+tar -C "$SOURCE_STORE" -cf "$BACKUP/documents.tar" .
+pg_restore --exit-on-error --no-owner --dbname="${RESTORE_URL:?}" "$BACKUP/database.dump"
+tar -C "$RESTORED_STORE" -xf "$BACKUP/documents.tar"
+DATABASE_URL="$RESTORE_URL" STORAGE_BASE_DIR="$RESTORED_STORE" \
+  .venv/bin/python scripts/recovery_manifest.py > "$BACKUP/after.json"
+cmp "$BACKUP/before.json" "$BACKUP/after.json"
+```
+
+The manifest checks row counts and hashes across public tables and SHA-256 hashes for files. A missing document fails verification. It does not verify PostgreSQL server roles, grants, secrets or external configuration. Verify these separately. Start the restored application in isolation, sign in with each role, check sensitive access denials, compare T1–T8 totals and exports, and download previously issued documents. Record results in the [release checks](docs/release_checks.md) before switching traffic.
 
 ## Container Files
 

@@ -14,6 +14,7 @@ from app.models import (
     DirectSettlementAllocationPublic,
     DirectSettlementReceiptPublic,
     DirectSettlementReversalPublic,
+    InsurerCommissionConfirmation,
     PremiumAdjustmentPublic,
     PremiumObligationPublic,
 )
@@ -164,6 +165,8 @@ def record_premium_adjustment(
             session=session, req=req, actor=current_user
         )
         return PremiumAdjustmentPublic.model_validate(adj.model_dump())
+    except SettlementConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
     except SettlementNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     except SettlementValidationError as exc:
@@ -201,6 +204,29 @@ def create_commission_entitlement(
         raise HTTPException(status_code=404, detail=str(exc))
     except SettlementValidationError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
+
+
+@router.post(
+    "/commissions/entitlements/{entitlement_id}/confirm",
+    response_model=CommissionEntitlementPublic,
+)
+def confirm_commission(
+    *,
+    session: SessionDep,
+    current_user: FinanceUser,
+    entitlement_id: uuid.UUID,
+    req: InsurerCommissionConfirmation,
+) -> Any:
+    try:
+        return SettlementCommissionService.confirm_commission(
+            session=session, entitlement_id=entitlement_id, req=req, actor=current_user
+        )
+    except SettlementNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except SettlementConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except SettlementValidationError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @router.get("/commissions/receipts", response_model=list[CommissionReceiptPublic])

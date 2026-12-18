@@ -9,12 +9,14 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from pydantic import BaseModel, Field
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.models import (
     Client,
     ClientStatus,
     Document,
+    DocumentEntityType,
+    DocumentType,
     Insurer,
     PlacementEntryPath,
     PlacementRequest,
@@ -32,6 +34,7 @@ from app.models import (
     RiskNoteStatus,
     TransactionType,
     User,
+    UserRole,
     WorkQueueCategory,
     WorkQueueItem,
     WorkQueueStatus,
@@ -271,7 +274,7 @@ class QuotationPlacementService:
             session.exec(
                 select(QuotationRevision).where(
                     QuotationRevision.opportunity_id == opportunity_id,
-                    QuotationRevision.deleted_at.is_(None),
+                    col(QuotationRevision.deleted_at).is_(None),
                 )
             ).all()
         )
@@ -325,7 +328,7 @@ class QuotationPlacementService:
                 select(QuotationRevision)
                 .where(
                     QuotationRevision.opportunity_id == opportunity_id,
-                    QuotationRevision.deleted_at.is_(None),
+                    col(QuotationRevision.deleted_at).is_(None),
                 )
                 .order_by(QuotationRevision.revision_number)  # type: ignore[arg-type]
             ).all()
@@ -426,14 +429,24 @@ class QuotationPlacementService:
         session: Session,
         opportunity_id: uuid.UUID,
         req: ConvertQuoteToPlacementRequest,
+        checked_revision_id: uuid.UUID | None,
         actor: User,
     ) -> PlacementRequest:
-        opp = session.get(QuotationOpportunity, opportunity_id)
+        opp = session.get(
+            QuotationOpportunity,
+            opportunity_id,
+            with_for_update=True,
+            populate_existing=True,
+        )
         if not opp or opp.deleted_at is not None:
             raise QuotationNotFoundError("Quotation opportunity not found.")
         if opp.accepted_revision_id is None:
             raise QuotationValidationError(
                 "Accept a quotation revision before converting to a placement request."
+            )
+        if opp.accepted_revision_id != checked_revision_id:
+            raise QuotationValidationError(
+                "Accepted revision changed. Refresh before converting."
             )
         rev = session.get(QuotationRevision, opp.accepted_revision_id)
         if not rev or rev.superseded_by_revision_id is not None:
@@ -449,7 +462,7 @@ class QuotationPlacementService:
             select(PlacementRequest).where(
                 PlacementRequest.quotation_opportunity_id == opp.id,
                 PlacementRequest.quotation_revision_id == rev.id,
-                PlacementRequest.deleted_at.is_(None),
+                col(PlacementRequest.deleted_at).is_(None),
                 PlacementRequest.status != PlacementStatus.CANCELLED,
             )
         ).first()
@@ -528,6 +541,10 @@ class QuotationPlacementService:
             is_inclusive_external=req.is_inclusive_external,
         )
 
+        if not (req.client_instruction_note or "").strip():
+            raise QuotationValidationError(
+                "Record the client's direct placement instructions."
+            )
         placement = PlacementRequest(
             internal_reference=f"PLC-{uuid.uuid4().hex[:8].upper()}",
             entry_path=PlacementEntryPath.DIRECT,
@@ -572,10 +589,12 @@ class QuotationPlacementService:
     def submit_placement_to_carrier(
         *, session: Session, placement_id: uuid.UUID
     ) -> PlacementRequest:
-        placement = session.get(PlacementRequest, placement_id)
+        placement = session.get(
+            PlacementRequest, placement_id, with_for_update=True, populate_existing=True
+        )
         if not placement or placement.deleted_at is not None:
             raise QuotationNotFoundError("Placement request not found.")
-        if placement.status == PlacementStatus.CONFIRMED:
+        if placement.status != PlacementStatus.CLIENT_INSTRUCTED:
             return placement
         placement.status = PlacementStatus.SUBMITTED_TO_CARRIER
         placement.submitted_to_carrier_at = get_datetime_utc()
@@ -595,7 +614,7 @@ class QuotationPlacementService:
         limit: int = 100,
     ) -> list[QuotationOpportunity]:
         stmt = select(QuotationOpportunity).where(
-            QuotationOpportunity.deleted_at.is_(None)
+            col(QuotationOpportunity.deleted_at).is_(None)
         )
         if client_id:
             stmt = stmt.where(QuotationOpportunity.client_id == client_id)
@@ -617,8 +636,15 @@ class QuotationPlacementService:
         status: PlacementStatus | None = None,
         skip: int = 0,
         limit: int = 100,
+        include_medical: bool = True,
     ) -> list[PlacementRequest]:
-        stmt = select(PlacementRequest).where(PlacementRequest.deleted_at.is_(None))
+        stmt = select(PlacementRequest).where(
+            col(PlacementRequest.deleted_at).is_(None)
+        )
+        if not include_medical:
+            stmt = stmt.join(
+                Product, col(PlacementRequest.product_id) == Product.id
+            ).where(~col(Product.class_of_insurance).ilike("%medical%"))
         if client_id:
             stmt = stmt.where(PlacementRequest.client_id == client_id)
         if status:
@@ -640,7 +666,9 @@ class QuotationPlacementService:
         actor: User,
     ) -> PlacementRequest:
         """Confirm placement once -> establishes Policy, confirmed PolicyTerm, and applicable Risk Note."""
-        placement = session.get(PlacementRequest, placement_id)
+        placement = session.get(
+            PlacementRequest, placement_id, with_for_update=True, populate_existing=True
+        )
         if not placement or placement.deleted_at is not None:
             raise QuotationNotFoundError("Placement request not found.")
 
@@ -651,6 +679,43 @@ class QuotationPlacementService:
         ):
             return placement
 
+        if (
+            placement.status != PlacementStatus.SUBMITTED_TO_CARRIER
+            or not placement.client_instruction_recorded_at
+            or not placement.submitted_to_carrier_at
+        ):
+            raise QuotationValidationError(
+                "Record instructions and submit to the carrier before confirming."
+            )
+        if not req.carrier_confirmation_document_id:
+            raise QuotationValidationError("Attach the carrier schedule or cover note.")
+        evidence = session.get(
+            Document, req.carrier_confirmation_document_id, with_for_update=True
+        )
+        if (
+            not evidence
+            or evidence.entity_type != DocumentEntityType.CLIENT
+            or evidence.entity_id != placement.client_id
+            or evidence.document_type
+            not in (DocumentType.POLICY_SCHEDULE, DocumentType.COVER_NOTE)
+            or (evidence.doc_metadata or {}).get("placement_id") != str(placement.id)
+        ):
+            raise QuotationValidationError(
+                "Confirmation evidence must belong to this client and placement."
+            )
+        if placement.quotation_revision_id:
+            revision = session.get(
+                QuotationRevision, placement.quotation_revision_id, with_for_update=True
+            )
+            if (
+                not revision
+                or not revision.is_accepted
+                or revision.superseded_by_revision_id
+                or (revision.valid_until and revision.valid_until < get_nairobi_today())
+            ):
+                raise QuotationValidationError(
+                    "Reconfirm the current quotation before binding."
+                )
         # Enforce Phase 2 promotion/KRA PIN + KYC placement gate!
         client_rec = session.get(Client, placement.client_id)
         if not client_rec or client_rec.deleted_at is not None:
@@ -674,6 +739,12 @@ class QuotationPlacementService:
         if not product:
             raise QuotationNotFoundError("Product not found.")
 
+        if product.is_medical and not (
+            actor.is_superuser
+            or actor.role == UserRole.ADMIN
+            or actor.can_access_medical
+        ):
+            raise QuotationValidationError("Medical permission required.")
         pol_number = (
             req.carrier_policy_number.strip()
             if req.carrier_policy_number and req.carrier_policy_number.strip()
@@ -691,7 +762,7 @@ class QuotationPlacementService:
         session.flush()
 
         # Issue Risk Note ONLY for slip-based lines (never medical!)
-        is_medical = "medical" in (product.class_of_insurance or "").lower()
+        is_medical = product.is_medical
         risk_note_id: uuid.UUID | None = None
         if req.issue_risk_note and not is_medical:
             rn = RiskNote(
@@ -767,7 +838,7 @@ class QuotationPlacementService:
         terms = list(
             session.exec(
                 select(PolicyTerm).where(
-                    PolicyTerm.deleted_at.is_(None),
+                    col(PolicyTerm.deleted_at).is_(None),
                     PolicyTerm.status == PolicyTermStatus.CONFIRMED,
                     PolicyTerm.source_type.in_(["placement", "renewal", "endorsement"]),  # type: ignore[attr-defined]
                 )
@@ -833,7 +904,7 @@ class QuotationPlacementService:
     ) -> T7QuotationConversionResponse:
         """T7 Quotation Conversion: counts each opportunity once regardless of revisions, excluding direct placements."""
         stmt = select(QuotationOpportunity).where(
-            QuotationOpportunity.deleted_at.is_(None)
+            col(QuotationOpportunity.deleted_at).is_(None)
         )
         if owner_id:
             stmt = stmt.where(QuotationOpportunity.owner_id == owner_id)
@@ -848,14 +919,14 @@ class QuotationPlacementService:
                 session.exec(
                     select(QuotationRevision).where(
                         QuotationRevision.opportunity_id == opp.id,
-                        QuotationRevision.deleted_at.is_(None),
+                        col(QuotationRevision.deleted_at).is_(None),
                     )
                 ).all()
             )
             plc = session.exec(
                 select(PlacementRequest).where(
                     PlacementRequest.quotation_opportunity_id == opp.id,
-                    PlacementRequest.deleted_at.is_(None),
+                    col(PlacementRequest.deleted_at).is_(None),
                 )
             ).first()
             cl = session.get(Client, opp.client_id)

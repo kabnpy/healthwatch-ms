@@ -254,6 +254,25 @@ def test_endorsement_creation_persists_selected_premium_calculation(
         },
     )
     assert endorse_resp.status_code == 200, endorse_resp.text
+    for day, value in (("2025-07-01", "1000000"), ("2025-07-02", "1500000")):
+        response = client.get(
+            f"{settings.API_V1_STR}/policies/{policy_id}/effective-cover",
+            headers=superuser_token_headers,
+            params={"as_of": day},
+        )
+        assert response.status_code == 200
+        cover = response.json()["active_term"]["agreed_cover"]
+        assert Decimal(str(cover["vehicle"]["sum_insured"])) == Decimal(value)
+    invalid = client.post(
+        f"{settings.API_V1_STR}/policies/{policy_id}/endorsements",
+        headers=superuser_token_headers,
+        json={
+            "cover_snapshot": cover,
+            "change_description": "Outside term",
+            "effective_date": "2026-01-01",
+        },
+    )
+    assert invalid.status_code in (400, 422)
 
     endorsement_calc = db.exec(
         select(PremiumCalculation).where(

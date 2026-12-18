@@ -42,7 +42,7 @@ def read_documents(
         entity_type=entity_type,
         user=current_user,
     )
-    return DocumentsPublic(data=documents, count=count)
+    return DocumentsPublic.model_validate({"data": documents, "count": count})
 
 
 @router.post("/upload", response_model=DocumentPublic)

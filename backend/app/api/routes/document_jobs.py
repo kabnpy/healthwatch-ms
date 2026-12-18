@@ -56,6 +56,16 @@ def enqueue_document_job(
 ) -> Any:
     """Enqueue an asynchronous document generation job (202 Accepted)."""
     try:
+        request.resource_id = DocumentService.resolve_resource_id(
+            session, request.resource_type.value, request.resource_id
+        )
+        DocumentService.check_user_can_access_resource(
+            session=session,
+            user=_current_user,
+            resource_type=request.resource_type.value,
+            resource_id=request.resource_id,
+            action="issue",
+        )
         job = DocumentJobService.enqueue_job(
             session=session,
             resource_type=request.resource_type,
@@ -63,6 +73,10 @@ def enqueue_document_job(
             snapshot_data=request.snapshot_data,
             idempotency_key=idempotency_key_header or request.idempotency_key,
         )
+    except DocumentJobConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except DocumentAccessDeniedError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
     except DocumentResourceNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except UnsupportedDocumentResourceError as exc:
@@ -81,9 +95,20 @@ def read_document_jobs(
 ) -> Any:
     """Retrieve document generation jobs."""
     jobs, count = DocumentJobService.list_jobs(session=session, skip=skip, limit=limit)
-    return DocumentJobsPublic(
-        data=[DocumentJobPublic.model_validate(j) for j in jobs], count=count
-    )
+    visible = []
+    for job in jobs:
+        try:
+            DocumentService.check_user_can_access_resource(
+                session=session,
+                user=_current_user,
+                resource_type=job.resource_type.value,
+                resource_id=job.resource_id,
+                action="list",
+            )
+        except DocumentAccessDeniedError:
+            continue
+        visible.append(DocumentJobPublic.model_validate(job))
+    return DocumentJobsPublic(data=visible, count=count - len(jobs) + len(visible))
 
 
 @router.get("/preview/html", response_class=HTMLResponse)
@@ -96,6 +121,9 @@ def preview_document_html(
 ) -> Any:
     """Renders the canonical Jinja2 document HTML for instant browser preview with 100% print fidelity."""
     try:
+        resource_id = DocumentService.resolve_resource_id(
+            session, resource_type.value, resource_id
+        )
         DocumentService.check_user_can_access_resource(
             session=session,
             user=current_user,
@@ -126,6 +154,9 @@ def preview_document_html_draft(
 ) -> Any:
     """Renders the canonical Jinja2 document HTML with live draft snapshot overrides."""
     try:
+        request.resource_id = DocumentService.resolve_resource_id(
+            session, request.resource_type.value, request.resource_id
+        )
         if request.resource_id is not None:
             DocumentService.check_user_can_access_resource(
                 session=session,
@@ -159,6 +190,16 @@ def read_document_job(
     job = DocumentJobService.get_job(session=session, job_id=id)
     if not job:
         raise HTTPException(status_code=404, detail="Document job not found")
+    try:
+        DocumentService.check_user_can_access_resource(
+            session=session,
+            user=_current_user,
+            resource_type=job.resource_type.value,
+            resource_id=job.resource_id,
+            action="poll",
+        )
+    except DocumentAccessDeniedError as exc:
+        raise HTTPException(403, str(exc)) from exc
     return job
 
 
@@ -170,6 +211,17 @@ def download_document_job_artifact(
 ) -> Any:
     """Download the official generated PDF artifact for a completed document job."""
     job = DocumentJobService.get_job(session=session, job_id=id)
+    if job:
+        try:
+            DocumentService.check_user_can_access_resource(
+                session=session,
+                user=current_user,
+                resource_type=job.resource_type.value,
+                resource_id=job.resource_id,
+                action="download",
+            )
+        except DocumentAccessDeniedError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
     if job and job.document_id:
         doc = DocumentService.get_document(session=session, document_id=job.document_id)
         if doc is not None:
@@ -204,6 +256,7 @@ def process_document_job(
 ) -> Any:
     """Trigger staff retry processing for a FAILED or stuck PENDING document job."""
     try:
+        read_document_job(id, session, _current_user)
         return DocumentJobService.retry_job(session=session, job_id=id)
     except DocumentJobNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))

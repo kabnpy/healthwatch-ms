@@ -45,7 +45,7 @@ def read_rate_tables(
         class_of_insurance=class_of_insurance,
         status=status,
     )
-    return RateTableVersionsPublic(data=rate_tables, count=count)
+    return RateTableVersionsPublic.model_validate({"data": rate_tables, "count": count})
 
 
 @router.get("/{id}", response_model=RateTableVersionPublic)

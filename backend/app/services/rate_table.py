@@ -1,10 +1,11 @@
 import uuid
 from decimal import Decimal
-from typing import Any
+from typing import Any, TypeVar, cast
 
 from sqlalchemy import func
-from sqlalchemy.orm import selectinload
-from sqlmodel import Session, select
+from sqlalchemy.orm import InstrumentedAttribute, selectinload
+from sqlmodel import Session, SQLModel, col, select
+from sqlmodel.sql.expression import SelectOfScalar
 
 from app.models import (
     MedicalTier,
@@ -68,6 +69,9 @@ def _validate_brackets(brackets: list[RateBracket], *, check_gaps: bool) -> None
             )
 
 
+Child = TypeVar("Child", bound=SQLModel)
+
+
 class RateTableService:
     """Domain service owning RateTableVersion lifecycle and status transitions."""
 
@@ -94,12 +98,18 @@ class RateTableService:
             select(RateTableVersion)
             .where(
                 RateTableVersion.id == rate_table_id,
-                RateTableVersion.deleted_at.is_(None),
+                col(RateTableVersion.deleted_at).is_(None),
             )
             .options(
-                selectinload(RateTableVersion.brackets),
-                selectinload(RateTableVersion.benefits),
-                selectinload(RateTableVersion.medical_tiers),
+                selectinload(
+                    cast(InstrumentedAttribute[Any], RateTableVersion.brackets)
+                ),
+                selectinload(
+                    cast(InstrumentedAttribute[Any], RateTableVersion.benefits)
+                ),
+                selectinload(
+                    cast(InstrumentedAttribute[Any], RateTableVersion.medical_tiers)
+                ),
             )
         )
         db_rate_table = self.session.exec(statement).first()
@@ -113,9 +123,9 @@ class RateTableService:
         insurer_id: uuid.UUID | None = None,
         class_of_insurance: str | None = None,
         status: RateTableStatus | None = None,
-    ):
+    ) -> SelectOfScalar[RateTableVersion]:
         statement = select(RateTableVersion).where(
-            RateTableVersion.deleted_at.is_(None)
+            col(RateTableVersion.deleted_at).is_(None)
         )
         if insurer_id is not None:
             statement = statement.where(RateTableVersion.insurer_id == insurer_id)
@@ -144,11 +154,17 @@ class RateTableService:
         )
         items_stmt = (
             base_stmt.options(
-                selectinload(RateTableVersion.brackets),
-                selectinload(RateTableVersion.benefits),
-                selectinload(RateTableVersion.medical_tiers),
+                selectinload(
+                    cast(InstrumentedAttribute[Any], RateTableVersion.brackets)
+                ),
+                selectinload(
+                    cast(InstrumentedAttribute[Any], RateTableVersion.benefits)
+                ),
+                selectinload(
+                    cast(InstrumentedAttribute[Any], RateTableVersion.medical_tiers)
+                ),
             )
-            .order_by(RateTableVersion.version_number.desc())
+            .order_by(col(RateTableVersion.version_number).desc())
             .offset(skip)
             .limit(limit)
         )
@@ -204,8 +220,8 @@ class RateTableService:
         return db_rate_table
 
     def _add_child(
-        self, rate_table_id: uuid.UUID, model_cls: type, child_in: Any
-    ) -> Any:
+        self, rate_table_id: uuid.UUID, model_cls: type[Child], child_in: SQLModel
+    ) -> Child:
         self._require_draft_version(rate_table_id)
         payload = child_in.model_copy(update={"rate_table_version_id": rate_table_id})
         db_obj = model_cls.model_validate(payload)

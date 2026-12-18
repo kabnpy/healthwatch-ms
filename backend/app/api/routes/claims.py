@@ -38,7 +38,7 @@ def read_claims(
         policy_id=policy_id,
         user=current_user,
     )
-    return ClaimsPublic(data=claims, count=count)
+    return ClaimsPublic.model_validate({"data": claims, "count": count})
 
 
 @router.get(

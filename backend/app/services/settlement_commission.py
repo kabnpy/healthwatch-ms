@@ -5,9 +5,10 @@ import io
 import uuid
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
+from typing import Literal
 
-from pydantic import BaseModel, Field
-from sqlmodel import Session, select
+from pydantic import BaseModel, Field, ValidationError
+from sqlmodel import Session, col, select
 
 from app.models import (
     Client,
@@ -19,11 +20,17 @@ from app.models import (
     DirectSettlementReceipt,
     DirectSettlementReversal,
     Document,
+    DocumentEntityType,
+    DocumentType,
     Insurer,
+    InsurerCommissionConfirmation,
     Policy,
     PolicyTerm,
+    PolicyTermStatus,
     PremiumAdjustment,
     PremiumObligation,
+    Product,
+    Renewal,
     User,
     get_datetime_utc,
     get_nairobi_today,
@@ -92,6 +99,35 @@ class PremiumAdjustmentCreate(BaseModel):
     effective_date: date
     amount: Decimal
     reason: str
+
+
+class CommissionArrangement(BaseModel):
+    effective_from: date
+    rate_percent: Decimal = Field(ge=0, le=100, decimal_places=4)
+    calculation_base: Literal["net_premium", "total_premium"]
+    earning_condition: Literal["on_settlement", "on_cover", "on_insurer_confirmation"]
+
+
+def _arrangement(product: Product, start: date) -> CommissionArrangement:
+    """Product settings are admin-only. Select by inception, never by posting date."""
+    raw = (product.product_details or {}).get("commission_arrangements")
+    if raw is None:
+        return CommissionArrangement(
+            effective_from=date.min,
+            rate_percent=product.default_commission_rate,
+            calculation_base="net_premium",
+            earning_condition="on_settlement",
+        )
+    try:
+        rules = [CommissionArrangement.model_validate(row) for row in raw]
+    except (ValidationError, TypeError) as exc:
+        raise SettlementValidationError(
+            "Invalid product commission arrangements."
+        ) from exc
+    eligible = [rule for rule in rules if rule.effective_from <= start]
+    if not eligible or len({r.effective_from for r in eligible}) != len(eligible):
+        raise SettlementValidationError("Missing or ambiguous commission arrangement.")
+    return max(eligible, key=lambda rule: rule.effective_from)
 
 
 class CommissionEntitlementCreate(BaseModel):
@@ -201,6 +237,7 @@ class T5CommissionRow(BaseModel):
     other_deductions: Decimal
     total_deductions: Decimal
     outstanding_amount: Decimal
+    overpaid_amount: Decimal
     days_overdue: int
 
 
@@ -215,6 +252,9 @@ class T5CommissionReconciliationResponse(BaseModel):
     total_other_deductions: Decimal
     total_deductions: Decimal
     total_outstanding: Decimal
+    total_overpaid: Decimal
+    month_received: Decimal
+    month_allocated: Decimal
     rows: list[T5CommissionRow] = Field(default_factory=list)
 
 
@@ -257,6 +297,32 @@ class SettlementCommissionService:
             raise SettlementNotFoundError("Client not found.")
         if session.get(Insurer, req.insurer_id) is None:
             raise SettlementNotFoundError("Insurer not found.")
+
+        if req.policy_term_id and not req.policy_id:
+            raise SettlementValidationError("A term requires its policy.")
+        if req.policy_id:
+            policy = session.get(Policy, req.policy_id)
+            product = (
+                session.get(Product, policy.product_id)
+                if policy and policy.product_id
+                else None
+            )
+            if (
+                not policy
+                or policy.deleted_at
+                or policy.client_id != req.client_id
+                or not product
+                or product.insurer_id != req.insurer_id
+            ):
+                raise SettlementValidationError(
+                    "Policy must match the client and insurer."
+                )
+            if req.policy_term_id:
+                term = session.get(PolicyTerm, req.policy_term_id)
+                if not term or term.deleted_at or term.policy_id != policy.id:
+                    raise SettlementValidationError(
+                        "Term must belong to the selected policy."
+                    )
 
         ref = f"OBL-{uuid.uuid4().hex[:8].upper()}"
         debit_note_num: str | None = None
@@ -301,18 +367,66 @@ class SettlementCommissionService:
         if session.get(Insurer, req.insurer_id) is None:
             raise SettlementNotFoundError("Insurer not found.")
         if req.evidence_document_id is not None:
-            if session.get(Document, req.evidence_document_id) is None:
+            evidence = session.get(
+                Document, req.evidence_document_id, with_for_update=True
+            )
+            if not evidence:
                 raise SettlementNotFoundError("Evidence document not found.")
+            if evidence.document_type != DocumentType.INSURER_RECEIPT:
+                raise SettlementValidationError(
+                    "A verified insurer receipt is required."
+                )
+            if evidence.entity_type == DocumentEntityType.RENEWAL:
+                renewal = session.get(Renewal, evidence.entity_id)
+                policy = session.get(Policy, renewal.policy_id) if renewal else None
+                product = (
+                    session.get(Product, policy.product_id)
+                    if policy and policy.product_id
+                    else None
+                )
+                if (
+                    not policy
+                    or policy.client_id != req.client_id
+                    or not product
+                    or product.insurer_id != req.insurer_id
+                ):
+                    raise SettlementValidationError(
+                        "Receipt does not match the renewal client and insurer."
+                    )
+            elif (
+                evidence.entity_type != DocumentEntityType.CLIENT
+                or evidence.entity_id != req.client_id
+            ):
+                raise SettlementValidationError("Receipt must match the client.")
+            linked = session.exec(
+                select(DirectSettlementReceipt).where(
+                    DirectSettlementReceipt.evidence_document_id == evidence.id
+                )
+            ).first()
+            if linked and (
+                linked.reference != req.reference.strip()
+                or linked.insurer_id != req.insurer_id
+            ):
+                raise SettlementValidationError("Receipt evidence is already posted.")
 
         # Idempotent replay by (insurer_id, reference)
         existing = session.exec(
             select(DirectSettlementReceipt).where(
                 DirectSettlementReceipt.insurer_id == req.insurer_id,
                 DirectSettlementReceipt.reference == req.reference.strip(),
-                DirectSettlementReceipt.deleted_at.is_(None),
+                col(DirectSettlementReceipt.deleted_at).is_(None),
             )
         ).first()
         if existing is not None:
+            if (
+                existing.client_id != req.client_id
+                or existing.amount != _q2(req.amount)
+                or existing.payment_date != req.payment_date
+                or existing.evidence_document_id != req.evidence_document_id
+            ):
+                raise SettlementValidationError(
+                    "Receipt reference already has different details."
+                )
             return existing
 
         receipt = DirectSettlementReceipt(
@@ -370,7 +484,7 @@ class SettlementCommissionService:
                 select(DirectSettlementAllocation).where(
                     DirectSettlementAllocation.obligation_id == obl.id,
                     DirectSettlementAllocation.allocation_date <= as_of,
-                    DirectSettlementAllocation.deleted_at.is_(None),
+                    col(DirectSettlementAllocation.deleted_at).is_(None),
                 )
             ).all()
         )
@@ -381,6 +495,41 @@ class SettlementCommissionService:
 
         outstanding = max(Decimal("0.00"), obl.amount + adj_net - allocated)
         return _q2(adj_net), _q2(allocated), _q2(outstanding)
+
+    @classmethod
+    def _check_capacity(
+        cls, session: Session, obl: PremiumObligation, start: date, amount: Decimal
+    ) -> None:
+        """Caller locks the obligation. Reversals and debits can only increase capacity."""
+        if start < obl.issue_date or amount <= 0:
+            raise SettlementValidationError(
+                "Check the obligation issue date and positive amount."
+            )
+        dates = {start}
+        dates.update(
+            session.exec(
+                select(col(DirectSettlementAllocation.allocation_date)).where(
+                    DirectSettlementAllocation.obligation_id == obl.id,
+                    col(DirectSettlementAllocation.deleted_at).is_(None),
+                    DirectSettlementAllocation.allocation_date > start,
+                )
+            ).all()
+        )
+        dates.update(
+            session.exec(
+                select(col(PremiumAdjustment.effective_date)).where(
+                    PremiumAdjustment.obligation_id == obl.id,
+                    PremiumAdjustment.effective_date > start,
+                    PremiumAdjustment.adjustment_type != "endorsement_debit",
+                )
+            ).all()
+        )
+        for cutoff in sorted(dates):
+            remaining = cls._obligation_outstanding_as_of(session, obl, cutoff)[2]
+            if amount > remaining:
+                raise SettlementConflictError(
+                    f"Over-allocation rejected: remaining obligation balance is {remaining} on {cutoff}."
+                )
 
     @classmethod
     def allocate_direct_receipt(
@@ -430,7 +579,7 @@ class SettlementCommissionService:
                 DirectSettlementAllocation.obligation_id == obl.id,
                 DirectSettlementAllocation.amount == q_amt,
                 DirectSettlementAllocation.allocation_date == req.allocation_date,
-                DirectSettlementAllocation.deleted_at.is_(None),
+                col(DirectSettlementAllocation.deleted_at).is_(None),
             )
         ).first()
         if dup is not None:
@@ -443,7 +592,7 @@ class SettlementCommissionService:
                 for a in session.exec(
                     select(DirectSettlementAllocation).where(
                         DirectSettlementAllocation.receipt_id == receipt.id,
-                        DirectSettlementAllocation.deleted_at.is_(None),
+                        col(DirectSettlementAllocation.deleted_at).is_(None),
                     )
                 ).all()
             ),
@@ -454,14 +603,9 @@ class SettlementCommissionService:
                 f"Over-allocation rejected: remaining receipt balance is {receipt.amount - used_on_receipt}."
             )
 
-        # Check remaining obligation balance
-        _adj, _alloc, remaining_obl = cls._obligation_outstanding_as_of(
-            session, obl, req.allocation_date
-        )
-        if q_amt > remaining_obl:
-            raise SettlementConflictError(
-                f"Over-allocation rejected: remaining obligation balance is {remaining_obl}."
-            )
+        if req.allocation_date < receipt.payment_date:
+            raise SettlementValidationError("Cannot allocate before payment.")
+        cls._check_capacity(session, obl, req.allocation_date, q_amt)
 
         alloc = DirectSettlementAllocation(
             receipt_id=receipt.id,
@@ -484,9 +628,11 @@ class SettlementCommissionService:
         actor: User,
     ) -> DirectSettlementReversal:
         """Post an append-only dated reversal without mutating the original receipt or allocations."""
-        receipt = session.get(DirectSettlementReceipt, receipt_id)
+        receipt = session.get(DirectSettlementReceipt, receipt_id, with_for_update=True)
         if not receipt or receipt.deleted_at is not None:
             raise SettlementNotFoundError("Direct settlement receipt not found.")
+        if req.effective_date < receipt.payment_date:
+            raise SettlementValidationError("Cannot reverse before payment.")
         if not req.reason.strip():
             raise SettlementValidationError("Reversal reason is required.")
         existing = session.exec(
@@ -526,9 +672,14 @@ class SettlementCommissionService:
             raise SettlementValidationError("Invalid adjustment_type.")
         if not req.reason.strip():
             raise SettlementValidationError("Adjustment reason is required.")
-        if session.get(PremiumObligation, req.obligation_id) is None:
+        obl = session.get(PremiumObligation, req.obligation_id, with_for_update=True)
+        if obl is None:
             raise SettlementNotFoundError("Premium obligation not found.")
 
+        if req.adjustment_type != "endorsement_debit":
+            SettlementCommissionService._check_capacity(
+                session, obl, req.effective_date, _q2(req.amount)
+            )
         doc_num: str | None = None
         if req.adjustment_type == "credit_note":
             cn_prefix = AgencyProfileService.get_prefix(
@@ -554,66 +705,317 @@ class SettlementCommissionService:
     # Monthly Commission Reconciliation (R7b)
     # ==========================================
 
+    @classmethod
+    def _payment_date(
+        cls,
+        session: Session,
+        term: PolicyTerm,
+        client_id: uuid.UUID,
+        insurer_id: uuid.UUID,
+        source_id: uuid.UUID,
+        cutoff: date,
+    ) -> date | None:
+        """Replay only verified funds on this term, omitting receipts reversed by cutoff."""
+        allocations = session.exec(
+            select(DirectSettlementAllocation)
+            .join(PremiumObligation)
+            .join(
+                DirectSettlementReceipt,
+                col(DirectSettlementReceipt.id)
+                == col(DirectSettlementAllocation.receipt_id),
+            )
+            .where(
+                PremiumObligation.policy_term_id == term.id,
+                col(PremiumObligation.transaction_type).in_(
+                    ["new_business", "renewal"]
+                ),
+                PremiumObligation.policy_id == term.policy_id,
+                PremiumObligation.client_id == client_id,
+                PremiumObligation.insurer_id == insurer_id,
+                col(PremiumObligation.deleted_at).is_(None),
+                col(DirectSettlementAllocation.deleted_at).is_(None),
+                DirectSettlementReceipt.client_id == client_id,
+                DirectSettlementReceipt.insurer_id == insurer_id,
+                col(DirectSettlementReceipt.verified_at).is_not(None),
+                col(DirectSettlementReceipt.verified_by_id).is_not(None),
+                col(DirectSettlementReceipt.deleted_at).is_(None),
+                DirectSettlementReceipt.payment_date <= cutoff,
+                DirectSettlementAllocation.allocation_date <= cutoff,
+            )
+            .order_by(col(DirectSettlementAllocation.allocation_date))
+        ).all()
+        paid = Decimal(0)
+        source_date = None
+        full_date = None
+        for allocation in allocations:
+            if cls._is_receipt_reversed_as_of(session, allocation.receipt_id, cutoff):
+                continue
+            if allocation.receipt_id == source_id and not source_date:
+                source_date = allocation.allocation_date
+            paid += allocation.amount
+            if term.total_premium and paid >= term.total_premium and not full_date:
+                full_date = allocation.allocation_date
+        return (
+            full_date
+            if source_date and full_date and source_date <= full_date
+            else None
+        )
+
+    @classmethod
+    def _earned_at(
+        cls, session: Session, ent: CommissionEntitlement, cutoff: date
+    ) -> bool:
+        if not ent.earned_date or ent.earned_date > cutoff:
+            return False
+        if ent.earning_condition == "on_insurer_confirmation":
+            return bool(
+                ent.confirmation_document_id
+                and ent.confirmed_by_id
+                and ent.confirmed_at
+            )
+        if ent.earning_condition == "on_cover":
+            return True
+        term = session.get(PolicyTerm, ent.policy_term_id)
+        policy = session.get(Policy, ent.policy_id)
+        if not term or not policy or not ent.source_settlement_id:
+            return False
+        return (
+            cls._payment_date(
+                session,
+                term,
+                policy.client_id,
+                ent.insurer_id,
+                ent.source_settlement_id,
+                cutoff,
+            )
+            is not None
+        )
+
     @staticmethod
     def create_entitlement(
         *,
         session: Session,
         req: CommissionEntitlementCreate,
     ) -> CommissionEntitlement:
-        if session.get(Insurer, req.insurer_id) is None:
-            raise SettlementNotFoundError("Insurer not found.")
-        if session.get(Policy, req.policy_id) is None:
-            raise SettlementNotFoundError("Policy not found.")
-        term = session.get(PolicyTerm, req.policy_term_id)
-        if term is None or term.policy_id != req.policy_id:
+        term = session.get(PolicyTerm, req.policy_term_id, with_for_update=True)
+        policy = session.get(Policy, req.policy_id)
+        if (
+            not policy
+            or policy.deleted_at
+            or not term
+            or term.deleted_at
+            or term.policy_id != policy.id
+            or term.status != PolicyTermStatus.CONFIRMED
+        ):
             raise SettlementValidationError(
-                "policy_term_id must belong to the specified policy."
+                "A confirmed term of this policy is required."
             )
-
-        # Guard: an old term's settlement receipt cannot earn a new term
-        if req.source_settlement_id is not None:
-            receipt = session.get(DirectSettlementReceipt, req.source_settlement_id)
-            if receipt is None:
-                raise SettlementNotFoundError("Source settlement receipt not found.")
-            if receipt.payment_date < term.coverage_start - (
-                term.coverage_end - term.coverage_start
-            ):
-                pass  # allow prepayment; cross-term checked via allocations below
-            linked_allocs = list(
-                session.exec(
-                    select(DirectSettlementAllocation).where(
-                        DirectSettlementAllocation.receipt_id == receipt.id,
-                        DirectSettlementAllocation.deleted_at.is_(None),
-                    )
-                ).all()
+        product = session.get(Product, policy.product_id) if policy.product_id else None
+        if (
+            not product
+            or product.insurer_id != req.insurer_id
+            or req.product_id not in (None, product.id)
+        ):
+            raise SettlementValidationError(
+                "Insurer and product must match the policy."
             )
-            if linked_allocs:
-                linked_term_ids = set()
-                for al in linked_allocs:
-                    o = session.get(PremiumObligation, al.obligation_id)
-                    if o and o.policy_term_id:
-                        linked_term_ids.add(o.policy_term_id)
-                if linked_term_ids and req.policy_term_id not in linked_term_ids:
-                    raise SettlementValidationError(
-                        "Prior term settlement receipt cannot earn commission for a different policy term."
-                    )
-
-        ent = CommissionEntitlement(
-            insurer_id=req.insurer_id,
-            policy_id=req.policy_id,
-            policy_term_id=req.policy_term_id,
-            product_id=req.product_id,
-            calculation_base=req.calculation_base,
-            rate_percent=req.rate_percent,
-            earning_condition=req.earning_condition,
-            expected_amount=_q2(req.expected_amount),
-            earned_amount=_q2(req.earned_amount),
-            withholding_tax=_q2(req.withholding_tax),
-            other_deductions=_q2(req.other_deductions),
-            due_date=req.due_date,
-            earned_date=req.earned_date,
-            source_settlement_id=req.source_settlement_id,
+        existing = session.exec(
+            select(CommissionEntitlement).where(
+                CommissionEntitlement.policy_term_id == term.id,
+                col(CommissionEntitlement.deleted_at).is_(None),
+            )
+        ).first()
+        if existing:
+            try:
+                rule = CommissionArrangement.model_validate(
+                    {
+                        "effective_from": term.coverage_start,
+                        "rate_percent": existing.rate_percent,
+                        "calculation_base": existing.calculation_base,
+                        "earning_condition": existing.earning_condition,
+                    }
+                )
+            except ValidationError as exc:
+                raise SettlementValidationError(
+                    "Review the existing commission arrangement."
+                ) from exc
+        else:
+            rule = _arrangement(product, term.coverage_start)
+        if (
+            req.rate_percent != rule.rate_percent
+            or req.calculation_base != rule.calculation_base
+            or req.earning_condition != rule.earning_condition
+        ):
+            raise SettlementValidationError(
+                "Commission terms differ from the effective arrangement."
+            )
+        base = (
+            term.net_premium
+            if rule.calculation_base == "net_premium"
+            else term.total_premium
         )
+        if base is None or base < 0:
+            raise SettlementValidationError(
+                "The configured premium base is unavailable."
+            )
+        expected = _q2(base * rule.rate_percent / Decimal(100))
+        earned_date = None
+        if rule.earning_condition == "on_cover":
+            if req.source_settlement_id:
+                raise SettlementValidationError(
+                    "Cover-based earning does not use a receipt."
+                )
+            if term.coverage_start <= get_nairobi_today():
+                earned_date = term.coverage_start
+        elif rule.earning_condition == "on_insurer_confirmation":
+            if req.source_settlement_id:
+                raise SettlementValidationError(
+                    "Insurer confirmation requires separate written evidence."
+                )
+        elif req.source_settlement_id:
+            receipt = session.get(
+                DirectSettlementReceipt, req.source_settlement_id, with_for_update=True
+            )
+            if (
+                not receipt
+                or receipt.deleted_at
+                or not receipt.verified_at
+                or receipt.insurer_id != product.insurer_id
+                or receipt.client_id != policy.client_id
+                or not term.total_premium
+            ):
+                raise SettlementValidationError(
+                    "Verified settlement for the same client and insurer required."
+                )
+            earned_date = SettlementCommissionService._payment_date(
+                session,
+                term,
+                policy.client_id,
+                product.insurer_id,
+                receipt.id,
+                get_nairobi_today(),
+            )
+            if not earned_date:
+                raise SettlementValidationError(
+                    "Full payment allocated to this term is required."
+                )
+        earned = expected if earned_date else Decimal("0.00")
+        if (
+            req.expected_amount != expected
+            or req.earned_amount != earned
+            or req.earned_date != earned_date
+            or min(req.withholding_tax, req.other_deductions) < 0
+            or req.withholding_tax + req.other_deductions > earned
+        ):
+            raise SettlementValidationError(
+                "Commission amounts or earning date do not match verified terms."
+            )
+        if existing and existing.earned_date:
+            if (
+                existing.source_settlement_id != req.source_settlement_id
+                or existing.earned_date != earned_date
+                or existing.withholding_tax != req.withholding_tax
+                or existing.other_deductions != req.other_deductions
+            ):
+                raise SettlementValidationError(
+                    "Use a dated correction for an earned entitlement."
+                )
+            return existing
+        ent = existing or CommissionEntitlement(
+            insurer_id=product.insurer_id,
+            policy_id=policy.id,
+            policy_term_id=term.id,
+            product_id=product.id,
+            calculation_base=rule.calculation_base,
+            rate_percent=rule.rate_percent,
+            earning_condition=rule.earning_condition,
+            expected_amount=expected,
+            due_date=req.due_date,
+        )
+        ent.earned_amount = earned
+        ent.earned_date = earned_date
+        ent.withholding_tax = _q2(req.withholding_tax)
+        ent.other_deductions = _q2(req.other_deductions)
+        ent.source_settlement_id = req.source_settlement_id
+        session.add(ent)
+        session.commit()
+        session.refresh(ent)
+        return ent
+
+    @staticmethod
+    def confirm_commission(
+        *,
+        session: Session,
+        entitlement_id: uuid.UUID,
+        req: InsurerCommissionConfirmation,
+        actor: User,
+    ) -> CommissionEntitlement:
+        ent = session.get(
+            CommissionEntitlement,
+            entitlement_id,
+            with_for_update=True,
+            populate_existing=True,
+        )
+        if not ent or ent.deleted_at:
+            raise SettlementNotFoundError("Commission entitlement not found.")
+        if ent.earning_condition != "on_insurer_confirmation":
+            raise SettlementValidationError(
+                "The applied arrangement does not allow manual confirmation."
+            )
+        reference = req.reference.strip()
+        if ent.earned_date:
+            if (
+                ent.confirmation_document_id,
+                ent.earned_date,
+                ent.confirmation_reference,
+            ) == (req.document_id, req.confirmed_on, reference):
+                return ent
+            raise SettlementConflictError(
+                "Use a dated correction for a confirmed entitlement."
+            )
+        term = session.get(PolicyTerm, ent.policy_term_id, with_for_update=True)
+        if (
+            not term
+            or term.deleted_at
+            or term.status != PolicyTermStatus.CONFIRMED
+            or term.policy_id != ent.policy_id
+        ):
+            raise SettlementValidationError("A confirmed policy term is required.")
+        if not reference or req.confirmed_on > get_nairobi_today():
+            raise SettlementValidationError(
+                "Supply an insurer reference and a non-future confirmation date."
+            )
+        doc = session.get(Document, req.document_id, with_for_update=True)
+        if (
+            not doc
+            or doc.entity_type != DocumentEntityType.POLICY
+            or doc.entity_id != ent.policy_id
+            or doc.document_type != DocumentType.OTHER
+            or (doc.doc_metadata or {}).get("commission_entitlement_id") != str(ent.id)
+        ):
+            raise SettlementValidationError(
+                "Attach the insurer's written confirmation for this policy and entitlement."
+            )
+        from app.services.document import DocumentAccessDeniedError, DocumentService
+
+        try:
+            DocumentService.check_user_can_access(
+                session=session,
+                user=actor,
+                document=doc,
+                action="confirm_commission",
+                audit=False,
+            )
+        except DocumentAccessDeniedError as exc:
+            raise SettlementValidationError(
+                "Sensitive document access required."
+            ) from exc
+        ent.confirmation_document_id = doc.id
+        ent.confirmation_reference = reference
+        ent.confirmed_by_id = actor.id
+        ent.confirmed_at = get_datetime_utc()
+        ent.earned_date = req.confirmed_on
+        ent.earned_amount = ent.expected_amount
         session.add(ent)
         session.commit()
         session.refresh(ent)
@@ -639,7 +1041,7 @@ class SettlementCommissionService:
             select(CommissionReceipt).where(
                 CommissionReceipt.insurer_id == req.insurer_id,
                 CommissionReceipt.reference == req.reference.strip(),
-                CommissionReceipt.deleted_at.is_(None),
+                col(CommissionReceipt.deleted_at).is_(None),
             )
         ).first()
         if existing is not None:
@@ -683,6 +1085,15 @@ class SettlementCommissionService:
                 "Wrong-insurer commission allocation rejected."
             )
 
+        if (
+            req.allocation_date < rcp.receipt_date
+            or not SettlementCommissionService._earned_at(
+                session, ent, req.allocation_date
+            )
+        ):
+            raise SettlementValidationError(
+                "Cannot allocate before receipt and earning."
+            )
         q_amt = _q2(req.allocated_amount)
 
         # Idempotent replay
@@ -692,7 +1103,7 @@ class SettlementCommissionService:
                 CommissionAllocation.entitlement_id == ent.id,
                 CommissionAllocation.allocated_amount == q_amt,
                 CommissionAllocation.allocation_date == req.allocation_date,
-                CommissionAllocation.deleted_at.is_(None),
+                col(CommissionAllocation.deleted_at).is_(None),
             )
         ).first()
         if dup is not None:
@@ -705,7 +1116,7 @@ class SettlementCommissionService:
                 for a in session.exec(
                     select(CommissionAllocation).where(
                         CommissionAllocation.receipt_id == rcp.id,
-                        CommissionAllocation.deleted_at.is_(None),
+                        col(CommissionAllocation.deleted_at).is_(None),
                     )
                 ).all()
             ),
@@ -717,35 +1128,32 @@ class SettlementCommissionService:
             )
 
         # Check remaining owed on entitlement (accounting for adjustments/reversals)
-        alloc_ent = sum(
-            (
-                a.allocated_amount
-                for a in session.exec(
-                    select(CommissionAllocation).where(
-                        CommissionAllocation.entitlement_id == ent.id,
-                        CommissionAllocation.deleted_at.is_(None),
-                    )
-                ).all()
-            ),
-            Decimal("0.00"),
-        )
-        adj_net = Decimal("0.00")
+        changes: dict[date, Decimal] = {req.allocation_date: -q_amt}
+        for prior in session.exec(
+            select(CommissionAllocation).where(
+                CommissionAllocation.entitlement_id == ent.id,
+                col(CommissionAllocation.deleted_at).is_(None),
+            )
+        ):
+            changes[prior.allocation_date] = (
+                changes.get(prior.allocation_date, Decimal(0)) - prior.allocated_amount
+            )
         for adj in session.exec(
             select(CommissionAdjustment).where(
                 CommissionAdjustment.entitlement_id == ent.id
             )
-        ).all():
-            if adj.adjustment_type == "reversal":
-                adj_net -= adj.amount
-            else:
-                adj_net += adj.amount
-        max_collectible = (
-            ent.earned_amount + adj_net - ent.withholding_tax - ent.other_deductions
-        )
-        if alloc_ent + q_amt > max_collectible:
-            raise SettlementConflictError(
-                f"Over-allocation rejected: remaining entitlement balance is {max_collectible - alloc_ent}."
+        ):
+            delta = -adj.amount if adj.adjustment_type == "reversal" else adj.amount
+            changes[adj.effective_date] = (
+                changes.get(adj.effective_date, Decimal(0)) + delta
             )
+        remaining = ent.earned_amount - ent.withholding_tax - ent.other_deductions
+        for effective_date, delta in sorted(changes.items()):
+            remaining += delta
+            if effective_date >= req.allocation_date and remaining < 0:
+                raise SettlementConflictError(
+                    f"Over-allocation rejected on {effective_date}."
+                )
 
         alloc = CommissionAllocation(
             receipt_id=rcp.id,
@@ -770,8 +1178,19 @@ class SettlementCommissionService:
             raise SettlementValidationError("Invalid adjustment_type.")
         if not req.reason.strip():
             raise SettlementValidationError("Reason is required.")
-        if session.get(CommissionEntitlement, req.entitlement_id) is None:
+        ent = session.get(
+            CommissionEntitlement, req.entitlement_id, with_for_update=True
+        )
+        if not ent or ent.deleted_at:
             raise SettlementNotFoundError("Commission entitlement not found.")
+        if (
+            _q2(req.amount) <= 0
+            or not ent.earned_date
+            or req.effective_date < ent.earned_date
+        ):
+            raise SettlementValidationError(
+                "Adjustments require a positive amount and an earned entitlement."
+            )
 
         adj = CommissionAdjustment(
             entitlement_id=req.entitlement_id,
@@ -795,7 +1214,9 @@ class SettlementCommissionService:
         skip: int = 0,
         limit: int = 100,
     ) -> list[PremiumObligation]:
-        stmt = select(PremiumObligation).where(PremiumObligation.deleted_at.is_(None))
+        stmt = select(PremiumObligation).where(
+            col(PremiumObligation.deleted_at).is_(None)
+        )
         if client_id:
             stmt = stmt.where(PremiumObligation.client_id == client_id)
         if insurer_id:
@@ -818,7 +1239,7 @@ class SettlementCommissionService:
         limit: int = 100,
     ) -> list[DirectSettlementReceipt]:
         stmt = select(DirectSettlementReceipt).where(
-            DirectSettlementReceipt.deleted_at.is_(None)
+            col(DirectSettlementReceipt.deleted_at).is_(None)
         )
         if client_id:
             stmt = stmt.where(DirectSettlementReceipt.client_id == client_id)
@@ -841,7 +1262,7 @@ class SettlementCommissionService:
         limit: int = 100,
     ) -> list[CommissionEntitlement]:
         stmt = select(CommissionEntitlement).where(
-            CommissionEntitlement.deleted_at.is_(None)
+            col(CommissionEntitlement.deleted_at).is_(None)
         )
         if insurer_id:
             stmt = stmt.where(CommissionEntitlement.insurer_id == insurer_id)
@@ -861,7 +1282,9 @@ class SettlementCommissionService:
         skip: int = 0,
         limit: int = 100,
     ) -> list[CommissionReceipt]:
-        stmt = select(CommissionReceipt).where(CommissionReceipt.deleted_at.is_(None))
+        stmt = select(CommissionReceipt).where(
+            col(CommissionReceipt.deleted_at).is_(None)
+        )
         if insurer_id:
             stmt = stmt.where(CommissionReceipt.insurer_id == insurer_id)
         return list(
@@ -887,7 +1310,7 @@ class SettlementCommissionService:
     ) -> T3PremiumAgeingResponse:
         cutoff = as_of or get_nairobi_today()
         stmt = select(PremiumObligation).where(
-            PremiumObligation.deleted_at.is_(None),
+            col(PremiumObligation.deleted_at).is_(None),
             PremiumObligation.issue_date <= cutoff,
         )
         if client_id:
@@ -947,7 +1370,7 @@ class SettlementCommissionService:
     ) -> T4PaymentRegisterResponse:
         cutoff = as_of or get_nairobi_today()
         stmt = select(DirectSettlementReceipt).where(
-            DirectSettlementReceipt.deleted_at.is_(None),
+            col(DirectSettlementReceipt.deleted_at).is_(None),
             DirectSettlementReceipt.payment_date <= cutoff,
         )
         if client_id:
@@ -965,7 +1388,7 @@ class SettlementCommissionService:
                     select(DirectSettlementAllocation).where(
                         DirectSettlementAllocation.receipt_id == rcp.id,
                         DirectSettlementAllocation.allocation_date <= cutoff,
-                        DirectSettlementAllocation.deleted_at.is_(None),
+                        col(DirectSettlementAllocation.deleted_at).is_(None),
                     )
                 ).all()
             )
@@ -1026,11 +1449,19 @@ class SettlementCommissionService:
         insurer_id: uuid.UUID | None = None,
     ) -> T5CommissionReconciliationResponse:
         cutoff = as_of or get_nairobi_today()
-        ent_stmt = select(CommissionEntitlement).where(
-            CommissionEntitlement.deleted_at.is_(None)
+        month_start = cutoff.replace(day=1)
+        ent_stmt = (
+            select(CommissionEntitlement)
+            .join(
+                PolicyTerm, col(CommissionEntitlement.policy_term_id) == PolicyTerm.id
+            )
+            .where(
+                col(CommissionEntitlement.deleted_at).is_(None),
+                PolicyTerm.coverage_start <= cutoff,
+            )
         )
         rcp_stmt = select(CommissionReceipt).where(
-            CommissionReceipt.deleted_at.is_(None),
+            col(CommissionReceipt.deleted_at).is_(None),
             CommissionReceipt.receipt_date <= cutoff,
         )
         if insurer_id:
@@ -1041,6 +1472,7 @@ class SettlementCommissionService:
         tot_received = sum((r.amount_received for r in receipts), Decimal("0.00"))
 
         rows: list[T5CommissionRow] = []
+        total_overpaid = month_allocated = Decimal(0)
         tot_exp = tot_earned = tot_alloc = tot_wht = tot_other = tot_out = Decimal(
             "0.00"
         )
@@ -1066,20 +1498,27 @@ class SettlementCommissionService:
                     select(CommissionAllocation).where(
                         CommissionAllocation.entitlement_id == ent.id,
                         CommissionAllocation.allocation_date <= cutoff,
-                        CommissionAllocation.deleted_at.is_(None),
+                        col(CommissionAllocation.deleted_at).is_(None),
                     )
                 ).all()
             )
             allocated = sum((a.allocated_amount for a in allocs), Decimal("0.00"))
-            deductions = ent.withholding_tax + ent.other_deductions
-            earned_effective = (
-                ent.earned_amount
-                if (ent.earned_date is None or ent.earned_date <= cutoff)
-                else Decimal("0.00")
-            )
-            outstanding = max(
-                Decimal("0.00"),
-                earned_effective + adj_net - allocated - deductions,
+            recognised = SettlementCommissionService._earned_at(session, ent, cutoff)
+            withholding = ent.withholding_tax if recognised else Decimal(0)
+            other = ent.other_deductions if recognised else Decimal(0)
+            deductions = withholding + other
+            earned_effective = ent.earned_amount if recognised else Decimal("0.00")
+            balance = earned_effective + adj_net - allocated - deductions
+            outstanding = max(Decimal(0), balance)
+            overpaid = max(Decimal(0), -balance)
+            total_overpaid += overpaid
+            month_allocated += sum(
+                (
+                    a.allocated_amount
+                    for a in allocs
+                    if a.allocation_date >= month_start
+                ),
+                Decimal(0),
             )
             days_overdue = (
                 max(0, (cutoff - ent.due_date).days)
@@ -1090,8 +1529,8 @@ class SettlementCommissionService:
             tot_exp += ent.expected_amount
             tot_earned += earned_effective + adj_net
             tot_alloc += allocated
-            tot_wht += ent.withholding_tax
-            tot_other += ent.other_deductions
+            tot_wht += withholding
+            tot_other += other
             tot_out += outstanding
 
             ins = session.get(Insurer, ent.insurer_id)
@@ -1109,9 +1548,10 @@ class SettlementCommissionService:
                     earned_amount=_q2(earned_effective),
                     adjustments_net=_q2(adj_net),
                     allocated_amount=_q2(allocated),
-                    withholding_tax=ent.withholding_tax,
-                    other_deductions=ent.other_deductions,
+                    withholding_tax=withholding,
+                    other_deductions=other,
                     total_deductions=_q2(deductions),
+                    overpaid_amount=_q2(overpaid),
                     outstanding_amount=_q2(outstanding),
                     days_overdue=days_overdue,
                 )
@@ -1121,6 +1561,18 @@ class SettlementCommissionService:
         return T5CommissionReconciliationResponse(
             as_of=cutoff,
             total_expected=_q2(tot_exp),
+            total_overpaid=_q2(total_overpaid),
+            month_received=_q2(
+                sum(
+                    (
+                        r.amount_received
+                        for r in receipts
+                        if r.receipt_date >= month_start
+                    ),
+                    Decimal(0),
+                )
+            ),
+            month_allocated=_q2(month_allocated),
             total_earned=_q2(tot_earned),
             total_received=_q2(tot_received),
             total_allocated=_q2(tot_alloc),
@@ -1211,7 +1663,10 @@ class SettlementCommissionService:
                 "Insurer",
                 "Policy",
                 "Due Date",
+                "Expected (KES)",
                 "Earned (KES)",
+                "Adjustments (KES)",
+                "Overpaid (KES)",
                 "Allocated (KES)",
                 "Withholding (KES)",
                 "Other Deductions (KES)",
@@ -1225,7 +1680,10 @@ class SettlementCommissionService:
                     r.insurer_name,
                     r.policy_number,
                     r.due_date.isoformat(),
+                    str(r.expected_amount),
                     str(r.earned_amount),
+                    str(r.adjustments_net),
+                    str(r.overpaid_amount),
                     str(r.allocated_amount),
                     str(r.withholding_tax),
                     str(r.other_deductions),

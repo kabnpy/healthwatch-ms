@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 from pydantic import ConfigDict, EmailStr
 from sqlalchemy import JSON, Column, DateTime, Numeric
 from sqlmodel import Field, Relationship, SQLModel
+from sqlmodel._compat import SQLModelConfig
 
 # ==========================================
 # Mixins
@@ -435,6 +436,10 @@ class InsurersPublic(SQLModel):
 
 
 class ProductBase(AuditMixin, SQLModel):
+    @property
+    def is_medical(self) -> bool:
+        return "medical" in self.class_of_insurance.casefold()
+
     insurer_id: uuid.UUID = Field(foreign_key="insurer.id", index=True)
     name: str
     class_of_insurance: str  # "Motor Private", "Fire"
@@ -1105,7 +1110,7 @@ class RenewalHorizonItem(SQLModel):
 
 
 class RenewalHorizonResponse(SQLModel):
-    model_config = ConfigDict(populate_by_name=True)
+    model_config = SQLModelConfig(populate_by_name=True)
 
     overdue: list[RenewalHorizonItem] = []
     bucket_0_30: list[RenewalHorizonItem] = Field(
@@ -1972,6 +1977,19 @@ class PolicyTerm(PolicyTermBase, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
 
 
+class TermEndorsement(SQLModel, table=True):
+    risk_note_id: uuid.UUID = Field(foreign_key="risknote.id", primary_key=True)
+    term_id: uuid.UUID = Field(foreign_key="policyterm.id", index=True)
+    effective_date: date
+    recorded_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+    cover: dict[str, Any] = Field(sa_column=Column(JSON, nullable=False))
+    net_delta: Decimal = Field(sa_column=Column(Numeric(15, 2), nullable=False))
+    total_delta: Decimal = Field(sa_column=Column(Numeric(15, 2), nullable=False))
+
+
 class PolicyTermPublic(PolicyTermBase):
     id: uuid.UUID
 
@@ -2303,7 +2321,22 @@ class PremiumAdjustmentPublic(PremiumAdjustmentBase):
     id: uuid.UUID
 
 
+class InsurerCommissionConfirmation(SQLModel):
+    document_id: uuid.UUID
+    confirmed_on: date
+    reference: str = Field(min_length=1, max_length=128)
+
+
 class CommissionEntitlementBase(AuditMixin, SQLModel):
+    confirmation_document_id: uuid.UUID | None = Field(
+        default=None, foreign_key="document.id", unique=True
+    )
+    confirmation_reference: str | None = Field(default=None, max_length=128)
+    confirmed_by_id: uuid.UUID | None = Field(default=None, foreign_key="user.id")
+    confirmed_at: datetime | None = Field(
+        default=None, sa_column=Column(DateTime(timezone=True))
+    )
+
     insurer_id: uuid.UUID = Field(foreign_key="insurer.id", index=True)
     policy_id: uuid.UUID = Field(foreign_key="policy.id", index=True)
     policy_term_id: uuid.UUID = Field(foreign_key="policyterm.id", index=True)

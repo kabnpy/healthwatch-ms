@@ -51,15 +51,6 @@
       align-items: center;
       gap: 0.75rem;
     }
-    .brand-symbol {
-      width: 2.5rem;
-      height: 2.5rem;
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #0f172a;
-    }
     .brand-title {
       font-size: 1.125rem;
       font-weight: 800;
@@ -420,9 +411,6 @@
         color: #000000 !important;
         background: #ffffff !important;
       }
-      .brand-symbol {
-        color: #000000 !important;
-      }
       .kv-row::before {
         border-bottom: 0.5pt dotted #111111 !important;
       }
@@ -479,14 +467,6 @@
   <!-- 1. AGENCY LETTERHEAD -->
   <header class="agency-header">
     <div class="brand-block">
-      <div class="brand-symbol" aria-hidden="true">
-        <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect x="1.5" y="1.5" width="37" height="37" rx="4" stroke="currentColor" stroke-width="1.5"/>
-          <rect x="4.5" y="4.5" width="31" height="31" rx="2" stroke="currentColor" stroke-width="0.75" stroke-opacity="0.35"/>
-          <path d="M10.5 13V27M10.5 20H18.5M18.5 13V27" stroke="currentColor" stroke-width="2" stroke-linecap="square"/>
-          <path d="M22 13L24 27L26.75 18.5L29.5 27L31.5 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
       <div>
         <div class="brand-title">{{ agency.agency_name if agency else "Insurance Agency" }}</div>
         <div class="brand-sub">Premium Billing &amp; Agency Accounts</div>

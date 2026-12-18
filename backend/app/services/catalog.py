@@ -1,7 +1,7 @@
 import uuid
 from typing import Any
 
-from sqlmodel import Session, func, select
+from sqlmodel import Session, col, func, select
 
 from app.models import (
     Insurer,
@@ -53,7 +53,7 @@ class CatalogService:
     def get_insurer(*, session: Session, insurer_id: uuid.UUID) -> Insurer | None:
         """Return an active (non-deleted) Insurer by ID, or None."""
         statement = select(Insurer).where(
-            Insurer.id == insurer_id, Insurer.deleted_at.is_(None)
+            col(Insurer.id) == insurer_id, col(Insurer.deleted_at).is_(None)
         )
         return session.exec(statement).first()
 
@@ -69,7 +69,7 @@ class CatalogService:
     def get_insurer_by_name(*, session: Session, name: str) -> Insurer | None:
         """Return an active Insurer by name, or None."""
         statement = select(Insurer).where(
-            Insurer.name == name, Insurer.deleted_at.is_(None)
+            col(Insurer.name) == name, col(Insurer.deleted_at).is_(None)
         )
         return session.exec(statement).first()
 
@@ -78,7 +78,7 @@ class CatalogService:
         *, session: Session, skip: int = 0, limit: int = 100
     ) -> tuple[list[Insurer], int]:
         """Return paginated active Insurers and total count."""
-        base = select(Insurer).where(Insurer.deleted_at.is_(None))
+        base = select(Insurer).where(col(Insurer.deleted_at).is_(None))
         count = session.exec(select(func.count()).select_from(base.subquery())).one()
         items = list(session.exec(base.offset(skip).limit(limit)).all())
         return items, count
@@ -114,7 +114,7 @@ class CatalogService:
 
     @staticmethod
     def _product_base_query(insurer_id: uuid.UUID | None = None) -> Any:
-        statement = select(Product).where(Product.deleted_at.is_(None))
+        statement = select(Product).where(col(Product.deleted_at).is_(None))
         if insurer_id is not None:
             statement = statement.where(Product.insurer_id == insurer_id)
         return statement
@@ -139,7 +139,7 @@ class CatalogService:
     def get_product(*, session: Session, product_id: uuid.UUID) -> Product | None:
         """Return an active (non-deleted) Product by ID, or None."""
         statement = select(Product).where(
-            Product.id == product_id, Product.deleted_at.is_(None)
+            col(Product.id) == product_id, col(Product.deleted_at).is_(None)
         )
         return session.exec(statement).first()
 
@@ -155,7 +155,7 @@ class CatalogService:
     def get_product_by_name(*, session: Session, name: str) -> Product | None:
         """Return an active Product by name, or None."""
         statement = select(Product).where(
-            Product.name == name, Product.deleted_at.is_(None)
+            col(Product.name) == name, col(Product.deleted_at).is_(None)
         )
         return session.exec(statement).first()
 
@@ -182,6 +182,15 @@ class CatalogService:
             session=session, product_id=product_id
         )
         product_data = product_in.model_dump(exclude_unset=True)
+        new_class = product_data.get(
+            "class_of_insurance", db_product.class_of_insurance
+        )
+        if not new_class or (
+            db_product.is_medical and "medical" not in new_class.casefold()
+        ):
+            raise CatalogConflictError(
+                "A medical product cannot be reclassified. Create a new product instead."
+            )
         db_product.sqlmodel_update(product_data)
         session.add(db_product)
         session.commit()

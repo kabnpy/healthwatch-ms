@@ -852,5 +852,5 @@ def seed_insurers_and_products(session: Session) -> dict[str, Any]:
 def get_seed_rate_rules(product_name: str) -> dict[str, Any]:
     for prod in PRODUCTS_DATA:
         if prod["name"] == product_name:
-            return prod.get("rate_rules", {})
+            return dict(prod.get("rate_rules", {}))
     return {}

@@ -32,7 +32,7 @@ def read_ipf_agreements(
         client_id=client_id,
         policy_id=policy_id,
     )
-    return IPFAgreementsPublic(data=agreements, count=count)
+    return IPFAgreementsPublic.model_validate({"data": agreements, "count": count})
 
 
 @router.get("/{id}", response_model=IPFAgreementPublic)

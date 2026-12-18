@@ -8,7 +8,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from pydantic import BaseModel, Field
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.models import (
     Activity,
@@ -28,8 +28,10 @@ from app.models import (
     RenewalStatus,
     RiskNote,
     RiskNoteStatus,
+    TermEndorsement,
     TransactionType,
     User,
+    UserRole,
     get_datetime_utc,
     get_nairobi_today,
 )
@@ -234,7 +236,7 @@ class PolicyTermService:
             session.exec(
                 select(PolicyTerm.term_number).where(
                     PolicyTerm.policy_id == policy_id,
-                    PolicyTerm.deleted_at.is_(None),
+                    col(PolicyTerm.deleted_at).is_(None),
                 )
             ).all()
         )
@@ -274,7 +276,7 @@ class PolicyTermService:
                 select(PolicyTerm).where(
                     PolicyTerm.policy_id == policy_id,
                     PolicyTerm.source_reference == source_reference,
-                    PolicyTerm.deleted_at.is_(None),
+                    col(PolicyTerm.deleted_at).is_(None),
                 )
             ).first()
             if existing is not None:
@@ -336,19 +338,26 @@ class PolicyTermService:
             existing_term = session.exec(
                 select(PolicyTerm).where(
                     PolicyTerm.source_reference == req.source_reference,
-                    PolicyTerm.deleted_at.is_(None),
+                    col(PolicyTerm.deleted_at).is_(None),
                 )
             ).first()
             if existing_term is not None:
                 pol = session.get(Policy, existing_term.policy_id)
                 if pol is not None:
+                    if (
+                        pol.client_id != req.client_id
+                        or pol.product_id != req.product_id
+                    ):
+                        raise PolicyTermValidationError(
+                            "Takeover source belongs to another portfolio."
+                        )
                     return pol, existing_term, False
 
         if req.policy_number:
             existing_policy = session.exec(
                 select(Policy).where(
                     Policy.policy_number == req.policy_number,
-                    Policy.deleted_at.is_(None),
+                    col(Policy.deleted_at).is_(None),
                 )
             ).first()
 
@@ -369,13 +378,20 @@ class PolicyTermService:
             session.flush()
             created = True
 
+        if (
+            existing_policy.client_id != req.client_id
+            or existing_policy.product_id != req.product_id
+        ):
+            raise PolicyTermValidationError(
+                "Policy number belongs to another portfolio."
+            )
         # Check if same period already exists on this policy
         dup_term = session.exec(
             select(PolicyTerm).where(
                 PolicyTerm.policy_id == existing_policy.id,
                 PolicyTerm.coverage_start == req.coverage_start,
                 PolicyTerm.coverage_end == req.coverage_end,
-                PolicyTerm.deleted_at.is_(None),
+                col(PolicyTerm.deleted_at).is_(None),
             )
         ).first()
         if dup_term is not None:
@@ -424,11 +440,74 @@ class PolicyTermService:
                 select(PolicyTerm)
                 .where(
                     PolicyTerm.policy_id == policy_id,
-                    PolicyTerm.deleted_at.is_(None),
+                    col(PolicyTerm.deleted_at).is_(None),
                 )
                 .order_by(PolicyTerm.coverage_start, PolicyTerm.term_number)  # type: ignore[arg-type]
             ).all()
         )
+
+    @staticmethod
+    def endorsement_target(
+        session: Session, policy_id: uuid.UUID, effective: date
+    ) -> PolicyTerm:
+        from app.services.policy import PolicyValidationError
+
+        terms = session.exec(
+            select(PolicyTerm)
+            .where(
+                PolicyTerm.policy_id == policy_id,
+                col(PolicyTerm.deleted_at).is_(None),
+                PolicyTerm.coverage_start <= effective,
+                PolicyTerm.coverage_end >= effective,
+            )
+            .with_for_update()
+        ).all()
+        matches = [term for term in terms if _is_term_effective_on(term, effective)]
+        if len(matches) != 1:
+            raise PolicyValidationError(
+                "Endorsement requires exactly one effective term."
+            )
+        term = matches[0]
+        later = session.exec(
+            select(TermEndorsement).where(
+                TermEndorsement.term_id == term.id,
+                TermEndorsement.effective_date > effective,
+            )
+        ).first()
+        if later:
+            raise PolicyValidationError(
+                "Review later endorsements before backdating a change."
+            )
+        return term
+
+    @staticmethod
+    def _project_term(
+        session: Session, term: PolicyTerm, as_of: date
+    ) -> PolicyTermPublic:
+        result = PolicyTermPublic.model_validate(term.model_dump())
+        changes = session.exec(
+            select(TermEndorsement)
+            .where(
+                TermEndorsement.term_id == term.id,
+                TermEndorsement.effective_date <= as_of,
+            )
+            .order_by(
+                col(TermEndorsement.effective_date), col(TermEndorsement.recorded_at)
+            )
+        ).all()
+        for change in changes:
+            result.agreed_cover = change.cover
+            result.risk_note_id = change.risk_note_id
+            value = change.cover.get(
+                "sum_insured", (change.cover.get("vehicle") or {}).get("sum_insured")
+            )
+            if value is not None:
+                result.sum_insured = _q2(Decimal(str(value)))
+            if result.total_premium is not None:
+                result.total_premium += change.total_delta
+            if result.net_premium is not None:
+                result.net_premium += change.net_delta
+        return result
 
     @classmethod
     def get_effective_cover(
@@ -457,9 +536,7 @@ class PolicyTermService:
             policy_id=policy_id,
             as_of=as_of,
             is_covered=active is not None,
-            active_term=(
-                PolicyTermPublic.model_validate(active.model_dump()) if active else None
-            ),
+            active_term=(cls._project_term(session, active, as_of) if active else None),
             future_terms=future,
             anomalies=anomalies,
         )
@@ -581,7 +658,7 @@ class PolicyTermService:
             select(Policy).where(
                 Policy.policy_number == new_num,
                 Policy.id != policy_id,
-                Policy.deleted_at.is_(None),
+                col(Policy.deleted_at).is_(None),
             )
         ).first()
         if existing is not None:
@@ -665,7 +742,7 @@ class PolicyTermService:
     ) -> LegacyBackfillResult:
         """Repeatable backfill of confirmed PolicyTerm rows from evidenced RiskNotes and Renewals."""
         policies = list(
-            session.exec(select(Policy).where(Policy.deleted_at.is_(None))).all()
+            session.exec(select(Policy).where(col(Policy.deleted_at).is_(None))).all()
         )
         terms_created = 0
         terms_existing = 0
@@ -679,7 +756,7 @@ class PolicyTermService:
                 session.exec(
                     select(RiskNote).where(
                         RiskNote.policy_id == pol.id,
-                        RiskNote.deleted_at.is_(None),
+                        col(RiskNote.deleted_at).is_(None),
                         RiskNote.status == RiskNoteStatus.ISSUED,
                         RiskNote.transaction_type != TransactionType.CANCELLATION,
                     )
@@ -697,7 +774,7 @@ class PolicyTermService:
                         select(PolicyTerm).where(
                             PolicyTerm.policy_id == pol.id,
                             PolicyTerm.source_reference == src_ref,
-                            PolicyTerm.deleted_at.is_(None),
+                            col(PolicyTerm.deleted_at).is_(None),
                         )
                     ).first()
                     if existing is not None:
@@ -726,7 +803,7 @@ class PolicyTermService:
                 session.exec(
                     select(Renewal).where(
                         Renewal.policy_id == pol.id,
-                        Renewal.deleted_at.is_(None),
+                        col(Renewal.deleted_at).is_(None),
                         Renewal.status == RenewalStatus.COMPLETED,
                     )
                 ).all()
@@ -743,7 +820,7 @@ class PolicyTermService:
                         select(PolicyTerm).where(
                             PolicyTerm.policy_id == pol.id,
                             PolicyTerm.source_reference == src_ref,
-                            PolicyTerm.deleted_at.is_(None),
+                            col(PolicyTerm.deleted_at).is_(None),
                         )
                     ).first()
                     if existing is not None:
@@ -813,16 +890,28 @@ class PolicyTermService:
         insurer_id: uuid.UUID | None = None,
         product_id: uuid.UUID | None = None,
         status: str | None = None,
+        viewer: User | None = None,
     ) -> T2PolicyRegisterResponse:
         """T2 Policy Register: clients, carriers, policy numbers, subjects, sums, dates, status, and paid amounts."""
         target_date = as_of or get_nairobi_today()
         policies = list(
-            session.exec(select(Policy).where(Policy.deleted_at.is_(None))).all()
+            session.exec(select(Policy).where(col(Policy.deleted_at).is_(None))).all()
         )
         rows: list[T2PolicyRegisterRow] = []
 
         for pol in policies:
             product = session.get(Product, pol.product_id) if pol.product_id else None
+            if (
+                product
+                and product.is_medical
+                and viewer
+                and not (
+                    viewer.is_superuser
+                    or viewer.role == UserRole.ADMIN
+                    or viewer.can_access_medical
+                )
+            ):
+                continue
             if product_id and pol.product_id != product_id:
                 continue
             if insurer_id and (product is None or product.insurer_id != insurer_id):
@@ -859,7 +948,12 @@ class PolicyTermService:
                 continue
 
             # Determine insured subject summary from agreed_cover or product
-            cover = selected_term.agreed_cover if selected_term else {}
+            projection = (
+                cls._project_term(session, selected_term, target_date)
+                if selected_term
+                else None
+            )
+            cover = projection.agreed_cover if projection else {}
             subject = (
                 cover.get("insured_subject")
                 or (cover.get("vehicle") or {}).get("registration_number")
@@ -877,7 +971,7 @@ class PolicyTermService:
             payment_status = "unknown"
             obl_stmt = select(PremiumObligation).where(
                 PremiumObligation.policy_id == pol.id,
-                PremiumObligation.deleted_at.is_(None),
+                col(PremiumObligation.deleted_at).is_(None),
                 PremiumObligation.issue_date <= target_date,
             )
             if selected_term is not None:
@@ -911,7 +1005,8 @@ class PolicyTermService:
                 rn_ids = list(
                     session.exec(
                         select(RiskNote.id).where(
-                            RiskNote.policy_id == pol.id, RiskNote.deleted_at.is_(None)
+                            col(RiskNote.policy_id) == pol.id,
+                            col(RiskNote.deleted_at).is_(None),
                         )
                     ).all()
                 )
@@ -928,7 +1023,7 @@ class PolicyTermService:
                             session.exec(
                                 select(Invoice).where(
                                     Invoice.id.in_(inv_ids),  # type: ignore[attr-defined]
-                                    Invoice.deleted_at.is_(None),
+                                    col(Invoice.deleted_at).is_(None),
                                 )
                             ).all()
                         )
@@ -959,7 +1054,7 @@ class PolicyTermService:
                     product_id=product.id if product else None,
                     product_name=product.name if product else None,
                     insured_subject=str(subject),
-                    sum_insured=selected_term.sum_insured if selected_term else None,
+                    sum_insured=projection.sum_insured if projection else None,
                     term_id=selected_term.id if selected_term else None,
                     coverage_start=(
                         selected_term.coverage_start if selected_term else None
@@ -968,9 +1063,7 @@ class PolicyTermService:
                         selected_term.coverage_end if selected_term else None
                     ),
                     status=effective_status,
-                    total_premium=(
-                        selected_term.total_premium if selected_term else None
-                    ),
+                    total_premium=(projection.total_premium if projection else None),
                     premium_paid=premium_paid,
                     payment_status=payment_status,
                 )

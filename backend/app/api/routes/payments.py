@@ -40,7 +40,7 @@ def read_payment_records(
     records, count = ClientLedgerService.list_payment_records(
         session=session, skip=skip, limit=limit, client_id=client_id
     )
-    return PaymentRecordsPublic(data=records, count=count)
+    return PaymentRecordsPublic.model_validate({"data": records, "count": count})
 
 
 @payment_records_router.get("/{id}", response_model=PaymentRecordPublic)
@@ -116,7 +116,9 @@ def read_payment_allocations_for_record(
     allocations, count = ClientLedgerService.list_payment_allocations(
         session=session, skip=skip, limit=limit, payment_record_id=id
     )
-    return PaymentAllocationsPublic(data=allocations, count=count)
+    return PaymentAllocationsPublic.model_validate(
+        {"data": allocations, "count": count}
+    )
 
 
 @payment_records_router.post("/{id}/reverse", response_model=PaymentRecordPublic)
@@ -160,7 +162,9 @@ def read_payment_allocations(
         payment_record_id=payment_record_id,
         invoice_id=invoice_id,
     )
-    return PaymentAllocationsPublic(data=allocations, count=count)
+    return PaymentAllocationsPublic.model_validate(
+        {"data": allocations, "count": count}
+    )
 
 
 @payment_allocations_router.get("/{id}", response_model=PaymentAllocationPublic)

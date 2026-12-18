@@ -6,7 +6,7 @@ import uuid
 from datetime import date
 
 from pydantic import BaseModel, Field
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.models import (
     Activity,
@@ -171,7 +171,7 @@ class WorkQueueService:
         skip: int = 0,
         limit: int = 200,
     ) -> tuple[list[WorkQueueItem], int]:
-        stmt = select(WorkQueueItem).where(WorkQueueItem.deleted_at.is_(None))
+        stmt = select(WorkQueueItem).where(col(WorkQueueItem.deleted_at).is_(None))
         if owner_id:
             stmt = stmt.where(WorkQueueItem.owner_id == owner_id)
         if insurer_id:
@@ -265,7 +265,7 @@ class WorkQueueService:
         policies = list(
             session.exec(
                 select(Policy).where(
-                    Policy.deleted_at.is_(None),
+                    col(Policy.deleted_at).is_(None),
                     Policy.status == PolicyStatus.ACTIVE,
                 )
             ).all()
@@ -290,7 +290,7 @@ class WorkQueueService:
                     select(PolicyTerm)
                     .where(
                         PolicyTerm.policy_id == pol.id,
-                        PolicyTerm.deleted_at.is_(None),
+                        col(PolicyTerm.deleted_at).is_(None),
                         PolicyTerm.status == PolicyTermStatus.CONFIRMED,
                     )
                     .order_by(PolicyTerm.coverage_end.desc())  # type: ignore[attr-defined]
@@ -312,7 +312,7 @@ class WorkQueueService:
             open_ren = session.exec(
                 select(Renewal).where(
                     Renewal.policy_id == pol.id,
-                    Renewal.deleted_at.is_(None),
+                    col(Renewal.deleted_at).is_(None),
                     Renewal.status.notin_(  # type: ignore[attr-defined]
                         [RenewalStatus.COMPLETED, RenewalStatus.CANCELLED]
                     ),
@@ -359,7 +359,7 @@ class WorkQueueService:
     ) -> T6RenewalPerformanceResponse:
         """T6 Renewal Performance: eligible expiries, in-progress, renewed, and lost cases with reasons."""
         policies = list(
-            session.exec(select(Policy).where(Policy.deleted_at.is_(None))).all()
+            session.exec(select(Policy).where(col(Policy.deleted_at).is_(None))).all()
         )
         rows: list[T6RenewalPerformanceRow] = []
         in_progress = renewed = lost = 0
@@ -378,7 +378,7 @@ class WorkQueueService:
                     select(PolicyTerm)
                     .where(
                         PolicyTerm.policy_id == pol.id,
-                        PolicyTerm.deleted_at.is_(None),
+                        col(PolicyTerm.deleted_at).is_(None),
                         PolicyTerm.status == PolicyTermStatus.CONFIRMED,
                     )
                     .order_by(PolicyTerm.coverage_end)  # type: ignore[arg-type]
@@ -410,7 +410,7 @@ class WorkQueueService:
                 select(Renewal)
                 .where(
                     Renewal.policy_id == pol.id,
-                    Renewal.deleted_at.is_(None),
+                    col(Renewal.deleted_at).is_(None),
                 )
                 .order_by(Renewal.created_at.desc())  # type: ignore[attr-defined]
             ).first()

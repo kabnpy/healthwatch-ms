@@ -115,6 +115,7 @@ def test_render_risk_note_from_db_with_snapshot_override(db: Session) -> None:
     )
 
     assert "RN-2026-001" in result.html
+    assert 'class="brand-symbol"' not in result.html
     assert "Safari Traders" in result.html
     assert "Excess 2.5% of sum insured" in result.html
     assert result.entity_type == DocumentEntityType.RISK_NOTE
@@ -167,6 +168,7 @@ def test_render_invoice_from_db(db: Session) -> None:
     )
 
     assert "INV-2026-042" in result.html
+    assert 'class="brand-symbol"' not in result.html
     assert "Nairobi Holdings" in result.html
     assert result.entity_type == DocumentEntityType.CLIENT
     assert result.entity_id == client_rec.id

@@ -54,3 +54,19 @@ def normal_user_token_headers(client: TestClient, db: Session) -> dict[str, str]
     return authentication_token_from_email(
         client=client, email=settings.EMAIL_TEST_USER, db=db
     )
+
+
+@pytest.fixture
+def stub_pdf_rasterizer(monkeypatch):
+    from app.services.document_renderer import DocumentRenderer
+
+    class StubPdfRasterizer:
+        def render(self, html_content: str) -> bytes:
+            assert html_content
+            return (
+                b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n"
+                + (b"0" * 100)
+                + b"\n%%EOF\n"
+            )
+
+    monkeypatch.setattr(DocumentRenderer, "pdf_rasterizer", StubPdfRasterizer())

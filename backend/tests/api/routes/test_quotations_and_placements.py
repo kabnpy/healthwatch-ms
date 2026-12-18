@@ -15,6 +15,7 @@ from app.models import (
     ProductLine,
     get_nairobi_today,
 )
+from tests.utils.placement import submit_with_schedule
 from tests.utils.utils import random_lower_string
 
 
@@ -89,17 +90,26 @@ def test_r3a_r3b_direct_placement_competing_quotes_revisions_kyc_gate_and_t1_t7(
     ).json()
     assert t1_before["transaction_count"] == 0
 
+    schedule_id = submit_with_schedule(
+        client, superuser_token_headers, direct_resp.json()
+    )
     # Confirm direct placement -> appears in T1 once (replay is idempotent)
     c1 = client.post(
         f"{settings.API_V1_STR}/quotations/placements/{direct_id}/confirm",
         headers=superuser_token_headers,
-        json={"carrier_policy_number": f"DIR-POL-{tag.upper()}"},
+        json={
+            "carrier_confirmation_document_id": schedule_id,
+            "carrier_policy_number": f"DIR-POL-{tag.upper()}",
+        },
     )
     assert c1.status_code == 200
     c2 = client.post(
         f"{settings.API_V1_STR}/quotations/placements/{direct_id}/confirm",
         headers=superuser_token_headers,
-        json={"carrier_policy_number": f"DIR-POL-{tag.upper()}"},
+        json={
+            "carrier_confirmation_document_id": schedule_id,
+            "carrier_policy_number": f"DIR-POL-{tag.upper()}",
+        },
     )
     assert c2.status_code == 200
     assert c1.json()["confirmed_policy_id"] == c2.json()["confirmed_policy_id"]
@@ -239,6 +249,7 @@ def test_r3a_r3b_direct_placement_competing_quotes_revisions_kyc_gate_and_t1_t7(
     plc_id = plc_resp.json()["id"]
     assert plc_resp.json()["total_premium"] == "72000.00"
 
+    schedule_id = submit_with_schedule(client, superuser_token_headers, plc_resp.json())
     # Retest R2 KYC gate on placement confirmation: add missing KYC -> confirmation blocked -> verify -> confirmation succeeds!
     kyc_item = client.post(
         f"{settings.API_V1_STR}/clients/{cl.id}/kyc",
@@ -254,7 +265,10 @@ def test_r3a_r3b_direct_placement_competing_quotes_revisions_kyc_gate_and_t1_t7(
         client.post(
             f"{settings.API_V1_STR}/quotations/placements/{plc_id}/confirm",
             headers=superuser_token_headers,
-            json={"carrier_policy_number": f"QT-POL-{tag.upper()}"},
+            json={
+                "carrier_confirmation_document_id": schedule_id,
+                "carrier_policy_number": f"QT-POL-{tag.upper()}",
+            },
         ).status_code
         == 422
     )
@@ -278,7 +292,10 @@ def test_r3a_r3b_direct_placement_competing_quotes_revisions_kyc_gate_and_t1_t7(
     conf_ok = client.post(
         f"{settings.API_V1_STR}/quotations/placements/{plc_id}/confirm",
         headers=superuser_token_headers,
-        json={"carrier_policy_number": f"QT-POL-{tag.upper()}"},
+        json={
+            "carrier_confirmation_document_id": schedule_id,
+            "carrier_policy_number": f"QT-POL-{tag.upper()}",
+        },
     )
     assert conf_ok.status_code == 200
 

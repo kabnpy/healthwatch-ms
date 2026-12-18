@@ -36,7 +36,7 @@ def read_commission_schedules(
     schedules, count = CommissionService.list_commission_schedules(
         session=session, skip=skip, limit=limit, insurer_id=insurer_id
     )
-    return CommissionSchedulesPublic(data=schedules, count=count)
+    return CommissionSchedulesPublic.model_validate({"data": schedules, "count": count})
 
 
 @router.post(

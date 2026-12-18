@@ -95,6 +95,34 @@ export function RenewalEvidence({
           ))}
         </details>
       )}
+      {stage === "client_invited" && (
+        <p>
+          Ask finance to verify the uploaded insurer receipt in Direct
+          Settlements before recording payment.
+        </p>
+      )}
+      {stage === "client_invited" && (
+        <label htmlFor="early-schedule">
+          Schedule received early
+          <Input
+            id="early-schedule"
+            type="file"
+            disabled={upload.isPending}
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              if (file)
+                upload.mutate({
+                  file,
+                  entity_type: "Renewal",
+                  entity_id: renewal.id,
+                  document_type: "policy_schedule",
+                  metadata: { filename: file.name },
+                })
+              e.target.value = ""
+            }}
+          />
+        </label>
+      )}
       {step && type && (
         <>
           {step.types.length > 1 && (

@@ -2,7 +2,7 @@ import uuid
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
-from sqlmodel import func, select
+from sqlmodel import col, func, select
 
 from app.api.deps import AdminUser, AgentUser, CurrentUser, SessionDep
 from app.models import (
@@ -67,13 +67,13 @@ def search_clients(
     if matches:
         match_ids = [c.id for c in matches]
         rows = session.exec(
-            select(Policy.client_id, func.count(Policy.id))
+            select(col(Policy.client_id), func.count(col(Policy.id)))
             .where(
                 Policy.client_id.in_(match_ids),  # type: ignore[attr-defined]
                 Policy.deleted_at.is_(None),  # type: ignore[union-attr]
                 Policy.status == PolicyStatus.ACTIVE,
             )
-            .group_by(Policy.client_id)
+            .group_by(col(Policy.client_id))
         ).all()
         counts_by_client = {cid: int(cnt) for cid, cnt in rows}
     public_rows = [

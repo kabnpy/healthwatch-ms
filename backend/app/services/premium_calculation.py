@@ -7,7 +7,8 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-from sqlmodel import Session, func, select
+from sqlmodel import Session, col, func, select
+from sqlmodel.sql.expression import SelectOfScalar
 
 from app.models import (
     BenefitCalculationType,
@@ -873,7 +874,7 @@ class PremiumCalculationService:
         )
         items = list(
             session.exec(
-                base.order_by(PremiumCalculation.created_at.desc())
+                base.order_by(col(PremiumCalculation.created_at).desc())
                 .offset(skip)
                 .limit(limit)
             ).all()
@@ -903,7 +904,7 @@ def _premium_calculation_base_query(
     *,
     policy_id: uuid.UUID | None = None,
     renewal_id: uuid.UUID | None = None,
-):
+) -> SelectOfScalar[PremiumCalculation]:
     statement = select(PremiumCalculation)
     if policy_id is not None:
         statement = statement.where(PremiumCalculation.policy_id == policy_id)

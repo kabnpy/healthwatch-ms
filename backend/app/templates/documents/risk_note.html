@@ -50,15 +50,6 @@
       align-items: center;
       gap: 0.75rem;
     }
-    .brand-symbol {
-      width: 2.25rem;
-      height: 2.25rem;
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #0f172a;
-    }
     .brand-title {
       font-size: 1.125rem;
       font-weight: 800;
@@ -559,7 +550,6 @@
       .financial-table tr.total-row td {
         border-top: 1pt solid #000000 !important;
       }
-      .brand-symbol,
       .brand-sub,
       .agency-credentials,
       .doc-subtitle,
@@ -585,12 +575,6 @@
   <!-- 1. AGENCY LETTERHEAD -->
   <header class="agency-header">
     <div class="brand-block">
-      <div class="brand-symbol" aria-hidden="true">
-        <svg width="34" height="34" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M18 3L31 8V18C31 25.5 25.4 31.2 18 33C10.6 31.2 5 25.5 5 18V8L18 3Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
-          <path d="M12.5 12V24M23.5 12V24M12.5 18H23.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
-        </svg>
-      </div>
       <div>
         <div class="brand-title">{{ agency.agency_name if agency else "Insurance Agency" }}</div>
         <div class="brand-sub">{{ agency.tagline if agency and agency.tagline else "Licensed Insurance Agency" }}</div>

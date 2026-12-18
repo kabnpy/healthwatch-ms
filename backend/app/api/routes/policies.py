@@ -4,6 +4,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException
 
+from app.api.cover_access import check_cover_access
 from app.api.deps import AdminUser, AgentUser, CurrentUser, SessionDep
 from app.api.utils import prepare_policy_public, raise_policy_http_error
 from app.models import (
@@ -17,6 +18,7 @@ from app.models import (
     PolicyUpdate,
     RiskNotePublic,
     RiskNotesPublic,
+    UserRole,
     get_nairobi_today,
 )
 from app.services.policy import PolicyError, policy_service
@@ -49,7 +51,13 @@ def read_policies(
     Retrieve policies.
     """
     policies, count = policy_service.list_policies(
-        session=session, skip=skip, limit=limit, client_id=client_id
+        session=session,
+        skip=skip,
+        limit=limit,
+        client_id=client_id,
+        include_medical=_current_user.can_access_medical
+        or _current_user.is_superuser
+        or _current_user.role == UserRole.ADMIN,
     )
     return PoliciesPublic(
         data=[prepare_policy_public(p) for p in policies], count=count
@@ -62,6 +70,7 @@ def read_policy(session: SessionDep, _current_user: CurrentUser, id: uuid.UUID) 
     Get policy by ID.
     """
     try:
+        check_cover_access(session, _current_user, policy_id=id)
         policy = policy_service.get_policy(session=session, policy_id=id)
     except PolicyError as exc:
         raise_policy_http_error(exc)
@@ -76,6 +85,7 @@ def create_policy(
     Create new policy with initial risk note.
     """
     try:
+        check_cover_access(session, current_user, product_id=policy_in.product_id)
         policy = policy_service.create_policy(
             session=session,
             policy_in=policy_in,
@@ -125,6 +135,9 @@ def update_policy(
     Update a policy container.
     """
     try:
+        check_cover_access(session, _current_user, policy_id=id)
+        if policy_in.product_id:
+            check_cover_access(session, _current_user, product_id=policy_in.product_id)
         policy = policy_service.update_policy(
             session=session, policy_id=id, policy_in=policy_in
         )
@@ -152,6 +165,7 @@ def read_policy_risk_notes(
     """
     Get risk notes for a policy.
     """
+    check_cover_access(session, _current_user, policy_id=id)
     risk_notes, count = policy_service.list_risk_notes(session=session, policy_id=id)
     return RiskNotesPublic(
         data=[RiskNotePublic.model_validate(rn) for rn in risk_notes], count=count
@@ -167,6 +181,7 @@ def takeover_policy(
 ) -> Any:
     """Idempotently register an existing carrier policy and confirmed term without issuing a Risk Note or invoice."""
     try:
+        check_cover_access(session, current_user, product_id=req.product_id)
         _policy, term, _created = PolicyTermService.takeover_policy(
             session=session, req=req, actor=current_user
         )
@@ -198,6 +213,7 @@ def read_policy_terms(
     id: uuid.UUID,
 ) -> Any:
     """List all authoritative PolicyTerm records for a policy."""
+    check_cover_access(session, _current_user, policy_id=id)
     terms = PolicyTermService.list_terms(session=session, policy_id=id)
     return PolicyTermsPublic(
         data=[PolicyTermPublic.model_validate(t.model_dump()) for t in terms],
@@ -215,6 +231,7 @@ def read_effective_cover(
 ) -> Any:
     """Resolve confirmed cover effective on a chosen date, separating future terms and flagging gaps/overlaps."""
     try:
+        check_cover_access(session, _current_user, policy_id=id)
         return PolicyTermService.get_effective_cover(
             session=session, policy_id=id, as_of=as_of or get_nairobi_today()
         )
@@ -233,6 +250,7 @@ def cancel_policy_term(
 ) -> Any:
     """Cancel a confirmed PolicyTerm without generating a Risk Note."""
     try:
+        check_cover_access(session, current_user, policy_id=id)
         term = PolicyTermService.cancel_term(
             session=session, policy_id=id, term_id=term_id, req=req, actor=current_user
         )
@@ -254,6 +272,7 @@ def reinstate_policy_term(
 ) -> Any:
     """Reinstate a cancelled PolicyTerm with evidence while preserving the uninsured gap."""
     try:
+        check_cover_access(session, current_user, policy_id=id)
         term = PolicyTermService.reinstate_term(
             session=session, policy_id=id, term_id=term_id, req=req, actor=current_user
         )
@@ -296,6 +315,8 @@ def carrier_switch_policy(
 ) -> Any:
     """Open a linked successor policy under a new carrier/product."""
     try:
+        check_cover_access(session, current_user, policy_id=id)
+        check_cover_access(session, current_user, product_id=req.new_product_id)
         new_pol, _term = PolicyTermService.carrier_switch(
             session=session, policy_id=id, req=req, actor=current_user
         )

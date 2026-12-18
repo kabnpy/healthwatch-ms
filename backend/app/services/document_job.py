@@ -4,7 +4,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from sqlmodel import Session, func, select
+from sqlmodel import Session, col, func, select
 
 from app.core import db as core_db
 from app.core.storage import StorageProvider, storage
@@ -53,7 +53,7 @@ class DocumentJobService:
         limit: int = 100,
     ) -> tuple[list[DocumentJob], int]:
         """Return paginated DocumentJobs ordered newest-first and their total count."""
-        statement = select(DocumentJob).order_by(DocumentJob.created_at.desc())
+        statement = select(DocumentJob).order_by(col(DocumentJob.created_at).desc())
         count = session.exec(select(func.count()).select_from(DocumentJob)).one()
         items = list(session.exec(statement.offset(skip).limit(limit)).all())
         return items, count
@@ -87,6 +87,13 @@ class DocumentJobService:
                 )
             ).first()
             if existing is not None:
+                if (
+                    existing.resource_type != resource_type
+                    or existing.resource_id != resource_id
+                ):
+                    raise DocumentJobConflictError(
+                        "Idempotency key belongs to another document."
+                    )
                 if existing.status in {
                     DocumentJobStatus.PENDING,
                     DocumentJobStatus.PROCESSING,
@@ -169,10 +176,25 @@ class DocumentJobService:
             filename = rendered.filename
             entity_type = rendered.entity_type
             entity_id = rendered.entity_id
+            if entity_id is None:
+                raise ValueError("Rendered document has no entity ID")
 
             if not rendered.pdf_bytes:
                 raise ValueError("DocumentRenderer did not produce PDF bytes")
 
+            sensitivity = {}
+            if (
+                job.resource_type == DocumentJobResourceType.QUOTATION
+                and job.resource_id
+            ):
+                from app.models import Product, QuotationRevision
+
+                revision = session.get(QuotationRevision, job.resource_id)
+                product = (
+                    session.get(Product, revision.product_id) if revision else None
+                )
+                if not product or product.is_medical:
+                    sensitivity["sensitivity"] = "medical"
             doc = DocumentService.store_document(
                 session=session,
                 file=io.BytesIO(rendered.pdf_bytes),
@@ -182,6 +204,7 @@ class DocumentJobService:
                 document_type=DocumentType.OTHER,
                 mime_type="application/pdf",
                 metadata={
+                    **sensitivity,
                     "document_job_id": str(job.id),
                     "resource_type": job.resource_type.value,
                     "filename": filename,

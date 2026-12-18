@@ -39,6 +39,7 @@ def read_t2_policy_register(
 ) -> Any:
     """T2 Policy Register: clients, carriers, policy numbers, subjects, sums, dates, status, and paid amounts."""
     return PolicyTermService.generate_t2_policy_register(
+        viewer=_current_user,
         session=session,
         as_of=as_of,
         insurer_id=insurer_id,
@@ -59,6 +60,7 @@ def export_t2_policy_register_csv(
 ) -> Any:
     """Export T2 Policy Register as CSV."""
     report = PolicyTermService.generate_t2_policy_register(
+        viewer=_current_user,
         session=session,
         as_of=as_of,
         insurer_id=insurer_id,

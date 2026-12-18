@@ -1676,6 +1676,22 @@ export type CommissionEntitlementPublic = {
      */
     deleted_by_id?: string | null;
     /**
+     * Confirmation Document Id
+     */
+    confirmation_document_id?: string | null;
+    /**
+     * Confirmation Reference
+     */
+    confirmation_reference?: string | null;
+    /**
+     * Confirmed By Id
+     */
+    confirmed_by_id?: string | null;
+    /**
+     * Confirmed At
+     */
+    confirmed_at?: string | null;
+    /**
      * Insurer Id
      */
     insurer_id: string;
@@ -2757,6 +2773,24 @@ export type InitialPaymentAllocation = {
      * Risk Note Id
      */
     risk_note_id?: string | null;
+};
+
+/**
+ * InsurerCommissionConfirmation
+ */
+export type InsurerCommissionConfirmation = {
+    /**
+     * Document Id
+     */
+    document_id: string;
+    /**
+     * Confirmed On
+     */
+    confirmed_on: string;
+    /**
+     * Reference
+     */
+    reference: string;
 };
 
 /**
@@ -6193,6 +6227,18 @@ export type T5CommissionReconciliationResponse = {
      */
     total_outstanding: string;
     /**
+     * Total Overpaid
+     */
+    total_overpaid: string;
+    /**
+     * Month Received
+     */
+    month_received: string;
+    /**
+     * Month Allocated
+     */
+    month_allocated: string;
+    /**
      * Rows
      */
     rows?: Array<T5CommissionRow>;
@@ -6262,6 +6308,10 @@ export type T5CommissionRow = {
      * Outstanding Amount
      */
     outstanding_amount: string;
+    /**
+     * Overpaid Amount
+     */
+    overpaid_amount: string;
     /**
      * Days Overdue
      */
@@ -11673,6 +11723,36 @@ export type settlementsCreateCommissionEntitlementResponses = {
 };
 
 export type settlementsCreateCommissionEntitlementResponse = settlementsCreateCommissionEntitlementResponses[keyof settlementsCreateCommissionEntitlementResponses];
+
+export type settlementsConfirmCommissionData = {
+    body: InsurerCommissionConfirmation;
+    path: {
+        /**
+         * Entitlement Id
+         */
+        entitlement_id: string;
+    };
+    query?: never;
+    url: '/api/v1/settlements/commissions/entitlements/{entitlement_id}/confirm';
+};
+
+export type settlementsConfirmCommissionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type settlementsConfirmCommissionError = settlementsConfirmCommissionErrors[keyof settlementsConfirmCommissionErrors];
+
+export type settlementsConfirmCommissionResponses = {
+    /**
+     * Successful Response
+     */
+    200: CommissionEntitlementPublic;
+};
+
+export type settlementsConfirmCommissionResponse = settlementsConfirmCommissionResponses[keyof settlementsConfirmCommissionResponses];
 
 export type settlementsListCommissionReceiptsData = {
     body?: never;

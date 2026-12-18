@@ -68,6 +68,7 @@ def test_r4a_one_day_cover_domestic_medical_cancellation_reinstatement_and_carri
     client: TestClient,
     db: Session,
     superuser_token_headers: dict[str, str],
+    normal_user_token_headers: dict[str, str],
 ) -> None:
     """Verify 1-day cover boundaries, domestic & medical terms without slips, cancel/reinstate gap preservation, number history, and linked carrier switch."""
     tag = random_lower_string()[:6]
@@ -164,6 +165,13 @@ def test_r4a_one_day_cover_domestic_medical_cancellation_reinstatement_and_carri
     )
     assert med_resp.status_code == 200
     med_pol_id = med_resp.json()["policy_id"]
+    for resource in ("terms", "effective-cover?as_of=2026-05-01"):
+        url = f"{settings.API_V1_STR}/policies/{med_pol_id}/{resource}"
+        denied = client.get(url, headers=normal_user_token_headers)
+        assert denied.status_code == 403
+        assert "Child 1" not in denied.text
+        allowed = client.get(url, headers=superuser_token_headers)
+        assert allowed.status_code == 200 and "Child 1" in allowed.text
     # Medical never produces a Risk Note
     med_rns = client.get(
         f"{settings.API_V1_STR}/policies/{med_pol_id}/risk-notes",

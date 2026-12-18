@@ -166,6 +166,31 @@ def test_r6_healthwatch_renewal_comparison_invitation_and_successor_term(
     assert "healthwatch" not in inv_html.text.lower()
 
     # 3. Paid + Completed -> creates authoritative successor PolicyTerm at KES 60,000!
+    unpaid = client.patch(
+        f"{settings.API_V1_STR}/renewals/{ren_id}/transition",
+        headers=superuser_token_headers,
+        json={
+            "target_status": "paid",
+            "expected_version": r2.json()["version"],
+            "document_id": receipt_id,
+            "confirmed": True,
+            "decision_note": "Uploaded receipt alone",
+        },
+    )
+    assert unpaid.status_code == 400
+    verified = client.post(
+        f"{settings.API_V1_STR}/settlements/direct-receipts",
+        headers=superuser_token_headers,
+        json={
+            "client_id": str(cl.id),
+            "insurer_id": str(ins.id),
+            "reference": f"REN-{tag}",
+            "payment_date": "2026-01-01",
+            "amount": "60000.00",
+            "evidence_document_id": receipt_id,
+        },
+    )
+    assert verified.status_code == 200
     r3 = client.patch(
         f"{settings.API_V1_STR}/renewals/{ren_id}/transition",
         headers=superuser_token_headers,
@@ -191,6 +216,25 @@ def test_r6_healthwatch_renewal_comparison_invitation_and_successor_term(
         },
     )
     assert r4.status_code == 200
+    replay = client.patch(
+        f"{settings.API_V1_STR}/renewals/{ren_id}/transition",
+        headers=superuser_token_headers,
+        json={
+            "target_status": "completed",
+            "expected_version": r3.json()["version"],
+            "document_id": schedule_id,
+            "confirmed": True,
+            "decision_note": "Confirmed renewal schedule received",
+        },
+    )
+    assert replay.status_code == 200
+    assert replay.json()["version"] == r4.json()["version"]
+    register = client.get(
+        f"{settings.API_V1_STR}/reports/t4-payment-register",
+        headers=superuser_token_headers,
+        params={"client_id": str(cl.id)},
+    ).json()
+    assert register["total_allocated"] == "60000.00"
 
     terms = client.get(
         f"{settings.API_V1_STR}/policies/{pol.id}/terms",

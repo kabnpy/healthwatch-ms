@@ -129,7 +129,7 @@ def read_calculations(
         policy_id=policy_id,
         renewal_id=renewal_id,
     )
-    return PremiumCalculationsPublic(data=calcs, count=count)
+    return PremiumCalculationsPublic.model_validate({"data": calcs, "count": count})
 
 
 @router.get("/{id}", response_model=PremiumCalculationPublic)

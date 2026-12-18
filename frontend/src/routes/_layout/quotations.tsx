@@ -33,6 +33,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useClients } from "@/hooks/useClients"
 import useCustomToast from "@/hooks/useCustomToast"
 import { useDocumentPdfExport } from "@/hooks/useDocumentJobs"
+import { useUploadDocument } from "@/hooks/useDocuments"
 import { formatCurrency } from "@/utils"
 
 export const Route = createFileRoute("/_layout/quotations")({
@@ -70,6 +71,9 @@ function QuotationsPage() {
   const [directEnd, setDirectEnd] = useState("2027-12-17")
   const [directTotal, setDirectTotal] = useState("65000.00")
 
+  const upload = useUploadDocument()
+  const [schedules, setSchedules] = useState<Record<string, string>>({})
+  const [instruction, setInstruction] = useState("")
   const [carrierPolicyNo, setCarrierPolicyNo] = useState("")
 
   const { data: oppsData } = useQuery({
@@ -203,6 +207,7 @@ function QuotationsPage() {
             coverage_start: directStart,
             coverage_end: directEnd,
             total_premium: directTotal,
+            client_instruction_note: instruction.trim(),
             is_inclusive_external: true,
           },
         })
@@ -237,6 +242,7 @@ function QuotationsPage() {
         await QuotationsService.confirmPlacement({
           path: { placement_id: placementId },
           body: {
+            carrier_confirmation_document_id: schedules[placementId],
             carrier_policy_number: carrierPolicyNo.trim() || null,
             issue_risk_note: true,
           },
@@ -567,6 +573,12 @@ function QuotationsPage() {
                 className="h-8 text-xs font-mono"
               />
               <Input
+                aria-label="Client instructions"
+                placeholder="Client instructions"
+                value={instruction}
+                onChange={(e) => setInstruction(e.target.value)}
+              />
+              <Input
                 value={directTotal}
                 onChange={(e) => setDirectTotal(e.target.value)}
                 className="h-8 text-xs font-mono text-right"
@@ -577,6 +589,7 @@ function QuotationsPage() {
                 size="sm"
                 className="h-8"
                 disabled={
+                  !instruction.trim() ||
                   !directClientId ||
                   !directProductId ||
                   createDirectMutation.isPending
@@ -618,7 +631,7 @@ function QuotationsPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    {pl.status === "draft" && (
+                    {pl.status === "client_instructed" && (
                       <Button
                         type="button"
                         size="sm"
@@ -631,10 +644,45 @@ function QuotationsPage() {
                       </Button>
                     )}
                     {pl.status === "submitted_to_carrier" && (
+                      <Label>
+                        Carrier schedule
+                        <Input
+                          type="file"
+                          accept="application/pdf"
+                          disabled={upload.isPending}
+                          onChange={(event) => {
+                            const file = event.target.files?.[0]
+                            setSchedules((prev) => ({ ...prev, [pl.id]: "" }))
+                            if (file)
+                              upload.mutate(
+                                {
+                                  file,
+                                  entity_id: pl.client_id,
+                                  entity_type: "Client",
+                                  document_type: "policy_schedule",
+                                  metadata: { placement_id: pl.id },
+                                },
+                                {
+                                  onSuccess: (doc) =>
+                                    setSchedules((prev) => ({
+                                      ...prev,
+                                      [pl.id]: doc.id,
+                                    })),
+                                },
+                              )
+                          }}
+                        />
+                      </Label>
+                    )}
+                    {pl.status === "submitted_to_carrier" && (
                       <Button
                         type="button"
                         size="sm"
                         className="h-7 text-xs gap-1"
+                        disabled={
+                          !schedules[pl.id] ||
+                          confirmPlacementMutation.isPending
+                        }
                         onClick={() => confirmPlacementMutation.mutate(pl.id)}
                       >
                         <CheckCircle2 className="size-3" />

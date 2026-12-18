@@ -34,7 +34,7 @@ def read_products(
     products, count = catalog_service.list_products(
         session=session, skip=skip, limit=limit, insurer_id=insurer_id
     )
-    return ProductsPublic(data=products, count=count)
+    return ProductsPublic.model_validate({"data": products, "count": count})
 
 
 @router.get("/{id}", response_model=ProductPublic)
@@ -76,6 +76,8 @@ def update_product(
         return catalog_service.update_product(
             session=session, product_id=id, product_in=product_in
         )
+    except CatalogConflictError as exc:
+        raise HTTPException(409, str(exc)) from exc
     except CatalogNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
 

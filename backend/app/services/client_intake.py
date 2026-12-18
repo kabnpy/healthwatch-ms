@@ -5,7 +5,7 @@ import uuid
 from datetime import date
 
 from pydantic import BaseModel, Field
-from sqlmodel import Session, or_, select
+from sqlmodel import Session, col, or_, select
 
 from app.models import (
     Activity,
@@ -176,10 +176,10 @@ class ClientIntakeService:
         direct_ids = set(
             session.exec(
                 select(Client.id).where(
-                    Client.deleted_at.is_(None),
+                    col(Client.deleted_at).is_(None),
                     or_(
-                        Client.name.ilike(pattern),  # type: ignore[union-attr]
-                        Client.phone.ilike(pattern),  # type: ignore[union-attr]
+                        col(Client.name).ilike(pattern),
+                        col(Client.phone).ilike(pattern),
                         Client.kra_pin.ilike(pattern),  # type: ignore[union-attr]
                         Client.source_reference.ilike(pattern),  # type: ignore[union-attr]
                     ),
@@ -191,8 +191,8 @@ class ClientIntakeService:
         policy_client_ids = set(
             session.exec(
                 select(Policy.client_id).where(
-                    Policy.deleted_at.is_(None),
-                    Policy.policy_number.ilike(pattern),  # type: ignore[union-attr]
+                    col(Policy.deleted_at).is_(None),
+                    col(Policy.policy_number).ilike(pattern),
                 )
             ).all()
         )
@@ -201,8 +201,8 @@ class ClientIntakeService:
         vehicle_policy_ids = list(
             session.exec(
                 select(Vehicle.policy_id).where(
-                    Vehicle.deleted_at.is_(None),
-                    Vehicle.registration_number.ilike(pattern),  # type: ignore[union-attr]
+                    col(Vehicle.deleted_at).is_(None),
+                    col(Vehicle.registration_number).ilike(pattern),
                 )
             ).all()
         )
@@ -212,7 +212,7 @@ class ClientIntakeService:
                 session.exec(
                     select(Policy.client_id).where(
                         Policy.id.in_(vehicle_policy_ids),  # type: ignore[attr-defined]
-                        Policy.deleted_at.is_(None),
+                        col(Policy.deleted_at).is_(None),
                     )
                 ).all()
             )
@@ -226,7 +226,7 @@ class ClientIntakeService:
                 select(Client)
                 .where(
                     Client.id.in_(list(all_ids)),  # type: ignore[attr-defined]
-                    Client.deleted_at.is_(None),
+                    col(Client.deleted_at).is_(None),
                 )
                 .order_by(Client.name)
                 .limit(limit)
@@ -245,7 +245,7 @@ class ClientIntakeService:
             session.exec(
                 select(ClientRelationship).where(
                     ClientRelationship.client_id == client_id,
-                    ClientRelationship.deleted_at.is_(None),
+                    col(ClientRelationship.deleted_at).is_(None),
                 )
             ).all()
         )
@@ -280,7 +280,7 @@ class ClientIntakeService:
                 ClientRelationship.client_id == client_id,
                 ClientRelationship.related_client_id == rel_in.related_client_id,
                 ClientRelationship.relationship_role == rel_in.relationship_role,
-                ClientRelationship.deleted_at.is_(None),
+                col(ClientRelationship.deleted_at).is_(None),
             )
         ).first()
         if existing:
@@ -324,7 +324,7 @@ class ClientIntakeService:
         *, session: Session, rows: list[ClientImportRow]
     ) -> ClientImportPreviewResult:
         existing_clients = list(
-            session.exec(select(Client).where(Client.deleted_at.is_(None))).all()
+            session.exec(select(Client).where(col(Client.deleted_at).is_(None))).all()
         )
         by_source_ref = {
             c.source_reference.strip().lower(): c
@@ -449,7 +449,7 @@ class ClientIntakeService:
         # Pre-seed source_ref map with existing clients
         for existing in session.exec(
             select(Client).where(
-                Client.deleted_at.is_(None),
+                col(Client.deleted_at).is_(None),
                 Client.source_reference.is_not(None),  # type: ignore[union-attr]
             )
         ).all():
@@ -535,7 +535,7 @@ class ClientIntakeService:
                             ClientRelationship.related_client_id == src_id,
                             ClientRelationship.relationship_role
                             == row.relationship_role,
-                            ClientRelationship.deleted_at.is_(None),
+                            col(ClientRelationship.deleted_at).is_(None),
                         )
                     ).first()
                     if not exists:
@@ -617,7 +617,7 @@ class ClientIntakeService:
             session.exec(
                 select(KycEvidenceItem).where(
                     KycEvidenceItem.client_id == client_id,
-                    KycEvidenceItem.deleted_at.is_(None),
+                    col(KycEvidenceItem.deleted_at).is_(None),
                 )
             ).all()
         )
@@ -763,7 +763,7 @@ class ClientIntakeService:
                 select(KycEvidenceItem).where(
                     KycEvidenceItem.client_id == client_id,
                     KycEvidenceItem.required_for_action == action.strip().lower(),
-                    KycEvidenceItem.deleted_at.is_(None),
+                    col(KycEvidenceItem.deleted_at).is_(None),
                 )
             ).all()
         )

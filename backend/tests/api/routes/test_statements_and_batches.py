@@ -2,6 +2,7 @@ import uuid
 from datetime import date
 from decimal import Decimal
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
@@ -134,6 +135,7 @@ def test_invoice_batch_monthly_uniqueness(
     assert "already exists" in r_dup.json()["detail"]
 
 
+@pytest.mark.usefixtures("stub_pdf_rasterizer")
 def test_document_job_async_contract(
     client: TestClient, superuser_token_headers: dict[str, str]
 ) -> None:

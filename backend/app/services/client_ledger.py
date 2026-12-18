@@ -239,7 +239,7 @@ class ClientLedgerService:
         client = session.exec(
             select(Client).where(
                 Client.id == invoice_in.client_id,
-                Client.deleted_at.is_(None),
+                col(Client.deleted_at).is_(None),
             )
         ).first()
         if not client:
@@ -249,7 +249,7 @@ class ClientLedgerService:
             policy = session.exec(
                 select(Policy).where(
                     Policy.id == policy_id,
-                    Policy.deleted_at.is_(None),
+                    col(Policy.deleted_at).is_(None),
                 )
             ).first()
             if not policy:
@@ -651,10 +651,10 @@ class ClientLedgerService:
             select(Invoice)
             .where(
                 Invoice.client_id == client_id,
-                Invoice.deleted_at.is_(None),
+                col(Invoice.deleted_at).is_(None),
                 Invoice.status != InvoiceStatus.CANCELLED,
             )
-            .order_by(Invoice.date_issued.asc())
+            .order_by(col(Invoice.date_issued).asc())
         ).all()
 
         invoice_ids = [inv.id for inv in invoices]
@@ -662,10 +662,10 @@ class ClientLedgerService:
             allocations = session.exec(
                 select(PaymentAllocation)
                 .where(
-                    PaymentAllocation.invoice_id.in_(invoice_ids),
+                    col(PaymentAllocation.invoice_id).in_(invoice_ids),
                     PaymentAllocation.status == PaymentAllocationStatus.ACTIVE,
                 )
-                .order_by(PaymentAllocation.allocated_at.asc())
+                .order_by(col(PaymentAllocation.allocated_at).asc())
             ).all()
         else:
             allocations = []
@@ -673,7 +673,7 @@ class ClientLedgerService:
         active_unallocated_payments = session.exec(
             select(PaymentRecord).where(
                 PaymentRecord.client_id == client_id,
-                PaymentRecord.deleted_at.is_(None),
+                col(PaymentRecord.deleted_at).is_(None),
                 PaymentRecord.status == PaymentStatus.ACTIVE,
                 PaymentRecord.unallocated_amount > Decimal("0.00"),
             )
@@ -782,7 +782,7 @@ class ClientLedgerService:
         risk_notes = session.exec(
             select(RiskNote).where(
                 col(RiskNote.id).in_(requested_ids),
-                RiskNote.deleted_at.is_(None),
+                col(RiskNote.deleted_at).is_(None),
             )
         ).all()
         if len(risk_notes) != len(requested_ids):
@@ -794,7 +794,7 @@ class ClientLedgerService:
         policies = session.exec(
             select(Policy).where(
                 col(Policy.id).in_(policy_ids),
-                Policy.deleted_at.is_(None),
+                col(Policy.deleted_at).is_(None),
             )
         ).all()
         policy_client_by_id = {p.id: p.client_id for p in policies}
@@ -830,7 +830,7 @@ class ClientLedgerService:
                 invoice_id=invoice.id,
                 risk_note_id=rn.id,
                 amount=rn.total_amount,
-                description=f"{rn.transaction_type} - RN {rn.risk_note_number}",
+                description=f"{rn.transaction_type.value} - RN {rn.risk_note_number}",
             )
             session.add(InvoiceLineItem.model_validate(line_item_in))
 
@@ -846,13 +846,13 @@ class ClientLedgerService:
             func.coalesce(func.sum(Invoice.total_amount), Decimal("0.00")),
             func.coalesce(func.sum(Invoice.balance_due), Decimal("0.00")),
         ).where(
-            Invoice.deleted_at.is_(None),
+            col(Invoice.deleted_at).is_(None),
             Invoice.status != InvoiceStatus.CANCELLED,
         )
         pmt_stmt = select(
             func.coalesce(func.sum(PaymentRecord.unallocated_amount), Decimal("0.00"))
         ).where(
-            PaymentRecord.deleted_at.is_(None),
+            col(PaymentRecord.deleted_at).is_(None),
             PaymentRecord.status == PaymentStatus.ACTIVE,
         )
         if client_id is not None:

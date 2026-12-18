@@ -22,11 +22,100 @@ import {
 } from "@/components/ui/select"
 import useCustomToast from "@/hooks/useCustomToast"
 import { useDocumentPdfExport } from "@/hooks/useDocumentJobs"
+import { useDocuments } from "@/hooks/useDocuments"
+import { usePolicies } from "@/hooks/usePolicies"
+import { useRenewals } from "@/hooks/useRenewals"
 import { formatCurrency } from "@/utils"
+import { ConfirmCommission } from "./ConfirmCommission"
 
 interface DirectSettlementAndCommissionTabProps {
   mode: "direct" | "commissions"
   clientMap: Map<string, string>
+}
+
+function RenewalReceiptPicker({
+  clientId,
+  insurerId,
+  onChange,
+}: {
+  clientId: string
+  insurerId: string
+  onChange: (id: string) => void
+}) {
+  const [policyId, setPolicyId] = useState("")
+  const [renewalId, setRenewalId] = useState("")
+  const { data: policies } = usePolicies(clientId)
+  const { data: renewals } = useRenewals(policyId || undefined)
+  const { data: documents } = useDocuments(renewalId, "Renewal")
+  return (
+    <div className="col-span-full grid gap-2">
+      <label>
+        Renewal payment
+        <select
+          className="w-full rounded border bg-background p-2"
+          value={policyId}
+          onChange={(e) => {
+            setPolicyId(e.target.value)
+            setRenewalId("")
+            onChange("")
+          }}
+        >
+          <option value="">No renewal selected</option>
+          {policies?.data
+            .filter((p) => p.product?.insurer_id === insurerId)
+            .map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.policy_number}
+              </option>
+            ))}
+        </select>
+      </label>
+      {policyId && (
+        <select
+          aria-label="Renewal period"
+          className="rounded border bg-background p-2"
+          value={renewalId}
+          onChange={(e) => {
+            setRenewalId(e.target.value)
+            onChange("")
+          }}
+        >
+          <option value="">Select renewal period</option>
+          {renewals?.data
+            .filter(
+              (r) =>
+                r.policy_id === policyId &&
+                r.status !== "completed" &&
+                r.status !== "cancelled",
+            )
+            .map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.renewal_period_start} – {r.renewal_period_end}
+              </option>
+            ))}
+        </select>
+      )}
+      {renewalId && (
+        <select
+          key={renewalId}
+          aria-label="Verified insurer receipt"
+          className="rounded border bg-background p-2"
+          onChange={(e) => onChange(e.target.value)}
+        >
+          <option value="">Select the insurer receipt on file</option>
+          {documents?.data
+            .filter((d) => d.document_type === "insurer_receipt")
+            .map((d) => (
+              <option key={d.id} value={d.id}>
+                {String(
+                  d.doc_metadata?.filename ?? d.file_path.split("/").pop(),
+                )}
+              </option>
+            ))}
+        </select>
+      )}
+    </div>
+  )
 }
 
 export function DirectSettlementAndCommissionTab({
@@ -46,6 +135,7 @@ export function DirectSettlementAndCommissionTab({
 
   const [rcpClientId, setRcpClientId] = useState("")
   const [rcpInsurerId, setRcpInsurerId] = useState("")
+  const [receiptEvidence, setReceiptEvidence] = useState("")
   const [rcpRef, setRcpRef] = useState("")
   const [rcpAmount, setRcpAmount] = useState("25000.00")
 
@@ -109,6 +199,7 @@ export function DirectSettlementAndCommissionTab({
             client_id: rcpClientId,
             insurer_id: rcpInsurerId,
             reference: rcpRef.trim(),
+            evidence_document_id: receiptEvidence || null,
             payment_date: todayStr,
             amount: rcpAmount,
           },
@@ -117,6 +208,8 @@ export function DirectSettlementAndCommissionTab({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["direct-receipts"] })
       setRcpRef("")
+      setRcpClientId("")
+      setReceiptEvidence("")
       showSuccessToast(
         "Direct insurer payment recorded (zero agency cash impact).",
       )
@@ -269,7 +362,10 @@ export function DirectSettlementAndCommissionTab({
             <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <Select
                 value={rcpClientId}
-                onValueChange={(v) => setRcpClientId(v ?? "")}
+                onValueChange={(v) => {
+                  setRcpClientId(v ?? "")
+                  setReceiptEvidence("")
+                }}
               >
                 <SelectTrigger className="h-8 text-xs">
                   <SelectValue placeholder="Client..." />
@@ -284,7 +380,10 @@ export function DirectSettlementAndCommissionTab({
               </Select>
               <Select
                 value={rcpInsurerId}
-                onValueChange={(v) => setRcpInsurerId(v ?? "")}
+                onValueChange={(v) => {
+                  setRcpInsurerId(v ?? "")
+                  setReceiptEvidence("")
+                }}
               >
                 <SelectTrigger className="h-8 text-xs">
                   <SelectValue placeholder="Insurer..." />
@@ -297,6 +396,14 @@ export function DirectSettlementAndCommissionTab({
                   ))}
                 </SelectContent>
               </Select>
+              {rcpClientId && rcpInsurerId && (
+                <RenewalReceiptPicker
+                  key={rcpClientId + rcpInsurerId}
+                  clientId={rcpClientId}
+                  insurerId={rcpInsurerId}
+                  onChange={setReceiptEvidence}
+                />
+              )}
               <Input
                 value={rcpRef}
                 onChange={(e) => setRcpRef(e.target.value)}
@@ -649,6 +756,15 @@ export function DirectSettlementAndCommissionTab({
                   {formatCurrency(Number(e.withholding_tax ?? 0))}
                 </div>
               </div>
+              {e.earning_condition === "on_insurer_confirmation" &&
+                !e.earned_date && (
+                  <ConfirmCommission id={e.id} policyId={e.policy_id} />
+                )}
+              {e.confirmation_reference && (
+                <p>
+                  Confirmed {e.earned_date} · {e.confirmation_reference}
+                </p>
+              )}
             </div>
           ))}
         </CardContent>
