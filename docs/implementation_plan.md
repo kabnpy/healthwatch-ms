@@ -1,96 +1,95 @@
-# Agency workspace implementation plan
+# HealthWatch MS v1 implementation plan
 
-**Start with Phase 1.** Deliver a working manual application for one Kenyan agency per installation. The first useful demonstration is a genuine takeover and expiry queue. The release candidate must also handle new business, renewals, money, claims and recovery. Use synthetic records throughout development.
-
-The [product specification](01_product_specs.md) defines the behaviour. The [release checklist](release_checks.md) supplies the R1–R9 acceptance scenarios. [ADR 0007](adr/0007-agency-workflows.md) resolves earlier design conflicts. This plan sets build order and completion criteria. No phase is signed off by this document.
+Delivery order for the [frozen specification](01_product_specs.md). The [release checks](release_checks.md) define acceptance, including the five connected journeys. Reuse notes reflect repository inspection at `2641bd2`, not release certification. Preserve working paths and extend them where checks expose gaps. No phase is signed off here.
 
 ## Priorities and dependencies
 
-| Phase | Priority | Deliverable | Requires | Checks closed |
-| --- | --- | --- | --- | --- |
-| 1 | P0 | A clean installation and controlled staff access | Existing test isolation | R1 |
-| 2 | P0 | Client intake, relationships and KYC controls | 1 | R2 |
-| 3 | P0 | Confirmed terms and safe portfolio migration | 2 | R4 coverage cases, pending financial checks |
-| 4 | P1 | Expiry desk and assigned renewal work | 3 | R5 |
-| 5 | P1 | Direct placement and optional quotations | 3 | R3 |
-| 6 | P0 | Settlement, corrections and commissions | 3 | R7 and remaining R4 checks |
-| 7 | P1 | Complete manual renewal and claim servicing | 4, 5, 6 | R6, R8 |
-| 8 | Release gate | Reproducible installation, recovery and release evidence | 1–7 | R9 and regression of R1–R8 |
+| Phase | Priority | Deliverable | Requires | Exit checks | Reports delivered |
+| --- | --- | --- | --- | --- | --- |
+| 1 | P0 | Clean installation and controlled staff access | Existing test isolation | R1 | — |
+| 2 | P0 | Client intake, relationships and KYC | 1 | R2 | — |
+| 3 | P0 | Confirmed policy terms and safe portfolio migration | 2 | R4a–b | T2 policy register |
+| 4 | P1 | Expiry desk and shared operational work queue | 3 | R5a–b | T6 renewal performance |
+| 5 | P1 | Direct placement, quotations and new business | 3 | R3 | T1 business production, T7 quotation conversion |
+| 6 | P0 | Settlement, corrections and commission reconciliation | 3 | R4c, R7a, R7b | T3 premium ageing, T4 payments, T5 commissions, T2 paid amounts |
+| 7 | P1 | Complete manual renewals and claims servicing | 4, 5, 6 | R6, R8 | T8 claims, T1 and T6 outcomes |
+| 8 | Release gate | Installation, recovery and release verification | 1–7 | R9 and regression of R1–R8 | T1–T8 verified together |
 
-P0 protects access, coverage and money. P1 completes the staff workflows. **Both are required for release.** For a single developer, work in table order to demonstrate portfolio management early. After Phase 3, phases 4–6 can proceed independently. Prioritise Phase 6 if capacity is constrained by financial risk. Keep one shared definition of a term, a reviewed offer and a settlement across these phases.
+P0 protects access, coverage and money. P1 completes staff workflows. Both are mandatory. Work in table order for a solo implementation. After Phase 3, phases 4–6 can proceed independently using the same term references and synthetic examples. Prioritise Phase 6 when financial integrity is at risk.
 
-Begin checking carrier mandates and deployment requirements in Phase 1. An unresolved permission keeps the affected live action disabled. Development with synthetic data can continue. No duration estimates are assumed.
+Each phase owns its staff interface, permissions, audit history, rejected actions, documents and reports. Include preview and issued versions for documents, filters, CSV, print and applicable cutoffs for reports. Verify locally available behaviour first. Where a check spans phases, use fixtures for downstream inputs, then repeat against the integrated workflow before release. No phase depends on a later one to begin.
 
-## Phase 1 — Start an agency from an empty installation
+## Phase 1 — Clean installation and controlled staff access
 
-1. Install from a clean database without demo data. Set agency name, contacts, numbering, reminder lead time, insurers and enabled products.
-2. Apply that identity to screens, correspondence and newly issued documents. Preserve previously issued versions.
-3. Exercise solo administration, separate agent and finance roles, sensitive-file access and staff deactivation. Apply permissions in the API as well as the interface.
-
-**Done when** R1 passes twice with distinct agency identities on separate installations. A disabled user loses access, an agent cannot perform a finance-only operation, and a reprinted document retains its original identity. Record the setup steps and the access test results.
+**Reuse.** Login, user administration, [role dependencies](../backend/app/api/deps.py), catalog screens, document jobs and rendering. Existing development startup seeds data and some screens and templates contain fixed branding.
 
 **First implementation slice.** Start without seed data, save one agency profile, restart, and generate one branded document. Test that another staff member cannot change the profile without permission. Then inventory remaining hard-coded names and templates.
 
-## Phase 2 — Onboard a client once
+**Finish.** Separate clean installation from opt-in demo setup. Give administrators control of the settings in [§1](01_product_specs.md#1-purpose-and-boundaries) and access to staff, insurer, product and schedule management. Apply branding and numbering to shared output paths. Verify deactivation, sensitive-file controls, KES formatting and Nairobi business dates against UTC audit records. Identify deployment-specific approvals in parallel without enabling live operation.
 
-1. Separate the primary client from policyholder, insured, contact, payer and interested party. Link people and companies without shared balances or inherited permissions.
-2. Provide a previewable, repeatable client import with stable source identifiers, duplicate review and row-level errors. Leave policy dates and opening balances to phases 3 and 6.
-3. Record the purpose of collection, applicable evidence checklist, reviewer, verification result and expiry. Assign follow-up for missing evidence. Enforce mandatory checks at the protected action, including direct API calls.
+**Done when** R1a–b pass on two independently configured installations. Preserve setup instructions, access results and an issued document that survives a branding change.
 
-**Done when** R2 passes. Import the same person, company and director relationship twice without duplication. Show independent access and balances. A missing required item blocks the restricted action, creates one follow-up and permits the action only after verification. An imported record never counts as verified by itself.
+## Phase 2 — Client intake, relationships and KYC
 
-## Phase 3 — Make coverage reliable on any date
+**Reuse.** Client APIs, portfolio tabs, document storage, activities and search. Separate contact information from verified evidence.
 
-1. Introduce confirmed policy terms independently of Risk Notes. Preserve identifier history and link successor policies when the carrier changes. Keep a future term separate from current cover.
-2. Add takeover and effective-dated endorsements, cancellation and reinstatement. Preserve gaps. Emit the change reference, effective date and amount needed for Phase 6. Taking over an existing policy must not issue a new debit or slip.
-3. Migrate in a rehearsal database. Backfill only evidenced periods, record provenance and queue conflicting or unknown dates. Compare old and new results on a fixed set of dates before switching portfolio, dashboard and renewal reads together. Rehearse rollback.
+**Finish.** Let staff enter an enquiry, link individuals and companies in distinct roles, preview imports, resolve duplicates, inspect history and balances, and review KYC files. Enforce required checks on protected actions. Record actionable follow-ups for the Phase 4 queue. Keep relationships and checklists simple. Reuse the document vault for evidence. No generated output is due in this phase.
 
-**Done when** R4's one-day, family medical, domestic, future term and carrier-switch cases pass on the day before, first day, last day and day after cover. A medical term has no slip. A cancellation gap stays visible after reinstatement. Every migrated record has a source or a review task. Repeating migration produces no duplicates and every projection difference is explained. Keep R4 open for debit, credit and refund verification.
+**Done when** R2a–b pass, including repeat imports, denied access and evidence expiry. Demonstrate an outstanding item before verification and its resolution afterwards. Retest placement enforcement in Phase 5.
 
-## Phase 4 — Give agents a daily work queue
+## Phase 3 — Confirmed policy terms and safe portfolio migration
 
-1. Derive expiries from the confirmed terms. Implement the product renewal default, policy override, lead time, owner, next action, due date, filters and reassignment.
-2. Keep non-renewable expiries visible without creating routine work. Allow early manual initiation and preserve the existing version checks. Test duplicate creation separately from concurrent edits.
+**Reuse.** Policy and vehicle creation, Risk Note revisions and endorsement calculations in [PolicyService](../backend/app/services/policy.py). Its anniversary fallback conflicts with [ADR 0007](adr/0007-agency-workflows.md).
 
-**Done when** R5 passes for overdue, 0, 30, 31, 60, 61 and 90 days. Reassignment preserves history. Opening the queue twice creates no cases. Two concurrent starts against PostgreSQL produce one open case, and a stale update returns HTTP 409. An agent can take over a policy in Phase 3 and find the correct next action here.
+**Finish.** Let staff register or take over business, see cover on a chosen date, change terms, cancel, reinstate and link carrier switches. Make confirmed PolicyTerm records authoritative. Retain applicable immutable Risk Notes. Backfill evidenced periods with provenance, queue ambiguous dates and compare projections before switching portfolio, dashboard and expiry reads together. Preserve references and amounts for Phase 6. Deliver T2 with unknown payments clearly distinguished from zero.
 
-## Phase 5 — Place business through any supported entry path
+**Done when** R4a–b pass, including repeatable migration, rollback, historical comparisons and coverage boundaries. Keep the financial effects open under R4c.
 
-1. Complete direct placement without a fictional quote. Support competing carrier offers with original documents and authorised calculations with published rate versions.
-2. Preserve offer revisions, validity, client instructions and the accepted version. Require reconfirmation after a material change. Keep insurer acceptance separate from the client's request.
-3. Exercise motor valuation and fixed third-party tariffs, domestic components, medical members and benefits, and a product without an executable tariff.
+## Phase 4 — Expiry desk and shared operational work queue
 
-**Done when** R3 passes through the staff interface. A valuation change leaves the original quote readable and blocks use of its old acceptance. The accepted offer reaches the correct term without re-entry. An inclusive carrier total is unchanged, unknown components remain unknown, and rerunning a published calculation reproduces its itemised amount to the cent.
+**Reuse.** Dashboard, renewal horizon, activity timeline, version checks and [competing-edit test](../scripts/test-renewal-postgres.sh). Duplicate initiation needs its own race test.
 
-## Phase 6 — Reconcile money without changing history
+**Finish.** Give staff one filterable queue with configurable reminders, product and policy eligibility, assignment, next actions, dates and reassignment history. Support manual renewal starts. Show T6 from eligible expiries and recorded outcomes. Use existing files and follow-ups here. No new document is required. Connect later sources as they land. Reminders stay internal.
 
-1. Record the creditor, recipient, reference, verification and transaction. Separate direct insurer settlement from agency cash. Match prepayments once, enforce allocation bounds under lock and reject cross-client or duplicate credit.
-2. Add dated reversals, credits, refunds, opening balances and statement cutoffs. Connect Phase 3 changes to their financial consequences. Reconcile batches and exports without duplicate debits.
-3. Separate expected, earned, received and reversed commission by carrier and term. Exercise authorised synthetic schedules and withholding rules. Keep financing commitments separate from disbursements. Disable unsupported collection or financing paths.
+**Done when** R5a–b pass for expiry and available tasks, with fixtures for remaining categories. Demonstrate a takeover appearing once under the correct owner and one open case after concurrent starts.
 
-**Done when** R7 produces outstanding KES 40,000 after a screenshot, 25,000 after the first receipt and zero after the second and its replay. Agency cash remains zero. A next-day reversal restores KES 25,000 without changing yesterday's statement. Concurrent allocations cannot overspend. A prior receipt cannot earn a new term's commission. Endorsement debits, cancellation credits and refunds reconcile to the exported totals, closing R4.
+## Phase 5 — Direct placement, quotations and new business
 
-## Phase 7 — Complete the manual servicing journey
+**Reuse.** Catalog, versioned rate tables, persisted calculations, policy creation and document renderer. A calculation alone does not represent a client-accepted offer.
 
-1. Build on the existing evidence history. Compare the expiring and proposed terms field by field, including omissions. Preserve exceptions and negotiations. Render the reviewed invitation and record delivery separately. A revision invalidates earlier acceptance.
-2. Accept independently arriving facts without bypassing prerequisites. On completion, link verified settlement, insurer confirmation and exact dates. Retrying produces one successor term and only the required billing documents and slips.
-3. Attach a claim to the term at loss. Track owner, next action, evidence and outcome. Surface authorised claim history at renewal. Allow closure without motor-specific steps.
+**Finish.** Support direct instructions, competing external quotations and local motor pricing. Compare and negotiate immutable revisions, produce branded quotations and convert acceptance into a placement request. Track pending confirmation, then register cover once. Deliver T1 and T7. Expose undecided quotes and unconfirmed placements to the queue. Keep domestic and medical usable with external premiums.
 
-**Done when** R6 passes the [HealthWatch case](release_checks.md#healthwatch-case) and the second-carrier variant, including the unchanged offer, negotiated phone or email exception, wrong-client attachment, missing evidence, medical renewal and lost case. A screenshot cannot complete a renewal. R8 passes for a prior-term claim. Restricted staff cannot retrieve medical information through search, export, API or file URL. Record the issued invitation, final term and reconciled statement as evidence.
+**Done when** R3a–b and the R2 placement restriction pass. Demonstrate all three paths, a revised valuation and a tariff-free placement. Reconcile reports to offers and confirmed transactions. Verify settlement separately in J2.
 
-## Phase 8 — Prove the release can be installed and recovered
+## Phase 6 — Settlement, corrections and commission reconciliation
 
-1. Freeze a candidate revision. Run R1–R8 as a solo agent and with separated roles. Run R9 on a clean installation and an upgrade from the previous schema.
-2. Restore both PostgreSQL and document storage. Compare counts, balances and document contents, retry interrupted jobs, verify permissions and rehearse rollback. Document setup, upgrade and recovery.
-3. Review [live deployment requirements](01_product_specs.md#8-live-deployment) for the intended agency, including carrier authority, sensitive data, retention, incident handling and financial rules.
+**Reuse.** [Client ledger](../backend/app/services/client_ledger.py), payment and allocation locks, invoices, statement snapshots and CSV utility. Current reversal paths mutate status. [CommissionService](../backend/app/services/commission.py) provides schedules and calculations with policy-level receipt checks. Extend these foundations to transaction-level history.
 
-**Portfolio release done when** all technical R1–R9 scenarios pass with synthetic data on the same candidate. Another operator can install, demonstrate and restore it using the published instructions. No unresolved defect permits unauthorised access, invented cover, duplicate issuance, financial imbalance or lost history.
+**Premium workflow.** Finance records obligations and direct insurer confirmations, verifies proof, matches partial or unapplied payments and resolves overdue items. Implement dated corrections, reversals and cutoff reconstruction. Issue authorised invoices or debit notes, credit notes, direct settlement confirmations and client statements. Feed verification and arrears work to the queue. Complete T2 paid amounts, T3 and T4.
 
-**Live deployment done when** the technical release passes and the intended agency has documented applicable approvals, operating rules and responsible owners. Record any disabled features explicitly. A successful demonstration alone cannot clear this gate.
+**Commission workflow.** Finance must reconcile an insurer payment of KES 85,000 covering 17 policies under [R7b](release_checks.md#r7b--monthly-commission-reconciliation). Configure arrangements, recognise individual entitlements and record actual deductions. Attach a statement, allocate one insurer payment manually across terms and investigate differences. Deliver T5 with monthly reconciliation, partial payments, ageing, adjustments and reversals. Keep commission receipts separate from premium obligations.
 
-## Evidence required to close a phase
+**Done when** R4c, R7a and R7b each pass. Require independent evidence for the KES 40,000 premium case and the commission case. Reconcile source rows, historical statements and T2–T5. No agency cash collection, remittance, financing or monthly billing work is required.
 
-For each check, record the phase, R identifier, commit, environment, role, fixture, expected and observed outcome, evidence link and outstanding defect. Mark it **open**, **blocked** or **passed**. A failed prerequisite reopens dependent checks affected by the change.
+## Phase 7 — Complete manual renewals and claims servicing
+
+**Reuse.** [Renewal decisions](../backend/app/services/renewal.py), evidence uploads, premium review, staged transitions and [claim APIs](../backend/app/api/routes/claims.py). The current screen records external invitations. Its receipt milestone does not post settlement. Extend the manual path instead of assuming these steps complete it.
+
+**Finish.** Compare cover field by field, preserve negotiations and generate the reviewed invitation. Record actual communication and independently arriving milestones. Link Phase 6 settlement and issue the confirmed successor and applicable documents once. Complete T1 and T6 outcomes. Build the claims workspace with follow-up and closure, term-at-loss history and T8. Connect all remaining queue sources and protect medical details.
+
+**Done when** R6 and R8 pass, including [HealthWatch](release_checks.md#healthwatch-case), the alternate carrier and medical variants. Trace the final invitation, instructions, settlement and dates. Repeat R5b with real workflow events on synthetic records. No extraction or specialised claims administration is required.
+
+## Phase 8 — Installation, recovery and release verification
+
+**Reuse.** Alembic migrations, isolated pytest, Vitest, PostgreSQL checks, deployment scripts, document snapshots and [development instructions](../development.md). They provide components of a recovery rehearsal.
+
+**Finish.** Freeze a candidate. Give an independent operator the installation, upgrade, backup and recovery instructions and a separate synthetic demonstration dataset. Exercise empty and populated screens, resolve usability blockers, restore database and files, replay failed jobs and verify every document and report.
+
+**Done when** R9a–c and all five journeys pass on the same candidate under the applicable roles. Record the technical release decision separately from approval for live use under [§8](01_product_specs.md#8-live-deployment). An unresolved deployment permission keeps the affected live action disabled.
+
+## Phase verification
+
+Use the [acceptance record](release_checks.md) for each exit. Reopen affected checks when a dependency regresses.
 
 - Run relevant automated tests, lint and frontend type checking. Add regression coverage for changed rules and rejected actions. Track existing backend type errors separately and introduce no new ones.
 - For schema or concurrency changes, verify a fresh PostgreSQL deployment and upgrade with representative synthetic history. The [existing PostgreSQL check](../scripts/test-renewal-postgres.sh) covers migration, renewal evidence and competing edits. Extend coverage for new races.
@@ -98,4 +97,4 @@ For each check, record the phase, R identifier, commit, environment, role, fixtu
 
 ## After the manual release
 
-Prioritise selectable-text insurer PDF ingestion. Require a working manual fallback, document provenance, review of uncertain matches and explicit agent confirmation even when no differences are found. Keep website integration, automated sending, OCR, external AI and shared hosting outside the release path.
+Insurer PDF extraction remains first. Apply the [freeze and exclusions](01_product_specs.md#9-scope-exclusions) to all other requests. Do not schedule removal or certification of isolated deferred features.
