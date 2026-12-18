@@ -7,6 +7,7 @@ from app.api.deps import AgentUser, CurrentUser, SessionDep
 from app.models import (
     RenewalBindCalculation,
     RenewalCreate,
+    RenewalDecision,
     RenewalHorizonResponse,
     RenewalPublic,
     RenewalsPublic,
@@ -157,3 +158,11 @@ def bind_calculation(
         )
     except RenewalError as exc:
         _raise_http_for_renewal_error(exc)
+
+
+@router.get("/{id}/decisions", response_model=list[RenewalDecision])
+def read_renewal_decisions(
+    id: uuid.UUID, session: SessionDep, _current_user: CurrentUser
+) -> Any:
+    """Read immutable versions of terms and evidence in decision order."""
+    return RenewalService.get_decisions(session=session, renewal_id=id)

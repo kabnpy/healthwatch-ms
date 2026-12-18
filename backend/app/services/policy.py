@@ -610,6 +610,8 @@ class PolicyService:
         session: Session,
         policy_id: uuid.UUID,
         calculation_id: uuid.UUID | None = None,
+        coverage_start: date,
+        coverage_end: date,
         fallback_total: Decimal | None = None,
         created_by_id: uuid.UUID | None = None,
         commit: bool = False,
@@ -617,8 +619,7 @@ class PolicyService:
         """
         Bind a successor RiskNote on Renewal completion for non-Medical policies.
 
-        Resolves the prior ISSUED RiskNote, derives the next annual coverage period
-        (with leap-year Feb 28 handling), loads PremiumCalculation when present,
+        Resolves the prior ISSUED RiskNote, uses the reviewed renewal period, loads PremiumCalculation when present,
         skips Medical policies (ADR-0001), and serializes fallback financial_breakdown
         as Decimal strings via to_numeric_dict.
         """
@@ -631,10 +632,6 @@ class PolicyService:
             session=session, policy_id=policy.id
         )
         prior_note = active_notes[0] if active_notes else None
-
-        coverage_start, coverage_end = calculate_annual_renewal_period(
-            prior_note.coverage_end if prior_note else None
-        )
 
         from app.models import PremiumCalculation
 

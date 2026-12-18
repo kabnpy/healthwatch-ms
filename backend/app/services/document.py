@@ -215,11 +215,18 @@ class DocumentService:
         storage_provider: StorageProvider = storage,
     ) -> Document:
         """Delete a Document record and its physical file, enforcing ADR-0006."""
-        db_document = session.get(Document, document_id)
+        db_document = session.get(Document, document_id, with_for_update=True)
         if not db_document:
             raise DocumentNotFoundError("Document not found")
 
-        from app.models import DocumentJob, IPFAgreement, PaymentRecord
+        from app.models import DocumentJob, IPFAgreement, PaymentRecord, RenewalDecision
+
+        if session.exec(
+            select(RenewalDecision).where(RenewalDecision.document_id == document_id)
+        ).first():
+            raise DocumentConflictError(
+                "Cannot delete evidence used in a renewal decision"
+            )
 
         if session.exec(
             select(DocumentJob).where(DocumentJob.document_id == document_id)

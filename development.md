@@ -36,8 +36,9 @@ bun run logs
 ```bash
 bun run dev:backend       # Run FastAPI dev server natively
 bun run dev:frontend      # Run Vite dev server natively
-bun run test              # Run backend pytest + frontend vitest suites (auto-starts DB if stopped)
-bun run test:backend      # Run backend pytest suite
+bun run test              # Run backend pytest + frontend vitest suites
+bun run test:backend      # Run pytest on a fresh in-memory SQLite database
+bash scripts/test-renewal-postgres.sh # Test migrations and conflicting writes in disposable PostgreSQL 17
 bun run test:frontend     # Run frontend vitest suite
 bun run test:e2e          # Run Playwright E2E suite
 bun run typecheck         # Run frontend TypeScript compiler check
@@ -52,6 +53,12 @@ bun run clean             # Remove Python caches and frontend build artifacts
 ```
 
 ---
+
+## Renewal upgrade
+
+Apply `bun run migrate` before using the evidence workflow. Migration `84ad575ef310` adds an empty decision history. It never infers review or payment from legacy statuses. For an open legacy case at client invitation or payment, reopen the terms, confirm the insurer evidence and record the receipt again before completing. This records verification and makes no ledger posting. Completed historical cases remain unchanged. Back up the database and document storage before upgrades.
+
+The PostgreSQL check needs the backend virtual environment, OpenSSL and Podman or Docker. It uses a random localhost port and a fresh ephemeral database. Ordinary pytest never resets the configured application database.
 
 ## Container Files
 

@@ -2755,6 +2755,42 @@ export type RenewalCreate = {
 };
 
 /**
+ * RenewalDecision
+ */
+export type RenewalDecision = {
+    /**
+     * Renewal Id
+     */
+    renewal_id: string;
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Stage
+     */
+    stage: string;
+    /**
+     * Actor Id
+     */
+    actor_id?: string | null;
+    /**
+     * Document Id
+     */
+    document_id?: string | null;
+    /**
+     * Recorded At
+     */
+    recorded_at?: string;
+    /**
+     * Details
+     */
+    details: {
+        [key: string]: unknown;
+    };
+};
+
+/**
  * RenewalHorizonItem
  */
 export type RenewalHorizonItem = {
@@ -2900,6 +2936,22 @@ export type RenewalStatus = 'awaiting_carrier' | 'carrier_received' | 'client_in
  * RenewalTransition
  */
 export type RenewalTransition = {
+    /**
+     * Document Id
+     */
+    document_id?: string | null;
+    /**
+     * Confirmed
+     */
+    confirmed?: boolean;
+    /**
+     * Decision Note
+     */
+    decision_note?: string | null;
+    /**
+     * Proposed Premium
+     */
+    proposed_premium?: number | string | null;
     target_status: RenewalStatus;
     /**
      * Expected Version
@@ -5845,6 +5897,38 @@ export type renewalsBindCalculationResponses = {
 };
 
 export type renewalsBindCalculationResponse = renewalsBindCalculationResponses[keyof renewalsBindCalculationResponses];
+
+export type renewalsReadRenewalDecisionsData = {
+    body?: never;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/renewals/{id}/decisions';
+};
+
+export type renewalsReadRenewalDecisionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type renewalsReadRenewalDecisionsError = renewalsReadRenewalDecisionsErrors[keyof renewalsReadRenewalDecisionsErrors];
+
+export type renewalsReadRenewalDecisionsResponses = {
+    /**
+     * Response Renewals-Read Renewal Decisions
+     *
+     * Successful Response
+     */
+    200: Array<RenewalDecision>;
+};
+
+export type renewalsReadRenewalDecisionsResponse = renewalsReadRenewalDecisionsResponses[keyof renewalsReadRenewalDecisionsResponses];
 
 export type activitiesReadActivitiesData = {
     body?: never;

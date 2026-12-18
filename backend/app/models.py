@@ -5,7 +5,7 @@ from enum import Enum
 from typing import Any, Literal
 
 from pydantic import ConfigDict, EmailStr
-from sqlalchemy import JSON, Column, Numeric
+from sqlalchemy import JSON, Column, DateTime, Numeric
 from sqlmodel import Field, Relationship, SQLModel
 
 # ==========================================
@@ -900,7 +900,26 @@ class RenewalUpdate(SQLModel):
     notes: str | None = None
 
 
+class RenewalDecision(SQLModel, table=True):
+    renewal_id: uuid.UUID = Field(foreign_key="renewal.id", primary_key=True)
+    version: int = Field(primary_key=True)
+    stage: str
+    actor_id: uuid.UUID | None = Field(default=None, foreign_key="user.id")
+    document_id: uuid.UUID | None = Field(default=None, foreign_key="document.id")
+    recorded_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+    details: dict[str, Any] = Field(sa_column=Column(JSON, nullable=False))
+
+
 class RenewalTransition(SQLModel):
+    document_id: uuid.UUID | None = None
+    confirmed: bool = False
+    decision_note: str | None = Field(default=None, max_length=2000)
+    proposed_premium: Decimal | None = Field(
+        default=None, gt=0, max_digits=15, decimal_places=2
+    )
     target_status: RenewalStatus
     expected_version: int = 1
     agreed_premium: Decimal | None = None

@@ -7,6 +7,9 @@ from sqlmodel import Session, col, func, select
 
 from app.models import (
     Client,
+    Document,
+    DocumentEntityType,
+    DocumentType,
     Invitation,
     InvitationCreate,
     Policy,
@@ -14,6 +17,7 @@ from app.models import (
     Renewal,
     RenewalBindCalculation,
     RenewalCreate,
+    RenewalDecision,
     RenewalHorizonItem,
     RenewalHorizonResponse,
     RenewalPublic,
@@ -74,6 +78,7 @@ ALLOWED_TRANSITIONS: dict[RenewalStatus, set[RenewalStatus]] = {
         RenewalStatus.CANCELLED,
     },
     RenewalStatus.PAID: {
+        RenewalStatus.CHANGES_REQUESTED,
         RenewalStatus.COMPLETED,
         RenewalStatus.CANCELLED,
     },
@@ -86,11 +91,18 @@ TERMINAL_STATUSES = (RenewalStatus.COMPLETED, RenewalStatus.CANCELLED)
 
 class RenewalService:
     @staticmethod
-    def _get_active_renewal_row(*, session: Session, renewal_id: uuid.UUID) -> Renewal:
+    def _get_active_renewal_row(
+        *, session: Session, renewal_id: uuid.UUID, for_update: bool = False
+    ) -> Renewal:
         statement = select(Renewal).where(
             Renewal.id == renewal_id,
-            Renewal.deleted_at.is_(None),
+            col(Renewal.deleted_at).is_(None),
         )
+        if for_update:
+            # Refresh cached rows after waiting for another editor to commit.
+            statement = statement.with_for_update().execution_options(
+                populate_existing=True
+            )
         renewal = session.exec(statement).first()
         if not renewal:
             raise RenewalNotFoundError("Renewal not found")
@@ -112,7 +124,7 @@ class RenewalService:
             select(Renewal)
             .where(Renewal.policy_id == policy_id)
             .where(col(Renewal.status).notin_(TERMINAL_STATUSES))
-            .where(Renewal.deleted_at.is_(None))
+            .where(col(Renewal.deleted_at).is_(None))
         )
         return session.exec(statement).first()
 
@@ -125,7 +137,7 @@ class RenewalService:
             select(Renewal, Policy, Client.name)
             .join(Policy, Renewal.policy_id == Policy.id, isouter=True)  # type: ignore[arg-type]
             .join(Client, Policy.client_id == Client.id, isouter=True)  # type: ignore[arg-type]
-            .where(Renewal.deleted_at.is_(None))  # type: ignore[union-attr]
+            .where(col(Renewal.deleted_at).is_(None))
             .where(col(Renewal.status).notin_(TERMINAL_STATUSES))
             .order_by(Renewal.renewal_period_start.asc())  # type: ignore[attr-defined]
         )
@@ -152,7 +164,7 @@ class RenewalService:
             renewal_rows = session.exec(
                 select(Renewal)
                 .where(col(Renewal.policy_id).in_(policy_ids))
-                .where(Renewal.deleted_at.is_(None))  # type: ignore[union-attr]
+                .where(col(Renewal.deleted_at).is_(None))
             ).all()
             for renewal in renewal_rows:
                 renewals_by_policy.setdefault(renewal.policy_id, []).append(renewal)
@@ -202,11 +214,13 @@ class RenewalService:
         bucket_31_60.sort(key=lambda x: x.days_left)
         bucket_61_90.sort(key=lambda x: x.days_left)
 
-        return RenewalHorizonResponse(
-            overdue=overdue,
-            bucket_0_30=bucket_0_30,
-            bucket_31_60=bucket_31_60,
-            bucket_61_90=bucket_61_90,
+        return RenewalHorizonResponse.model_validate(
+            {
+                "overdue": overdue,
+                "0_30": bucket_0_30,
+                "31_60": bucket_31_60,
+                "61_90": bucket_61_90,
+            }
         )
 
     @staticmethod
@@ -219,13 +233,13 @@ class RenewalService:
         status: RenewalStatus | None = None,
     ) -> list[Renewal]:
         """List non-deleted renewals with optional policy and status filtering."""
-        statement = select(Renewal).where(Renewal.deleted_at.is_(None))
+        statement = select(Renewal).where(col(Renewal.deleted_at).is_(None))
         if policy_id:
             statement = statement.where(Renewal.policy_id == policy_id)
         if status:
             statement = statement.where(Renewal.status == status)
         statement = (
-            statement.order_by(Renewal.renewal_period_start.desc())
+            statement.order_by(col(Renewal.renewal_period_start).desc())
             .offset(skip)
             .limit(limit)
         )
@@ -254,11 +268,15 @@ class RenewalService:
         renewal_in: RenewalCreate,
     ) -> Renewal:
         """Create a new renewal enforcing the single-active-renewal invariant."""
+        if renewal_in.renewal_period_end < renewal_in.renewal_period_start:
+            raise RenewalValidationError("Renewal end cannot precede its start.")
         policy = session.exec(
-            select(Policy).where(
+            select(Policy)
+            .where(
                 Policy.id == renewal_in.policy_id,
                 col(Policy.deleted_at).is_(None),
             )
+            .with_for_update()
         ).first()
         if not policy:
             raise RenewalNotFoundError("Policy not found")
@@ -279,6 +297,140 @@ class RenewalService:
         return db_renewal
 
     @staticmethod
+    def get_decisions(
+        *, session: Session, renewal_id: uuid.UUID
+    ) -> list[RenewalDecision]:
+        return list(
+            session.exec(
+                select(RenewalDecision)
+                .where(RenewalDecision.renewal_id == renewal_id)
+                .order_by(col(RenewalDecision.version))
+            ).all()
+        )
+
+    @staticmethod
+    def _record_decision(
+        session: Session,
+        renewal: Renewal,
+        action: RenewalTransition,
+        actor_id: uuid.UUID | None,
+    ) -> None:
+        target = action.target_status
+        note = (action.decision_note or "").strip()
+        required = {
+            RenewalStatus.CLIENT_INVITED: {
+                DocumentType.CARRIER_RENEWAL_NOTICE,
+                DocumentType.OTHER,
+            },
+            RenewalStatus.PAID: {DocumentType.INSURER_RECEIPT},
+            RenewalStatus.COMPLETED: {
+                DocumentType.POLICY_SCHEDULE,
+                DocumentType.COVER_NOTE,
+            },
+        }
+        if target in required:
+            if not action.confirmed or not action.document_id:
+                raise RenewalValidationError(
+                    "Select supporting evidence and confirm its review."
+                )
+            document = session.get(Document, action.document_id, with_for_update=True)
+            if (
+                not document
+                or document.entity_type != DocumentEntityType.RENEWAL
+                or document.entity_id != renewal.id
+                or document.document_type not in required[target]
+            ):
+                raise RenewalValidationError(
+                    "Evidence must match this renewal and the required document type."
+                )
+            if document.document_type == DocumentType.OTHER and not note:
+                raise RenewalValidationError(
+                    "Explain the alternative insurer evidence."
+                )
+        if target == RenewalStatus.PAID and not note:
+            raise RenewalValidationError(
+                "Record client instructions and the verified payment reference."
+            )
+        if target == RenewalStatus.CLIENT_INVITED:
+            proposed = (
+                action.proposed_premium
+                if action.proposed_premium is not None
+                else renewal.proposed_premium
+            )
+            agreed = (
+                action.agreed_premium
+                if action.agreed_premium is not None
+                else renewal.agreed_premium
+            )
+            if agreed is None:
+                agreed = proposed
+            if not proposed or proposed <= 0 or not agreed or agreed <= 0:
+                raise RenewalValidationError(
+                    "Record the proposed and reviewed premiums."
+                )
+            if (
+                proposed != agreed or renewal.status == RenewalStatus.CHANGES_REQUESTED
+            ) and not note:
+                raise RenewalValidationError(
+                    "Record the reason and insurer confirmation for revised terms."
+                )
+            if renewal.selected_calculation_id:
+                calc = session.get(PremiumCalculation, renewal.selected_calculation_id)
+                if (
+                    not calc
+                    or calc.policy_id != renewal.policy_id
+                    or calc.renewal_id not in (None, renewal.id)
+                    or calc.total_premium != agreed
+                ):
+                    raise RenewalValidationError(
+                        "The selected calculation must match the reviewed terms."
+                    )
+            renewal.proposed_premium = proposed
+            renewal.agreed_premium = agreed
+        elif (
+            action.agreed_premium is not None
+            and action.agreed_premium != renewal.agreed_premium
+        ):
+            raise RenewalValidationError("Change terms through a reviewed invitation.")
+        if target in {RenewalStatus.PAID, RenewalStatus.COMPLETED}:
+            prior = RenewalService.get_decisions(session=session, renewal_id=renewal.id)
+            if not any(
+                event.stage == RenewalStatus.CLIENT_INVITED.value for event in prior
+            ):
+                raise RenewalValidationError(
+                    "Reopen the terms for review before proceeding."
+                )
+            if target == RenewalStatus.COMPLETED and not any(
+                event.stage == RenewalStatus.PAID.value for event in prior
+            ):
+                raise RenewalValidationError("Payment verification is missing.")
+        session.add(
+            RenewalDecision(
+                renewal_id=renewal.id,
+                version=renewal.version + 1,
+                stage=target.value,
+                actor_id=actor_id,
+                document_id=action.document_id if target in required else None,
+                details={
+                    "note": note,
+                    "confirmed": action.confirmed,
+                    **renewal.model_dump(
+                        mode="json",
+                        include={
+                            "renewal_period_start",
+                            "renewal_period_end",
+                            "previous_premium",
+                            "proposed_premium",
+                            "agreed_premium",
+                            "selected_calculation_id",
+                            "carrier_document_key",
+                        },
+                    ),
+                },
+            )
+        )
+
+    @staticmethod
     def transition_renewal(
         *,
         session: Session,
@@ -288,7 +440,7 @@ class RenewalService:
     ) -> Renewal:
         """Transition a renewal to a new status under Optimistic Concurrency Control."""
         renewal = RenewalService._get_active_renewal_row(
-            session=session, renewal_id=renewal_id
+            session=session, renewal_id=renewal_id, for_update=True
         )
 
         if renewal.version != transition_in.expected_version:
@@ -306,18 +458,22 @@ class RenewalService:
                 f"Permitted: {[s.value for s in allowed]}"
             )
 
+        RenewalService._record_decision(
+            session, renewal, transition_in, current_user_id
+        )
         now = get_datetime_utc()
         renewal.status = target
         renewal.version += 1
 
-        if target == RenewalStatus.CARRIER_RECEIVED:
+        if target == RenewalStatus.CHANGES_REQUESTED:
+            renewal.invited_at = None
+            renewal.paid_at = None
+        elif target == RenewalStatus.CARRIER_RECEIVED:
             renewal.carrier_received_at = now
         elif target == RenewalStatus.CLIENT_INVITED:
             renewal.invited_at = now
         elif target == RenewalStatus.PAID:
             renewal.paid_at = now
-        if transition_in.agreed_premium is not None:
-            renewal.agreed_premium = transition_in.agreed_premium
 
         if target == RenewalStatus.COMPLETED:
             renewal.completed_at = now
@@ -330,6 +486,8 @@ class RenewalService:
                 session=session,
                 policy_id=renewal.policy_id,
                 calculation_id=renewal.selected_calculation_id,
+                coverage_start=renewal.renewal_period_start,
+                coverage_end=renewal.renewal_period_end,
                 fallback_total=fallback_total,
                 created_by_id=current_user_id,
                 commit=False,
@@ -356,7 +514,7 @@ class RenewalService:
     ) -> Renewal:
         """Update renewal metadata with OCC verification."""
         renewal = RenewalService._get_active_renewal_row(
-            session=session, renewal_id=renewal_id
+            session=session, renewal_id=renewal_id, for_update=True
         )
 
         if renewal.version != renewal_in.expected_version:
@@ -369,6 +527,17 @@ class RenewalService:
         update_data = renewal_in.model_dump(
             exclude_unset=True, exclude={"expected_version"}
         )
+        if renewal.status in TERMINAL_STATUSES or renewal.status in (
+            RenewalStatus.PAID,
+            RenewalStatus.CLIENT_INVITED,
+        ):
+            raise RenewalValidationError(
+                "Reviewed terms are locked. Request changes before revising."
+            )
+        if update_data.get("selected_calculation_id") is not None:
+            raise RenewalValidationError(
+                "Use bind-calculation to select a calculation."
+            )
         renewal.sqlmodel_update(update_data)
         renewal.version += 1
         session.add(renewal)
@@ -387,7 +556,7 @@ class RenewalService:
         from app.services.premium_calculation import PremiumCalculationService
 
         renewal = RenewalService._get_active_renewal_row(
-            session=session, renewal_id=renewal_id
+            session=session, renewal_id=renewal_id, for_update=True
         )
 
         if renewal.version != bind_in.expected_version:
@@ -397,6 +566,11 @@ class RenewalService:
                 provided_version=bind_in.expected_version,
             )
 
+        if renewal.status in TERMINAL_STATUSES or renewal.status in (
+            RenewalStatus.PAID,
+            RenewalStatus.CLIENT_INVITED,
+        ):
+            raise RenewalValidationError("Reviewed terms are locked.")
         calc = session.get(PremiumCalculation, bind_in.calculation_id)
         if not calc:
             raise RenewalNotFoundError("Premium calculation not found")
@@ -429,13 +603,23 @@ class RenewalService:
         user_id: uuid.UUID | None = None,
     ) -> Invitation:
         """Create a renewal invitation linked to an existing renewal and calculation."""
-        RenewalService._get_active_renewal_row(
-            session=session, renewal_id=invitation_in.renewal_id
+        renewal = RenewalService._get_active_renewal_row(
+            session=session, renewal_id=invitation_in.renewal_id, for_update=True
         )
         calculation = session.get(PremiumCalculation, invitation_in.calculation_id)
         if not calculation:
             raise RenewalNotFoundError("Premium calculation not found")
 
+        if (
+            renewal.status != RenewalStatus.CLIENT_INVITED
+            or renewal.selected_calculation_id != calculation.id
+            or calculation.policy_id != renewal.policy_id
+            or calculation.total_premium != renewal.agreed_premium
+            or session.get(RenewalDecision, (renewal.id, renewal.version)) is None
+        ):
+            raise RenewalValidationError(
+                "Invitation requires the reviewed calculation for this renewal."
+            )
         invitation_data = invitation_in.model_dump()
         db_invitation = Invitation(**invitation_data, created_by_id=user_id)
         session.add(db_invitation)
