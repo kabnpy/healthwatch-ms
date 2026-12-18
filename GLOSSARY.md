@@ -49,7 +49,7 @@ An immutable, versioned schedule of pricing brackets, minimum premiums, benefit 
 _Avoid_: Pricing config
 
 **PremiumCalculation**:
-A persisted, deterministic calculation run that evaluates an input snapshot against a published `RateTableVersion` and `StatutoryLevy` rules to produce itemized, fixed-point `Decimal` KES totals; the sole calculation authority in the system.
+A persisted, deterministic calculation run that evaluates an input snapshot against a published `RateTableVersion` (or an audited `carrier_quoted` override backed by a carrier quote `Document` and reason) and `StatutoryLevy` rules to produce itemized, fixed-point `Decimal` KES totals; the sole calculation authority in the system.
 _Avoid_: Estimate, draft quote
 
 **StatutoryLevy**:
@@ -57,7 +57,7 @@ The mandatory Kenyan insurance levies and stamp duty applied to net base premium
 _Avoid_: Tax estimate, fee
 
 **Renewal**:
-The 6-stage annual expiration workflow (`awaiting_carrier`, `carrier_received`, `client_invited`, `changes_requested`, `paid`, `completed`), constrained to at most one active renewal per Policy.
+The 6-stage annual expiration workflow (`awaiting_carrier`, `carrier_received`, `client_invited`, `changes_requested`, `paid`, `completed`), constrained to at most one active renewal per Policy, supporting atomic compound fast-path transitions and structured exit reasons on `cancelled`.
 _Avoid_: Endorsement, policy extension
 
 **Invitation**:
@@ -86,7 +86,7 @@ A monthly consolidation grouping all Invoices issued to a Client within a calend
 _Avoid_: Statement
 
 **PaymentRecord**:
-Verified, cleared funds deposited into the agency's bank account or M-Pesa paybill, recorded with instrument reference and available for allocation.
+Verified, cleared funds recorded with instrument reference and settlement mode (`AGENCY_COLLECTED` when deposited into agency accounts, or `DIRECT_TO_INSURER` under Section 156 when paid directly to the carrier and settled via `Insurer Receipt`), available for allocation against Invoices.
 _Avoid_: Proof of payment, insurer receipt, client receipt
 
 **PaymentAllocation**:
@@ -110,7 +110,7 @@ A tripartite Insurance Premium Financing arrangement under Section 156A of the I
 _Avoid_: Installment plan
 
 **CommissionSchedule**:
-The statutory agency commission and 5% withholding tax (WHT) calculation derived from a policy's net premium and unlocked upon `Insurer Receipt` verification.
+The statutory agency commission and configurable withholding tax (WHT — defaulting to 10% for Kenyan Resident Insurance Agents under Cap 470, configurable to 5% for Broker mode) derived from a policy's net premium and unlocked upon `Insurer Receipt` verification.
 _Avoid_: Broker fee
 
 ### Documents, Claims & Operations

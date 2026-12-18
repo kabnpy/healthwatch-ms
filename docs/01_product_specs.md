@@ -134,11 +134,11 @@ Mandated by the Insurance Regulatory Authority (IRA) of Kenya:
 *(Note: Medical insurance premiums are also exempt from Value Added Tax).*
 
 #### 7. Unified Persisted Artifact: `PremiumCalculation`
-Regardless of whether pricing is driven by a vehicle's market value, a family's medical census, a declared payroll schedule, a professional indemnity limit, or a fixed golfers package, the rating engine produces the exact same deterministic, immutable `PremiumCalculation` snapshot (see [GLOSSARY.md](../GLOSSARY.md) and [ADR-0004](./adr/0004-versioned-deterministic-rating-engine.md)). Every line item is itemized, auditable, and rounded using fixed-point `Decimal` arithmetic (`ROUND_HALF_UP`).
+All product classes are modeled as data-driven templates over the four generic rating primitives (Bracketed Percentage, Fixed/Tiered Tariff, Multi-Component, and Wage-Roll / Limit of Indemnity), reserving bespoke codepaths strictly for legally distinct lines (such as Medical and Marine Cargo). Regardless of rating primitive—or an audited `carrier_quoted` negotiated override backed by a carrier quote `Document` and reason—the rating engine produces the exact same deterministic, immutable `PremiumCalculation` snapshot (see [GLOSSARY.md](../GLOSSARY.md) and [ADR-0004](./adr/0004-versioned-deterministic-rating-engine.md)). Every line item is itemized, auditable, and rounded using fixed-point `Decimal` arithmetic (`ROUND_HALF_UP`).
 
 
 ### 3.3 Payments, Allocations & Statements
-- **Payment Recording:** Agents record payment instruments (`PaymentRecord`) with amount, payment method (M-Pesa, cheque, bank transfer, IPF, cash), and reference.
+- **Payment Recording & Settlement Mode:** Agents record payment instruments (`PaymentRecord`) with amount, payment method (M-Pesa, cheque, bank transfer, IPF, cash), reference, and settlement mode (`AGENCY_COLLECTED` when cleared into agency accounts, or `DIRECT_TO_INSURER` under Section 156 when the client pays the carrier Paybill directly and settles the client `Invoice` upon `Insurer Receipt` verification without inflating agency bank collections, creating an Insurer Commission Receivable).
 - **Allocation:** Agents allocate payment amounts to outstanding invoices (`PaymentAllocation`). Multiple payments can fund one invoice; one payment can fund multiple invoices.
 - **Reversals:** Committed payments or allocations cannot be edited or hard-deleted. Corrections are append-only reversal records that restore balances.
 - **Statements:** Reconciled on demand from issued invoices and net active payment allocations. Unallocated payment amounts are displayed separately as unapplied funds.
@@ -157,11 +157,12 @@ In compliance with Section 156A of the Insurance Act ("Cash and Carry"), clients
 ### 3.5 Outward Carrier Commission & Remittance Ledger
 To eliminate double-entry in external agency spreadsheets, the system computes the agency's outward financial obligations and revenue recognition:
 - **Statutory Commission Caps:** Commission rates comply with the Insurance Act (Cap 487) schedules (e.g., 10% on motor private, 15% on fire, 20% on domestic package).
+- **Configurable Withholding Tax (WHT):** Defaults to **10%** for Kenyan Resident Insurance Agents under the Income Tax Act (Cap 470), configurable to **5%** for Broker mode per agency/schedule configuration.
 - **Automated Calculation Sequence:**
   - $\text{Gross Agency Commission} = \text{Net Premium} \times \text{Commission Rate}$
-  - $\text{Withholding Tax (WHT)} = \text{Gross Agency Commission} \times 0.05$ (5% statutory deduction at source)
+  - $\text{Withholding Tax (WHT)} = \text{Gross Agency Commission} \times \text{WHT Rate}$ (default `0.10` Agent / configurable `0.05` Broker)
   - $\text{Net Commission Due} = \text{Gross Agency Commission} - \text{Withholding Tax}$
-  - $\text{Net Carrier Remittance} = \text{Gross Invoice Total} - \text{Net Commission Due}$
+  - $\text{Net Carrier Remittance} = \text{Gross Invoice Total} - \text{Net Commission Due}$ (for `AGENCY_COLLECTED`; for `DIRECT_TO_INSURER`, Net Commission Due is tracked as an Insurer Commission Receivable)
 - **Remittance Summaries:** Generates exportable monthly carrier remittance statements for rapid reconciliation against insurer credit notes.
 
 ### 3.6 Claims Advocacy & Policy Lifecycle
