@@ -482,7 +482,7 @@ class RenewalService:
                 if renewal.agreed_premium is not None
                 else renewal.proposed_premium
             )
-            PolicyService.issue_renewal_risk_note(
+            issued_rn = PolicyService.issue_renewal_risk_note(
                 session=session,
                 policy_id=renewal.policy_id,
                 calculation_id=renewal.selected_calculation_id,
@@ -492,6 +492,24 @@ class RenewalService:
                 created_by_id=current_user_id,
                 commit=False,
             )
+            if (
+                renewal.renewal_period_start is not None
+                and renewal.renewal_period_end is not None
+            ):
+                from app.services.policy_term import PolicyTermService
+
+                PolicyTermService.register_term(
+                    session=session,
+                    policy_id=renewal.policy_id,
+                    coverage_start=renewal.renewal_period_start,
+                    coverage_end=renewal.renewal_period_end,
+                    total_premium=fallback_total,
+                    source_type="renewal",
+                    source_reference=f"ren:{renewal.id}",
+                    risk_note_id=issued_rn.id if issued_rn else None,
+                    evidence_document_id=transition_in.document_id,
+                    commit=False,
+                )
 
         if transition_in.notes:
             renewal.notes = (

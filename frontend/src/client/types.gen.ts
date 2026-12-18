@@ -631,6 +631,42 @@ export type ClaimCreate = {
      * Assigned Adjuster
      */
     assigned_adjuster?: string | null;
+    /**
+     * Carrier Reference
+     */
+    carrier_reference?: string | null;
+    /**
+     * Claimant Name
+     */
+    claimant_name?: string | null;
+    /**
+     * Affected Subject
+     */
+    affected_subject?: string | null;
+    /**
+     * Policy Term Id
+     */
+    policy_term_id?: string | null;
+    /**
+     * Owner Id
+     */
+    owner_id?: string | null;
+    /**
+     * Next Action
+     */
+    next_action?: string | null;
+    /**
+     * Followup Date
+     */
+    followup_date?: string | null;
+    /**
+     * Insurer Decision
+     */
+    insurer_decision?: string | null;
+    /**
+     * Closure Outcome
+     */
+    closure_outcome?: string | null;
 };
 
 /**
@@ -699,6 +735,42 @@ export type ClaimPublic = {
      */
     assigned_adjuster?: string | null;
     /**
+     * Carrier Reference
+     */
+    carrier_reference?: string | null;
+    /**
+     * Claimant Name
+     */
+    claimant_name?: string | null;
+    /**
+     * Affected Subject
+     */
+    affected_subject?: string | null;
+    /**
+     * Policy Term Id
+     */
+    policy_term_id?: string | null;
+    /**
+     * Owner Id
+     */
+    owner_id?: string | null;
+    /**
+     * Next Action
+     */
+    next_action?: string | null;
+    /**
+     * Followup Date
+     */
+    followup_date?: string | null;
+    /**
+     * Insurer Decision
+     */
+    insurer_decision?: string | null;
+    /**
+     * Closure Outcome
+     */
+    closure_outcome?: string | null;
+    /**
      * Id
      */
     id: string;
@@ -758,6 +830,42 @@ export type ClaimUpdate = {
      * Assigned Adjuster
      */
     assigned_adjuster?: string | null;
+    /**
+     * Carrier Reference
+     */
+    carrier_reference?: string | null;
+    /**
+     * Claimant Name
+     */
+    claimant_name?: string | null;
+    /**
+     * Affected Subject
+     */
+    affected_subject?: string | null;
+    /**
+     * Policy Term Id
+     */
+    policy_term_id?: string | null;
+    /**
+     * Owner Id
+     */
+    owner_id?: string | null;
+    /**
+     * Next Action
+     */
+    next_action?: string | null;
+    /**
+     * Followup Date
+     */
+    followup_date?: string | null;
+    /**
+     * Insurer Decision
+     */
+    insurer_decision?: string | null;
+    /**
+     * Closure Outcome
+     */
+    closure_outcome?: string | null;
 };
 
 /**
@@ -6317,6 +6425,94 @@ export type T7QuotationConversionRow = {
 };
 
 /**
+ * T8ClaimsRegisterResponse
+ */
+export type T8ClaimsRegisterResponse = {
+    /**
+     * Total Count
+     */
+    total_count: number;
+    /**
+     * Rows
+     */
+    rows?: Array<T8ClaimsRegisterRow>;
+};
+
+/**
+ * T8ClaimsRegisterRow
+ */
+export type T8ClaimsRegisterRow = {
+    /**
+     * Claim Id
+     */
+    claim_id: string;
+    /**
+     * Claim Number
+     */
+    claim_number: string;
+    /**
+     * Carrier Reference
+     */
+    carrier_reference?: string | null;
+    /**
+     * Policy Id
+     */
+    policy_id: string;
+    /**
+     * Policy Number
+     */
+    policy_number: string;
+    /**
+     * Policy Term Id
+     */
+    policy_term_id?: string | null;
+    /**
+     * Client Id
+     */
+    client_id?: string | null;
+    /**
+     * Client Name
+     */
+    client_name?: string | null;
+    /**
+     * Insurer Name
+     */
+    insurer_name?: string | null;
+    /**
+     * Date Of Loss
+     */
+    date_of_loss: string;
+    /**
+     * Date Reported
+     */
+    date_reported: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Owner Id
+     */
+    owner_id?: string | null;
+    /**
+     * Next Action
+     */
+    next_action?: string | null;
+    /**
+     * Followup Date
+     */
+    followup_date?: string | null;
+    /**
+     * Settled Amount
+     */
+    settled_amount?: string | null;
+    /**
+     * Closure Outcome
+     */
+    closure_outcome?: string | null;
+};
+
+/**
  * Token
  */
 export type Token = {
@@ -9824,6 +10020,70 @@ export type renewalsReadRenewalDecisionsResponses = {
 
 export type renewalsReadRenewalDecisionsResponse = renewalsReadRenewalDecisionsResponses[keyof renewalsReadRenewalDecisionsResponses];
 
+export type renewalsReadRenewalComparisonData = {
+    body?: never;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/renewals/{id}/comparison';
+};
+
+export type renewalsReadRenewalComparisonErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type renewalsReadRenewalComparisonError = renewalsReadRenewalComparisonErrors[keyof renewalsReadRenewalComparisonErrors];
+
+export type renewalsReadRenewalComparisonResponses = {
+    /**
+     * Response Renewals-Read Renewal Comparison
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type renewalsReadRenewalComparisonResponse = renewalsReadRenewalComparisonResponses[keyof renewalsReadRenewalComparisonResponses];
+
+export type renewalsPreviewRenewalInvitationHtmlData = {
+    body?: never;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/renewals/{id}/invitation-html';
+};
+
+export type renewalsPreviewRenewalInvitationHtmlErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type renewalsPreviewRenewalInvitationHtmlError = renewalsPreviewRenewalInvitationHtmlErrors[keyof renewalsPreviewRenewalInvitationHtmlErrors];
+
+export type renewalsPreviewRenewalInvitationHtmlResponses = {
+    /**
+     * Response Renewals-Preview Renewal Invitation Html
+     *
+     * Successful Response
+     */
+    200: unknown;
+};
+
 export type activitiesReadActivitiesData = {
     body?: never;
     path?: never;
@@ -11812,6 +12072,82 @@ export type reportsExportT5CommissionReconciliationCsvResponses = {
 };
 
 export type reportsExportT5CommissionReconciliationCsvResponse = reportsExportT5CommissionReconciliationCsvResponses[keyof reportsExportT5CommissionReconciliationCsvResponses];
+
+export type reportsReadT8ClaimsRegisterData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Policy Id
+         */
+        policy_id?: string | null;
+        /**
+         * Status
+         */
+        status?: ClaimStatus | null;
+        /**
+         * Owner Id
+         */
+        owner_id?: string | null;
+    };
+    url: '/api/v1/reports/t8-claims-register';
+};
+
+export type reportsReadT8ClaimsRegisterErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type reportsReadT8ClaimsRegisterError = reportsReadT8ClaimsRegisterErrors[keyof reportsReadT8ClaimsRegisterErrors];
+
+export type reportsReadT8ClaimsRegisterResponses = {
+    /**
+     * Successful Response
+     */
+    200: T8ClaimsRegisterResponse;
+};
+
+export type reportsReadT8ClaimsRegisterResponse = reportsReadT8ClaimsRegisterResponses[keyof reportsReadT8ClaimsRegisterResponses];
+
+export type reportsExportT8ClaimsRegisterCsvData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Policy Id
+         */
+        policy_id?: string | null;
+        /**
+         * Status
+         */
+        status?: ClaimStatus | null;
+        /**
+         * Owner Id
+         */
+        owner_id?: string | null;
+    };
+    url: '/api/v1/reports/t8-claims-register.csv';
+};
+
+export type reportsExportT8ClaimsRegisterCsvErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type reportsExportT8ClaimsRegisterCsvError = reportsExportT8ClaimsRegisterCsvErrors[keyof reportsExportT8ClaimsRegisterCsvErrors];
+
+export type reportsExportT8ClaimsRegisterCsvResponses = {
+    /**
+     * Successful Response
+     */
+    200: string;
+};
+
+export type reportsExportT8ClaimsRegisterCsvResponse = reportsExportT8ClaimsRegisterCsvResponses[keyof reportsExportT8ClaimsRegisterCsvResponses];
 
 export type agencyProfileReadPublicBrandingData = {
     body?: never;

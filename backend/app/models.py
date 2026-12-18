@@ -880,6 +880,17 @@ class ClaimBase(AuditMixin, SQLModel):
         default=None, sa_column=Column(Numeric(precision=15, scale=2), nullable=True)
     )
     assigned_adjuster: str | None = None
+    carrier_reference: str | None = Field(default=None, max_length=128)
+    claimant_name: str | None = Field(default=None, max_length=255)
+    affected_subject: str | None = Field(default=None, max_length=255)
+    policy_term_id: uuid.UUID | None = Field(
+        default=None, foreign_key="policyterm.id", index=True
+    )
+    owner_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
+    next_action: str | None = Field(default=None, max_length=500)
+    followup_date: date | None = None
+    insurer_decision: str | None = Field(default=None, max_length=255)
+    closure_outcome: str | None = Field(default=None, max_length=255)
 
 
 class ClaimCreate(ClaimBase):
@@ -899,6 +910,15 @@ class ClaimUpdate(SQLModel):
     reserve_amount: Decimal | None = None
     settled_amount: Decimal | None = None
     assigned_adjuster: str | None = None
+    carrier_reference: str | None = None
+    claimant_name: str | None = None
+    affected_subject: str | None = None
+    policy_term_id: uuid.UUID | None = None
+    owner_id: uuid.UUID | None = None
+    next_action: str | None = None
+    followup_date: date | None = None
+    insurer_decision: str | None = None
+    closure_outcome: str | None = None
 
 
 class ClaimPublic(ClaimBase):

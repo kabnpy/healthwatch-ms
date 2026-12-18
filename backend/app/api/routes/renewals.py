@@ -166,3 +166,121 @@ def read_renewal_decisions(
 ) -> Any:
     """Read immutable versions of terms and evidence in decision order."""
     return RenewalService.get_decisions(session=session, renewal_id=id)
+
+
+@router.get("/{id}/comparison")
+def read_renewal_comparison(
+    id: uuid.UUID, session: SessionDep, _current_user: CurrentUser
+) -> dict[str, Any]:
+    """Compare expiring term/RiskNote against proposed/agreed renewal terms; mark omitted benefits as 'unknown'."""
+    from app.models import Policy, RiskNote, RiskNoteStatus
+    from app.services.policy_term import PolicyTermService
+
+    try:
+        renewal = RenewalService.get_renewal(session=session, renewal_id=id)
+    except RenewalError as exc:
+        _raise_http_for_renewal_error(exc)
+
+    policy = session.get(Policy, renewal.policy_id)
+    terms = PolicyTermService.list_terms(session=session, policy_id=renewal.policy_id)
+    expiring_term = terms[-1] if terms else None
+    prior_cover = expiring_term.agreed_cover if expiring_term else {}
+    if not prior_cover and policy:
+        from sqlmodel import select
+
+        rn = session.exec(
+            select(RiskNote)
+            .where(
+                RiskNote.policy_id == policy.id,
+                RiskNote.status == RiskNoteStatus.ISSUED,
+                RiskNote.deleted_at.is_(None),
+            )
+            .order_by(RiskNote.created_at.desc())  # type: ignore[attr-defined]
+        ).first()
+        if rn and rn.cover_snapshot:
+            prior_cover = rn.cover_snapshot
+
+    prior_benefits = dict(prior_cover.get("benefits") or {})
+    proposed_benefits = (
+        dict((renewal.quoted_terms or {}).get("benefits") or {})
+        if hasattr(renewal, "quoted_terms")
+        else {}
+    )
+    benefit_comparison: dict[str, dict[str, Any]] = {}
+    for key in sorted(set(prior_benefits.keys()) | set(proposed_benefits.keys())):
+        benefit_comparison[key] = {
+            "expiring": prior_benefits.get(key, "unknown"),
+            "proposed": proposed_benefits.get(key, "unknown"),
+        }
+
+    return {
+        "renewal_id": str(renewal.id),
+        "policy_id": str(renewal.policy_id),
+        "expiring_premium": (
+            str(expiring_term.total_premium)
+            if expiring_term and expiring_term.total_premium is not None
+            else None
+        ),
+        "proposed_premium": (
+            str(renewal.proposed_premium)
+            if renewal.proposed_premium is not None
+            else None
+        ),
+        "agreed_premium": (
+            str(renewal.agreed_premium) if renewal.agreed_premium is not None else None
+        ),
+        "renewal_period_start": (
+            renewal.renewal_period_start.isoformat()
+            if renewal.renewal_period_start
+            else None
+        ),
+        "renewal_period_end": (
+            renewal.renewal_period_end.isoformat()
+            if renewal.renewal_period_end
+            else None
+        ),
+        "benefits": benefit_comparison,
+    }
+
+
+@router.get("/{id}/invitation-html")
+def preview_renewal_invitation_html(
+    id: uuid.UUID, session: SessionDep, _current_user: CurrentUser
+) -> Any:
+    """Render branded renewal invitation HTML from reviewed renewal terms."""
+    import html
+
+    from fastapi.responses import HTMLResponse
+
+    from app.models import Client, Policy
+    from app.services.agency_profile import AgencyProfileService
+
+    try:
+        renewal = RenewalService.get_renewal(session=session, renewal_id=id)
+    except RenewalError as exc:
+        _raise_http_for_renewal_error(exc)
+
+    policy = session.get(Policy, renewal.policy_id)
+    client_rec = session.get(Client, policy.client_id) if policy else None
+    agency = AgencyProfileService.to_document_snapshot(
+        AgencyProfileService.get_profile(session)
+    )
+    agency_name = html.escape(str(agency.get("agency_name", "Insurance Agency")))
+    client_name = html.escape(client_rec.name if client_rec else "Client")
+    pol_num = html.escape(policy.policy_number if policy else "Policy")
+    amount = (
+        renewal.agreed_premium
+        if renewal.agreed_premium is not None
+        else (renewal.proposed_premium or 0)
+    )
+    body = (
+        "<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'>"
+        f"<title>Renewal Invitation - {pol_num}</title></head><body>"
+        f"<header><h1>{agency_name}</h1><h2>Renewal Invitation</h2></header>"
+        f"<p><strong>Client:</strong> {client_name}</p>"
+        f"<p><strong>Policy Number:</strong> {pol_num}</p>"
+        f"<p><strong>Reviewed Renewal Premium:</strong> KES {amount:,.2f}</p>"
+        f"<p><strong>Period:</strong> {renewal.renewal_period_start} to {renewal.renewal_period_end}</p>"
+        "</body></html>"
+    )
+    return HTMLResponse(content=body)

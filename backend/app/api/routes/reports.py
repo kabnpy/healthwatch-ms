@@ -8,7 +8,8 @@ from fastapi import APIRouter
 from fastapi.responses import PlainTextResponse
 
 from app.api.deps import CurrentUser, FinanceUser, SessionDep
-from app.models import QuotationStatus
+from app.models import ClaimStatus, QuotationStatus
+from app.services.claim import ClaimService, T8ClaimsRegisterResponse
 from app.services.policy_term import PolicyTermService, T2PolicyRegisterResponse
 from app.services.quotation_placement import (
     QuotationPlacementService,
@@ -300,4 +301,46 @@ def export_t5_commission_reconciliation_csv(
         headers={
             "Content-Disposition": "attachment; filename=t5-commission-reconciliation.csv"
         },
+    )
+
+
+@router.get("/t8-claims-register", response_model=T8ClaimsRegisterResponse)
+def read_t8_claims_register(
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    policy_id: uuid.UUID | None = None,
+    status: ClaimStatus | None = None,
+    owner_id: uuid.UUID | None = None,
+) -> Any:
+    """T8 Claims Register (permission-aware for medical claims)."""
+    return ClaimService.generate_t8_claims_register(
+        session=session,
+        user=current_user,
+        policy_id=policy_id,
+        status=status,
+        owner_id=owner_id,
+    )
+
+
+@router.get("/t8-claims-register.csv", response_class=PlainTextResponse)
+def export_t8_claims_register_csv(
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    policy_id: uuid.UUID | None = None,
+    status: ClaimStatus | None = None,
+    owner_id: uuid.UUID | None = None,
+) -> Any:
+    report = ClaimService.generate_t8_claims_register(
+        session=session,
+        user=current_user,
+        policy_id=policy_id,
+        status=status,
+        owner_id=owner_id,
+    )
+    return PlainTextResponse(
+        content=ClaimService.t8_to_csv(report),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=t8-claims-register.csv"},
     )
