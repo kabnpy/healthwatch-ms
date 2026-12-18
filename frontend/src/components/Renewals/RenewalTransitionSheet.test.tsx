@@ -12,6 +12,7 @@ const mockUseRenewal = vi.fn()
 const mockUseRenewals = vi.fn()
 
 vi.mock("@/hooks/useRenewals", () => ({
+  useRenewalDecisions: () => ({ data: [] }),
   useRenewal: (id: string) => mockUseRenewal(id),
   useRenewals: (policyId?: string) => mockUseRenewals(policyId),
   useCreateRenewal: () => ({
@@ -31,6 +32,22 @@ vi.mock("@/hooks/useRenewals", () => ({
     isPending: false,
   }),
 }))
+
+vi.mock("@/hooks/useDocuments", () => ({
+  useDocuments: () => ({
+    data: {
+      data: [
+        {
+          id: "notice",
+          document_type: "carrier_renewal_notice",
+          file_path: "notice.pdf",
+        },
+      ],
+    },
+  }),
+  useUploadDocument: () => ({ isPending: false }),
+}))
+vi.mock("@/components/Documents/FileViewer", () => ({ FileViewer: () => null }))
 
 vi.mock("@/hooks/useClaims", () => ({
   usePolicyClaimsAdvocacySummary: (policyId?: string) =>
@@ -191,6 +208,40 @@ describe("RenewalTransitionSheet", () => {
         }),
       }),
     )
+  })
+
+  it("requires the agent to confirm the selected notice before recording an invitation", () => {
+    mockUsePolicy.mockReturnValue({ data: policy })
+    mockUseRenewal.mockReturnValue({
+      data: { ...renewal, status: "carrier_received" },
+    })
+    render(
+      <RenewalTransitionSheet
+        renewalId={renewal.id}
+        policyId={policy.id}
+        isOpen={true}
+        onOpenChange={vi.fn()}
+      />,
+    )
+    const invite = screen.getByRole("button", {
+      name: /record reviewed invitation/i,
+    })
+    fireEvent.change(screen.getByLabelText("Evidence on file"), {
+      target: { value: "notice" },
+    })
+    fireEvent.click(invite)
+    expect(mockTransitionMutateAsync).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByLabelText(/I compared the insurer terms/))
+    fireEvent.click(invite)
+    expect(mockTransitionMutateAsync).toHaveBeenCalledWith({
+      id: "ren-1",
+      data: expect.objectContaining({
+        confirmed: true,
+        document_id: "notice",
+        target_status: "client_invited",
+        proposed_premium: "180000",
+      }),
+    })
   })
 
   it("renders Cancel Renewal button for in-flight renewals and transitions to cancelled", async () => {

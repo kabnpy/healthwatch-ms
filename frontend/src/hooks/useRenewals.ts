@@ -65,6 +65,7 @@ export const useTransitionRenewal = () => {
       ).data,
     onSuccess: (_, { id }) => {
       queryClient.invalidateQueries({ queryKey: ["renewals"] })
+      queryClient.invalidateQueries({ queryKey: ["policies"] })
       queryClient.invalidateQueries({ queryKey: ["renewals", id] })
     },
   })
@@ -110,3 +111,11 @@ export const useBindRenewalCalculation = () => {
     },
   })
 }
+
+export const useRenewalDecisions = (id: string) =>
+  useQuery({
+    queryKey: ["renewals", id, "decisions"],
+    queryFn: async () =>
+      (await RenewalsService.readRenewalDecisions({ path: { id } })).data,
+    enabled: !!id,
+  })
