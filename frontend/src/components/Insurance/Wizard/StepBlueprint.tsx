@@ -69,13 +69,14 @@ export function StepBlueprint({
             name={field.path.join(".")}
             render={({ field: inputField, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel className="capitalize">
+                <FieldLabel htmlFor={inputField.name} className="capitalize">
                   {field.label.replace(/_/g, " ")}
                 </FieldLabel>
                 <Input
                   type={field.type === "number" ? "number" : "text"}
                   placeholder={`Enter ${field.label.replace(/_/g, " ").toLowerCase()}...`}
                   {...inputField}
+                  id={inputField.name}
                   value={inputField.value || ""}
                   className="h-11"
                 />
