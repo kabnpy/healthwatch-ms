@@ -24,6 +24,7 @@ from app.api.routes import (
     renewals,
     reports,
     risk_notes,
+    settlements,
     statements,
     users,
     utils,
@@ -74,6 +75,9 @@ api_router.include_router(
 )
 api_router.include_router(work_queue.router, prefix="/work-queue", tags=["work-queue"])
 api_router.include_router(quotations.router, prefix="/quotations", tags=["quotations"])
+api_router.include_router(
+    settlements.router, prefix="/settlements", tags=["settlements"]
+)
 api_router.include_router(reports.router, prefix="/reports", tags=["reports"])
 api_router.include_router(
     agency_profile.router, prefix="/agency-profile", tags=["agency-profile"]

@@ -1335,6 +1335,138 @@ export type ClientsPublic = {
 };
 
 /**
+ * CommissionAdjustmentCreate
+ */
+export type CommissionAdjustmentCreate = {
+    /**
+     * Entitlement Id
+     */
+    entitlement_id: string;
+    /**
+     * Adjustment Type
+     */
+    adjustment_type: string;
+    /**
+     * Effective Date
+     */
+    effective_date: string;
+    /**
+     * Amount
+     */
+    amount: number | string;
+    /**
+     * Reason
+     */
+    reason: string;
+};
+
+/**
+ * CommissionAdjustmentPublic
+ */
+export type CommissionAdjustmentPublic = {
+    /**
+     * Entitlement Id
+     */
+    entitlement_id: string;
+    /**
+     * Adjustment Type
+     */
+    adjustment_type: string;
+    /**
+     * Effective Date
+     */
+    effective_date: string;
+    /**
+     * Amount
+     */
+    amount: string;
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
+     * Actor Id
+     */
+    actor_id?: string | null;
+    /**
+     * Created At
+     */
+    created_at?: string;
+    /**
+     * Id
+     */
+    id: string;
+};
+
+/**
+ * CommissionAllocationCreate
+ */
+export type CommissionAllocationCreate = {
+    /**
+     * Receipt Id
+     */
+    receipt_id: string;
+    /**
+     * Entitlement Id
+     */
+    entitlement_id: string;
+    /**
+     * Allocated Amount
+     */
+    allocated_amount: number | string;
+    /**
+     * Allocation Date
+     */
+    allocation_date: string;
+};
+
+/**
+ * CommissionAllocationPublic
+ */
+export type CommissionAllocationPublic = {
+    /**
+     * Created At
+     */
+    created_at?: string;
+    /**
+     * Updated At
+     */
+    updated_at?: string;
+    /**
+     * Deleted At
+     */
+    deleted_at?: string | null;
+    /**
+     * Deleted By Id
+     */
+    deleted_by_id?: string | null;
+    /**
+     * Receipt Id
+     */
+    receipt_id: string;
+    /**
+     * Entitlement Id
+     */
+    entitlement_id: string;
+    /**
+     * Allocated Amount
+     */
+    allocated_amount: string;
+    /**
+     * Allocation Date
+     */
+    allocation_date: string;
+    /**
+     * Recorded By Id
+     */
+    recorded_by_id?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+};
+
+/**
  * CommissionCalculationRequest
  */
 export type CommissionCalculationRequest = {
@@ -1351,6 +1483,226 @@ export type CommissionCalculationRequest = {
      */
     commission_rate?: number | string | null;
     product_line?: ProductLine | null;
+};
+
+/**
+ * CommissionEntitlementCreate
+ */
+export type CommissionEntitlementCreate = {
+    /**
+     * Insurer Id
+     */
+    insurer_id: string;
+    /**
+     * Policy Id
+     */
+    policy_id: string;
+    /**
+     * Policy Term Id
+     */
+    policy_term_id: string;
+    /**
+     * Product Id
+     */
+    product_id?: string | null;
+    /**
+     * Calculation Base
+     */
+    calculation_base?: string;
+    /**
+     * Rate Percent
+     */
+    rate_percent: number | string;
+    /**
+     * Earning Condition
+     */
+    earning_condition?: string;
+    /**
+     * Expected Amount
+     */
+    expected_amount: number | string;
+    /**
+     * Earned Amount
+     */
+    earned_amount?: number | string;
+    /**
+     * Withholding Tax
+     */
+    withholding_tax?: number | string;
+    /**
+     * Other Deductions
+     */
+    other_deductions?: number | string;
+    /**
+     * Due Date
+     */
+    due_date: string;
+    /**
+     * Earned Date
+     */
+    earned_date?: string | null;
+    /**
+     * Source Settlement Id
+     */
+    source_settlement_id?: string | null;
+};
+
+/**
+ * CommissionEntitlementPublic
+ */
+export type CommissionEntitlementPublic = {
+    /**
+     * Created At
+     */
+    created_at?: string;
+    /**
+     * Updated At
+     */
+    updated_at?: string;
+    /**
+     * Deleted At
+     */
+    deleted_at?: string | null;
+    /**
+     * Deleted By Id
+     */
+    deleted_by_id?: string | null;
+    /**
+     * Insurer Id
+     */
+    insurer_id: string;
+    /**
+     * Policy Id
+     */
+    policy_id: string;
+    /**
+     * Policy Term Id
+     */
+    policy_term_id: string;
+    /**
+     * Product Id
+     */
+    product_id?: string | null;
+    /**
+     * Calculation Base
+     */
+    calculation_base?: string;
+    /**
+     * Rate Percent
+     */
+    rate_percent: string;
+    /**
+     * Earning Condition
+     */
+    earning_condition?: string;
+    /**
+     * Expected Amount
+     */
+    expected_amount: string;
+    /**
+     * Earned Amount
+     */
+    earned_amount?: string;
+    /**
+     * Withholding Tax
+     */
+    withholding_tax?: string;
+    /**
+     * Other Deductions
+     */
+    other_deductions?: string;
+    /**
+     * Due Date
+     */
+    due_date: string;
+    /**
+     * Earned Date
+     */
+    earned_date?: string | null;
+    /**
+     * Source Settlement Id
+     */
+    source_settlement_id?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+};
+
+/**
+ * CommissionReceiptCreate
+ */
+export type CommissionReceiptCreate = {
+    /**
+     * Insurer Id
+     */
+    insurer_id: string;
+    /**
+     * Reference
+     */
+    reference: string;
+    /**
+     * Receipt Date
+     */
+    receipt_date: string;
+    /**
+     * Amount Received
+     */
+    amount_received: number | string;
+    /**
+     * Statement Document Id
+     */
+    statement_document_id?: string | null;
+};
+
+/**
+ * CommissionReceiptPublic
+ */
+export type CommissionReceiptPublic = {
+    /**
+     * Created At
+     */
+    created_at?: string;
+    /**
+     * Updated At
+     */
+    updated_at?: string;
+    /**
+     * Deleted At
+     */
+    deleted_at?: string | null;
+    /**
+     * Deleted By Id
+     */
+    deleted_by_id?: string | null;
+    /**
+     * Insurer Id
+     */
+    insurer_id: string;
+    /**
+     * Reference
+     */
+    reference: string;
+    /**
+     * Receipt Date
+     */
+    receipt_date: string;
+    /**
+     * Amount Received
+     */
+    amount_received: string;
+    /**
+     * Statement Document Id
+     */
+    statement_document_id?: string | null;
+    /**
+     * Recorded By Id
+     */
+    recorded_by_id?: string | null;
+    /**
+     * Id
+     */
+    id: string;
 };
 
 /**
@@ -1586,6 +1938,226 @@ export type DirectPlacementCreate = {
      * Client Instruction Note
      */
     client_instruction_note?: string | null;
+};
+
+/**
+ * DirectSettlementAllocationCreate
+ */
+export type DirectSettlementAllocationCreate = {
+    /**
+     * Receipt Id
+     */
+    receipt_id: string;
+    /**
+     * Obligation Id
+     */
+    obligation_id: string;
+    /**
+     * Amount
+     */
+    amount: number | string;
+    /**
+     * Allocation Date
+     */
+    allocation_date: string;
+};
+
+/**
+ * DirectSettlementAllocationPublic
+ */
+export type DirectSettlementAllocationPublic = {
+    /**
+     * Created At
+     */
+    created_at?: string;
+    /**
+     * Updated At
+     */
+    updated_at?: string;
+    /**
+     * Deleted At
+     */
+    deleted_at?: string | null;
+    /**
+     * Deleted By Id
+     */
+    deleted_by_id?: string | null;
+    /**
+     * Receipt Id
+     */
+    receipt_id: string;
+    /**
+     * Obligation Id
+     */
+    obligation_id: string;
+    /**
+     * Amount
+     */
+    amount: string;
+    /**
+     * Allocation Date
+     */
+    allocation_date: string;
+    /**
+     * Recorded By Id
+     */
+    recorded_by_id?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+};
+
+/**
+ * DirectSettlementReceiptCreate
+ */
+export type DirectSettlementReceiptCreate = {
+    /**
+     * Client Id
+     */
+    client_id: string;
+    /**
+     * Insurer Id
+     */
+    insurer_id: string;
+    /**
+     * Payer Name
+     */
+    payer_name?: string | null;
+    /**
+     * Reference
+     */
+    reference: string;
+    /**
+     * Payment Date
+     */
+    payment_date: string;
+    /**
+     * Amount
+     */
+    amount: number | string;
+    /**
+     * Evidence Document Id
+     */
+    evidence_document_id?: string | null;
+};
+
+/**
+ * DirectSettlementReceiptPublic
+ */
+export type DirectSettlementReceiptPublic = {
+    /**
+     * Created At
+     */
+    created_at?: string;
+    /**
+     * Updated At
+     */
+    updated_at?: string;
+    /**
+     * Deleted At
+     */
+    deleted_at?: string | null;
+    /**
+     * Deleted By Id
+     */
+    deleted_by_id?: string | null;
+    /**
+     * Client Id
+     */
+    client_id: string;
+    /**
+     * Insurer Id
+     */
+    insurer_id: string;
+    /**
+     * Payer Name
+     */
+    payer_name?: string | null;
+    /**
+     * Recipient Type
+     */
+    recipient_type?: string;
+    /**
+     * Reference
+     */
+    reference: string;
+    /**
+     * Payment Date
+     */
+    payment_date: string;
+    /**
+     * Amount
+     */
+    amount: string;
+    /**
+     * Currency
+     */
+    currency?: string;
+    /**
+     * Agency Cash Impact
+     */
+    agency_cash_impact?: string;
+    /**
+     * Evidence Document Id
+     */
+    evidence_document_id?: string | null;
+    /**
+     * Verified By Id
+     */
+    verified_by_id?: string | null;
+    /**
+     * Verified At
+     */
+    verified_at?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+};
+
+/**
+ * DirectSettlementReversalCreate
+ */
+export type DirectSettlementReversalCreate = {
+    /**
+     * Effective Date
+     */
+    effective_date: string;
+    /**
+     * Reason
+     */
+    reason: string;
+};
+
+/**
+ * DirectSettlementReversalPublic
+ */
+export type DirectSettlementReversalPublic = {
+    /**
+     * Receipt Id
+     */
+    receipt_id: string;
+    /**
+     * Effective Date
+     */
+    effective_date: string;
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
+     * Actor Id
+     */
+    actor_id?: string | null;
+    /**
+     * Created At
+     */
+    created_at?: string;
+    /**
+     * Id
+     */
+    id: string;
 };
 
 /**
@@ -3588,6 +4160,74 @@ export type PolicyUpdate = {
 };
 
 /**
+ * PremiumAdjustmentCreate
+ */
+export type PremiumAdjustmentCreate = {
+    /**
+     * Obligation Id
+     */
+    obligation_id: string;
+    /**
+     * Adjustment Type
+     */
+    adjustment_type: string;
+    /**
+     * Effective Date
+     */
+    effective_date: string;
+    /**
+     * Amount
+     */
+    amount: number | string;
+    /**
+     * Reason
+     */
+    reason: string;
+};
+
+/**
+ * PremiumAdjustmentPublic
+ */
+export type PremiumAdjustmentPublic = {
+    /**
+     * Obligation Id
+     */
+    obligation_id: string;
+    /**
+     * Adjustment Type
+     */
+    adjustment_type: string;
+    /**
+     * Document Number
+     */
+    document_number?: string | null;
+    /**
+     * Effective Date
+     */
+    effective_date: string;
+    /**
+     * Amount
+     */
+    amount: string;
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
+     * Actor Id
+     */
+    actor_id?: string | null;
+    /**
+     * Created At
+     */
+    created_at?: string;
+    /**
+     * Id
+     */
+    id: string;
+};
+
+/**
  * PremiumCalculationPublic
  */
 export type PremiumCalculationPublic = {
@@ -3660,6 +4300,130 @@ export type PremiumCalculationsPublic = {
      * Count
      */
     count: number;
+};
+
+/**
+ * PremiumObligationCreate
+ */
+export type PremiumObligationCreate = {
+    /**
+     * Client Id
+     */
+    client_id: string;
+    /**
+     * Insurer Id
+     */
+    insurer_id: string;
+    /**
+     * Policy Id
+     */
+    policy_id?: string | null;
+    /**
+     * Policy Term Id
+     */
+    policy_term_id?: string | null;
+    /**
+     * Payer Name
+     */
+    payer_name?: string | null;
+    /**
+     * Transaction Type
+     */
+    transaction_type?: string;
+    /**
+     * Issue Date
+     */
+    issue_date: string;
+    /**
+     * Due Date
+     */
+    due_date: string;
+    /**
+     * Amount
+     */
+    amount: number | string;
+    /**
+     * Issue Authorized Debit Note
+     */
+    issue_authorized_debit_note?: boolean;
+    /**
+     * Authorized By Carrier
+     */
+    authorized_by_carrier?: boolean;
+};
+
+/**
+ * PremiumObligationPublic
+ */
+export type PremiumObligationPublic = {
+    /**
+     * Created At
+     */
+    created_at?: string;
+    /**
+     * Updated At
+     */
+    updated_at?: string;
+    /**
+     * Deleted At
+     */
+    deleted_at?: string | null;
+    /**
+     * Deleted By Id
+     */
+    deleted_by_id?: string | null;
+    /**
+     * Client Id
+     */
+    client_id: string;
+    /**
+     * Insurer Id
+     */
+    insurer_id: string;
+    /**
+     * Policy Id
+     */
+    policy_id?: string | null;
+    /**
+     * Policy Term Id
+     */
+    policy_term_id?: string | null;
+    /**
+     * Payer Name
+     */
+    payer_name?: string | null;
+    /**
+     * Transaction Type
+     */
+    transaction_type?: string;
+    /**
+     * Reference Number
+     */
+    reference_number: string;
+    /**
+     * Authorized Debit Note Number
+     */
+    authorized_debit_note_number?: string | null;
+    /**
+     * Issue Date
+     */
+    issue_date: string;
+    /**
+     * Due Date
+     */
+    due_date: string;
+    /**
+     * Amount
+     */
+    amount: string;
+    /**
+     * Currency
+     */
+    currency?: string;
+    /**
+     * Id
+     */
+    id: string;
 };
 
 /**
@@ -5094,6 +5858,306 @@ export type T2PolicyRegisterRow = {
      * Payment Status
      */
     payment_status: string;
+};
+
+/**
+ * T3PremiumAgeingResponse
+ */
+export type T3PremiumAgeingResponse = {
+    /**
+     * As Of
+     */
+    as_of: string;
+    /**
+     * Total Outstanding
+     */
+    total_outstanding: string;
+    /**
+     * Rows
+     */
+    rows?: Array<T3PremiumAgeingRow>;
+};
+
+/**
+ * T3PremiumAgeingRow
+ */
+export type T3PremiumAgeingRow = {
+    /**
+     * Obligation Id
+     */
+    obligation_id: string;
+    /**
+     * Reference Number
+     */
+    reference_number: string;
+    /**
+     * Authorized Debit Note Number
+     */
+    authorized_debit_note_number?: string | null;
+    /**
+     * Client Id
+     */
+    client_id: string;
+    /**
+     * Client Name
+     */
+    client_name: string;
+    /**
+     * Insurer Id
+     */
+    insurer_id: string;
+    /**
+     * Insurer Name
+     */
+    insurer_name: string;
+    /**
+     * Issue Date
+     */
+    issue_date: string;
+    /**
+     * Due Date
+     */
+    due_date: string;
+    /**
+     * Original Amount
+     */
+    original_amount: string;
+    /**
+     * Adjustments Net
+     */
+    adjustments_net: string;
+    /**
+     * Allocated Amount
+     */
+    allocated_amount: string;
+    /**
+     * Outstanding Amount
+     */
+    outstanding_amount: string;
+    /**
+     * Days Overdue
+     */
+    days_overdue: number;
+    /**
+     * Ageing Bucket
+     */
+    ageing_bucket: string;
+};
+
+/**
+ * T4PaymentRegisterResponse
+ */
+export type T4PaymentRegisterResponse = {
+    /**
+     * As Of
+     */
+    as_of: string;
+    /**
+     * Total Verified
+     */
+    total_verified: string;
+    /**
+     * Total Allocated
+     */
+    total_allocated: string;
+    /**
+     * Total Unmatched
+     */
+    total_unmatched: string;
+    /**
+     * Total Reversed
+     */
+    total_reversed: string;
+    /**
+     * Agency Cash Total
+     */
+    agency_cash_total: string;
+    /**
+     * Rows
+     */
+    rows?: Array<T4PaymentRegisterRow>;
+};
+
+/**
+ * T4PaymentRegisterRow
+ */
+export type T4PaymentRegisterRow = {
+    /**
+     * Receipt Id
+     */
+    receipt_id: string;
+    /**
+     * Reference
+     */
+    reference: string;
+    /**
+     * Client Id
+     */
+    client_id: string;
+    /**
+     * Client Name
+     */
+    client_name: string;
+    /**
+     * Insurer Id
+     */
+    insurer_id: string;
+    /**
+     * Insurer Name
+     */
+    insurer_name: string;
+    /**
+     * Recipient Type
+     */
+    recipient_type: string;
+    /**
+     * Payment Date
+     */
+    payment_date: string;
+    /**
+     * Amount
+     */
+    amount: string;
+    /**
+     * Allocated Amount
+     */
+    allocated_amount: string;
+    /**
+     * Unmatched Amount
+     */
+    unmatched_amount: string;
+    /**
+     * Reversed Amount
+     */
+    reversed_amount: string;
+    /**
+     * Agency Cash Impact
+     */
+    agency_cash_impact: string;
+    /**
+     * Is Reversed
+     */
+    is_reversed: boolean;
+};
+
+/**
+ * T5CommissionReconciliationResponse
+ */
+export type T5CommissionReconciliationResponse = {
+    /**
+     * As Of
+     */
+    as_of: string;
+    /**
+     * Total Expected
+     */
+    total_expected: string;
+    /**
+     * Total Earned
+     */
+    total_earned: string;
+    /**
+     * Total Received
+     */
+    total_received: string;
+    /**
+     * Total Allocated
+     */
+    total_allocated: string;
+    /**
+     * Total Unmatched Cash
+     */
+    total_unmatched_cash: string;
+    /**
+     * Total Withholding
+     */
+    total_withholding: string;
+    /**
+     * Total Other Deductions
+     */
+    total_other_deductions: string;
+    /**
+     * Total Deductions
+     */
+    total_deductions: string;
+    /**
+     * Total Outstanding
+     */
+    total_outstanding: string;
+    /**
+     * Rows
+     */
+    rows?: Array<T5CommissionRow>;
+};
+
+/**
+ * T5CommissionRow
+ */
+export type T5CommissionRow = {
+    /**
+     * Entitlement Id
+     */
+    entitlement_id: string;
+    /**
+     * Insurer Id
+     */
+    insurer_id: string;
+    /**
+     * Insurer Name
+     */
+    insurer_name: string;
+    /**
+     * Policy Id
+     */
+    policy_id: string;
+    /**
+     * Policy Number
+     */
+    policy_number: string;
+    /**
+     * Policy Term Id
+     */
+    policy_term_id: string;
+    /**
+     * Due Date
+     */
+    due_date: string;
+    /**
+     * Expected Amount
+     */
+    expected_amount: string;
+    /**
+     * Earned Amount
+     */
+    earned_amount: string;
+    /**
+     * Adjustments Net
+     */
+    adjustments_net: string;
+    /**
+     * Allocated Amount
+     */
+    allocated_amount: string;
+    /**
+     * Withholding Tax
+     */
+    withholding_tax: string;
+    /**
+     * Other Deductions
+     */
+    other_deductions: string;
+    /**
+     * Total Deductions
+     */
+    total_deductions: string;
+    /**
+     * Outstanding Amount
+     */
+    outstanding_amount: string;
+    /**
+     * Days Overdue
+     */
+    days_overdue: number;
 };
 
 /**
@@ -9979,6 +11043,236 @@ export type quotationsConfirmPlacementResponses = {
 
 export type quotationsConfirmPlacementResponse = quotationsConfirmPlacementResponses[keyof quotationsConfirmPlacementResponses];
 
+export type settlementsCreatePremiumObligationData = {
+    body: PremiumObligationCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settlements/obligations';
+};
+
+export type settlementsCreatePremiumObligationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type settlementsCreatePremiumObligationError = settlementsCreatePremiumObligationErrors[keyof settlementsCreatePremiumObligationErrors];
+
+export type settlementsCreatePremiumObligationResponses = {
+    /**
+     * Successful Response
+     */
+    200: PremiumObligationPublic;
+};
+
+export type settlementsCreatePremiumObligationResponse = settlementsCreatePremiumObligationResponses[keyof settlementsCreatePremiumObligationResponses];
+
+export type settlementsRecordDirectSettlementReceiptData = {
+    body: DirectSettlementReceiptCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settlements/direct-receipts';
+};
+
+export type settlementsRecordDirectSettlementReceiptErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type settlementsRecordDirectSettlementReceiptError = settlementsRecordDirectSettlementReceiptErrors[keyof settlementsRecordDirectSettlementReceiptErrors];
+
+export type settlementsRecordDirectSettlementReceiptResponses = {
+    /**
+     * Successful Response
+     */
+    200: DirectSettlementReceiptPublic;
+};
+
+export type settlementsRecordDirectSettlementReceiptResponse = settlementsRecordDirectSettlementReceiptResponses[keyof settlementsRecordDirectSettlementReceiptResponses];
+
+export type settlementsAllocateDirectSettlementData = {
+    body: DirectSettlementAllocationCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settlements/direct-allocations';
+};
+
+export type settlementsAllocateDirectSettlementErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type settlementsAllocateDirectSettlementError = settlementsAllocateDirectSettlementErrors[keyof settlementsAllocateDirectSettlementErrors];
+
+export type settlementsAllocateDirectSettlementResponses = {
+    /**
+     * Successful Response
+     */
+    200: DirectSettlementAllocationPublic;
+};
+
+export type settlementsAllocateDirectSettlementResponse = settlementsAllocateDirectSettlementResponses[keyof settlementsAllocateDirectSettlementResponses];
+
+export type settlementsReverseDirectSettlementData = {
+    body: DirectSettlementReversalCreate;
+    path: {
+        /**
+         * Receipt Id
+         */
+        receipt_id: string;
+    };
+    query?: never;
+    url: '/api/v1/settlements/direct-receipts/{receipt_id}/reverse';
+};
+
+export type settlementsReverseDirectSettlementErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type settlementsReverseDirectSettlementError = settlementsReverseDirectSettlementErrors[keyof settlementsReverseDirectSettlementErrors];
+
+export type settlementsReverseDirectSettlementResponses = {
+    /**
+     * Successful Response
+     */
+    200: DirectSettlementReversalPublic;
+};
+
+export type settlementsReverseDirectSettlementResponse = settlementsReverseDirectSettlementResponses[keyof settlementsReverseDirectSettlementResponses];
+
+export type settlementsRecordPremiumAdjustmentData = {
+    body: PremiumAdjustmentCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settlements/adjustments';
+};
+
+export type settlementsRecordPremiumAdjustmentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type settlementsRecordPremiumAdjustmentError = settlementsRecordPremiumAdjustmentErrors[keyof settlementsRecordPremiumAdjustmentErrors];
+
+export type settlementsRecordPremiumAdjustmentResponses = {
+    /**
+     * Successful Response
+     */
+    200: PremiumAdjustmentPublic;
+};
+
+export type settlementsRecordPremiumAdjustmentResponse = settlementsRecordPremiumAdjustmentResponses[keyof settlementsRecordPremiumAdjustmentResponses];
+
+export type settlementsCreateCommissionEntitlementData = {
+    body: CommissionEntitlementCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settlements/commissions/entitlements';
+};
+
+export type settlementsCreateCommissionEntitlementErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type settlementsCreateCommissionEntitlementError = settlementsCreateCommissionEntitlementErrors[keyof settlementsCreateCommissionEntitlementErrors];
+
+export type settlementsCreateCommissionEntitlementResponses = {
+    /**
+     * Successful Response
+     */
+    200: CommissionEntitlementPublic;
+};
+
+export type settlementsCreateCommissionEntitlementResponse = settlementsCreateCommissionEntitlementResponses[keyof settlementsCreateCommissionEntitlementResponses];
+
+export type settlementsRecordCommissionReceiptData = {
+    body: CommissionReceiptCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settlements/commissions/receipts';
+};
+
+export type settlementsRecordCommissionReceiptErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type settlementsRecordCommissionReceiptError = settlementsRecordCommissionReceiptErrors[keyof settlementsRecordCommissionReceiptErrors];
+
+export type settlementsRecordCommissionReceiptResponses = {
+    /**
+     * Successful Response
+     */
+    200: CommissionReceiptPublic;
+};
+
+export type settlementsRecordCommissionReceiptResponse = settlementsRecordCommissionReceiptResponses[keyof settlementsRecordCommissionReceiptResponses];
+
+export type settlementsAllocateCommissionReceiptData = {
+    body: CommissionAllocationCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settlements/commissions/allocations';
+};
+
+export type settlementsAllocateCommissionReceiptErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type settlementsAllocateCommissionReceiptError = settlementsAllocateCommissionReceiptErrors[keyof settlementsAllocateCommissionReceiptErrors];
+
+export type settlementsAllocateCommissionReceiptResponses = {
+    /**
+     * Successful Response
+     */
+    200: CommissionAllocationPublic;
+};
+
+export type settlementsAllocateCommissionReceiptResponse = settlementsAllocateCommissionReceiptResponses[keyof settlementsAllocateCommissionReceiptResponses];
+
+export type settlementsRecordCommissionAdjustmentData = {
+    body: CommissionAdjustmentCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settlements/commissions/adjustments';
+};
+
+export type settlementsRecordCommissionAdjustmentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type settlementsRecordCommissionAdjustmentError = settlementsRecordCommissionAdjustmentErrors[keyof settlementsRecordCommissionAdjustmentErrors];
+
+export type settlementsRecordCommissionAdjustmentResponses = {
+    /**
+     * Successful Response
+     */
+    200: CommissionAdjustmentPublic;
+};
+
+export type settlementsRecordCommissionAdjustmentResponse = settlementsRecordCommissionAdjustmentResponses[keyof settlementsRecordCommissionAdjustmentResponses];
+
 export type reportsReadT2PolicyRegisterData = {
     body?: never;
     path?: never;
@@ -10298,6 +11592,226 @@ export type reportsExportT7QuotationConversionCsvResponses = {
 };
 
 export type reportsExportT7QuotationConversionCsvResponse = reportsExportT7QuotationConversionCsvResponses[keyof reportsExportT7QuotationConversionCsvResponses];
+
+export type reportsReadT3PremiumAgeingData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * As Of
+         */
+        as_of?: string | null;
+        /**
+         * Client Id
+         */
+        client_id?: string | null;
+        /**
+         * Insurer Id
+         */
+        insurer_id?: string | null;
+    };
+    url: '/api/v1/reports/t3-premium-ageing';
+};
+
+export type reportsReadT3PremiumAgeingErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type reportsReadT3PremiumAgeingError = reportsReadT3PremiumAgeingErrors[keyof reportsReadT3PremiumAgeingErrors];
+
+export type reportsReadT3PremiumAgeingResponses = {
+    /**
+     * Successful Response
+     */
+    200: T3PremiumAgeingResponse;
+};
+
+export type reportsReadT3PremiumAgeingResponse = reportsReadT3PremiumAgeingResponses[keyof reportsReadT3PremiumAgeingResponses];
+
+export type reportsExportT3PremiumAgeingCsvData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * As Of
+         */
+        as_of?: string | null;
+        /**
+         * Client Id
+         */
+        client_id?: string | null;
+        /**
+         * Insurer Id
+         */
+        insurer_id?: string | null;
+    };
+    url: '/api/v1/reports/t3-premium-ageing.csv';
+};
+
+export type reportsExportT3PremiumAgeingCsvErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type reportsExportT3PremiumAgeingCsvError = reportsExportT3PremiumAgeingCsvErrors[keyof reportsExportT3PremiumAgeingCsvErrors];
+
+export type reportsExportT3PremiumAgeingCsvResponses = {
+    /**
+     * Successful Response
+     */
+    200: string;
+};
+
+export type reportsExportT3PremiumAgeingCsvResponse = reportsExportT3PremiumAgeingCsvResponses[keyof reportsExportT3PremiumAgeingCsvResponses];
+
+export type reportsReadT4PaymentRegisterData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * As Of
+         */
+        as_of?: string | null;
+        /**
+         * Client Id
+         */
+        client_id?: string | null;
+        /**
+         * Insurer Id
+         */
+        insurer_id?: string | null;
+    };
+    url: '/api/v1/reports/t4-payment-register';
+};
+
+export type reportsReadT4PaymentRegisterErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type reportsReadT4PaymentRegisterError = reportsReadT4PaymentRegisterErrors[keyof reportsReadT4PaymentRegisterErrors];
+
+export type reportsReadT4PaymentRegisterResponses = {
+    /**
+     * Successful Response
+     */
+    200: T4PaymentRegisterResponse;
+};
+
+export type reportsReadT4PaymentRegisterResponse = reportsReadT4PaymentRegisterResponses[keyof reportsReadT4PaymentRegisterResponses];
+
+export type reportsExportT4PaymentRegisterCsvData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * As Of
+         */
+        as_of?: string | null;
+        /**
+         * Client Id
+         */
+        client_id?: string | null;
+        /**
+         * Insurer Id
+         */
+        insurer_id?: string | null;
+    };
+    url: '/api/v1/reports/t4-payment-register.csv';
+};
+
+export type reportsExportT4PaymentRegisterCsvErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type reportsExportT4PaymentRegisterCsvError = reportsExportT4PaymentRegisterCsvErrors[keyof reportsExportT4PaymentRegisterCsvErrors];
+
+export type reportsExportT4PaymentRegisterCsvResponses = {
+    /**
+     * Successful Response
+     */
+    200: string;
+};
+
+export type reportsExportT4PaymentRegisterCsvResponse = reportsExportT4PaymentRegisterCsvResponses[keyof reportsExportT4PaymentRegisterCsvResponses];
+
+export type reportsReadT5CommissionReconciliationData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * As Of
+         */
+        as_of?: string | null;
+        /**
+         * Insurer Id
+         */
+        insurer_id?: string | null;
+    };
+    url: '/api/v1/reports/t5-commission-reconciliation';
+};
+
+export type reportsReadT5CommissionReconciliationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type reportsReadT5CommissionReconciliationError = reportsReadT5CommissionReconciliationErrors[keyof reportsReadT5CommissionReconciliationErrors];
+
+export type reportsReadT5CommissionReconciliationResponses = {
+    /**
+     * Successful Response
+     */
+    200: T5CommissionReconciliationResponse;
+};
+
+export type reportsReadT5CommissionReconciliationResponse = reportsReadT5CommissionReconciliationResponses[keyof reportsReadT5CommissionReconciliationResponses];
+
+export type reportsExportT5CommissionReconciliationCsvData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * As Of
+         */
+        as_of?: string | null;
+        /**
+         * Insurer Id
+         */
+        insurer_id?: string | null;
+    };
+    url: '/api/v1/reports/t5-commission-reconciliation.csv';
+};
+
+export type reportsExportT5CommissionReconciliationCsvErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type reportsExportT5CommissionReconciliationCsvError = reportsExportT5CommissionReconciliationCsvErrors[keyof reportsExportT5CommissionReconciliationCsvErrors];
+
+export type reportsExportT5CommissionReconciliationCsvResponses = {
+    /**
+     * Successful Response
+     */
+    200: string;
+};
+
+export type reportsExportT5CommissionReconciliationCsvResponse = reportsExportT5CommissionReconciliationCsvResponses[keyof reportsExportT5CommissionReconciliationCsvResponses];
 
 export type agencyProfileReadPublicBrandingData = {
     body?: never;

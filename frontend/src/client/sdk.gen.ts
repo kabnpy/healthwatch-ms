@@ -2,7 +2,7 @@
 
 import { type Client, formDataBodySerializer, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { activitiesCreateActivityData, activitiesCreateActivityErrors, activitiesCreateActivityResponses, activitiesReadActivitiesData, activitiesReadActivitiesErrors, activitiesReadActivitiesResponses, agencyProfileReadAgencyProfileData, agencyProfileReadAgencyProfileResponses, agencyProfileReadPublicBrandingData, agencyProfileReadPublicBrandingResponses, agencyProfileReadSecurityAuditLogsData, agencyProfileReadSecurityAuditLogsErrors, agencyProfileReadSecurityAuditLogsResponses, agencyProfileUpdateAgencyProfileData, agencyProfileUpdateAgencyProfileErrors, agencyProfileUpdateAgencyProfileResponses, calculationsCreateCalculationData, calculationsCreateCalculationErrors, calculationsCreateCalculationResponses, calculationsQuotePreviewData, calculationsQuotePreviewErrors, calculationsQuotePreviewResponses, calculationsReadCalculationData, calculationsReadCalculationErrors, calculationsReadCalculationResponses, calculationsReadCalculationsData, calculationsReadCalculationsErrors, calculationsReadCalculationsResponses, calculationsSelectCalculationData, calculationsSelectCalculationErrors, calculationsSelectCalculationResponses, claimsCreateClaimData, claimsCreateClaimErrors, claimsCreateClaimResponses, claimsDeleteClaimData, claimsDeleteClaimErrors, claimsDeleteClaimResponses, claimsGetPolicyClaimsAdvocacySummaryData, claimsGetPolicyClaimsAdvocacySummaryErrors, claimsGetPolicyClaimsAdvocacySummaryResponses, claimsReadClaimData, claimsReadClaimErrors, claimsReadClaimResponses, claimsReadClaimsData, claimsReadClaimsErrors, claimsReadClaimsResponses, claimsUpdateClaimData, claimsUpdateClaimErrors, claimsUpdateClaimResponses, clientsCommitClientImportData, clientsCommitClientImportErrors, clientsCommitClientImportResponses, clientsCreateClientData, clientsCreateClientErrors, clientsCreateClientKycItemData, clientsCreateClientKycItemErrors, clientsCreateClientKycItemResponses, clientsCreateClientRelationshipData, clientsCreateClientRelationshipErrors, clientsCreateClientRelationshipResponses, clientsCreateClientResponses, clientsDeleteClientData, clientsDeleteClientErrors, clientsDeleteClientRelationshipData, clientsDeleteClientRelationshipErrors, clientsDeleteClientRelationshipResponses, clientsDeleteClientResponses, clientsPreviewClientImportData, clientsPreviewClientImportErrors, clientsPreviewClientImportResponses, clientsReadClientData, clientsReadClientErrors, clientsReadClientKycData, clientsReadClientKycErrors, clientsReadClientKycReadinessData, clientsReadClientKycReadinessErrors, clientsReadClientKycReadinessResponses, clientsReadClientKycResponses, clientsReadClientRelationshipsData, clientsReadClientRelationshipsErrors, clientsReadClientRelationshipsResponses, clientsReadClientResponses, clientsReadClientsData, clientsReadClientsErrors, clientsReadClientsResponses, clientsSearchClientsData, clientsSearchClientsErrors, clientsSearchClientsResponses, clientsUpdateClientData, clientsUpdateClientErrors, clientsUpdateClientKycItemData, clientsUpdateClientKycItemErrors, clientsUpdateClientKycItemResponses, clientsUpdateClientResponses, commissionsCalculateRemittanceData, commissionsCalculateRemittanceErrors, commissionsCalculateRemittanceResponses, commissionsCreateCommissionScheduleData, commissionsCreateCommissionScheduleErrors, commissionsCreateCommissionScheduleResponses, commissionsReadCommissionSchedulesData, commissionsReadCommissionSchedulesErrors, commissionsReadCommissionSchedulesResponses, dashboardReadDashboardSummaryData, dashboardReadDashboardSummaryResponses, documentJobsDownloadDocumentJobArtifactData, documentJobsDownloadDocumentJobArtifactErrors, documentJobsDownloadDocumentJobArtifactResponses, documentJobsEnqueueDocumentJobData, documentJobsEnqueueDocumentJobErrors, documentJobsEnqueueDocumentJobResponses, documentJobsPreviewDocumentHtmlData, documentJobsPreviewDocumentHtmlDraftData, documentJobsPreviewDocumentHtmlDraftErrors, documentJobsPreviewDocumentHtmlDraftResponses, documentJobsPreviewDocumentHtmlErrors, documentJobsPreviewDocumentHtmlResponses, documentJobsProcessDocumentJobData, documentJobsProcessDocumentJobErrors, documentJobsProcessDocumentJobResponses, documentJobsReadDocumentJobData, documentJobsReadDocumentJobErrors, documentJobsReadDocumentJobResponses, documentJobsReadDocumentJobsData, documentJobsReadDocumentJobsErrors, documentJobsReadDocumentJobsResponses, documentsDownloadDocumentData, documentsDownloadDocumentErrors, documentsDownloadDocumentResponses, documentsReadDocumentByIdData, documentsReadDocumentByIdErrors, documentsReadDocumentByIdResponses, documentsReadDocumentsData, documentsReadDocumentsErrors, documentsReadDocumentsResponses, documentsRemoveDocumentData, documentsRemoveDocumentErrors, documentsRemoveDocumentResponses, documentsUploadDocumentData, documentsUploadDocumentErrors, documentsUploadDocumentResponses, financialsCreateBulkInvoiceData, financialsCreateBulkInvoiceErrors, financialsCreateBulkInvoiceResponses, financialsCreateNewInvoiceData, financialsCreateNewInvoiceErrors, financialsCreateNewInvoiceResponses, financialsReadFinancialSummaryData, financialsReadFinancialSummaryErrors, financialsReadFinancialSummaryResponses, financialsReadInvoiceData, financialsReadInvoiceErrors, financialsReadInvoiceResponses, financialsReadInvoicesData, financialsReadInvoicesErrors, financialsReadInvoicesResponses, insurersCreateInsurerData, insurersCreateInsurerErrors, insurersCreateInsurerResponses, insurersDeleteInsurerData, insurersDeleteInsurerErrors, insurersDeleteInsurerResponses, insurersReadInsurerData, insurersReadInsurerErrors, insurersReadInsurerResponses, insurersReadInsurersData, insurersReadInsurersErrors, insurersReadInsurersResponses, insurersUpdateInsurerData, insurersUpdateInsurerErrors, insurersUpdateInsurerResponses, invoiceBatchesCreateMonthlyBatchData, invoiceBatchesCreateMonthlyBatchErrors, invoiceBatchesCreateMonthlyBatchResponses, invoiceBatchesReadInvoiceBatchData, invoiceBatchesReadInvoiceBatchErrors, invoiceBatchesReadInvoiceBatchesData, invoiceBatchesReadInvoiceBatchesErrors, invoiceBatchesReadInvoiceBatchesResponses, invoiceBatchesReadInvoiceBatchResponses, ipfCreateIpfAgreementData, ipfCreateIpfAgreementErrors, ipfCreateIpfAgreementResponses, ipfReadIpfAgreementData, ipfReadIpfAgreementErrors, ipfReadIpfAgreementResponses, ipfReadIpfAgreementsData, ipfReadIpfAgreementsErrors, ipfReadIpfAgreementsResponses, ipfUpdateIpfAgreementData, ipfUpdateIpfAgreementErrors, ipfUpdateIpfAgreementResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, paymentAllocationsReadPaymentAllocationData, paymentAllocationsReadPaymentAllocationErrors, paymentAllocationsReadPaymentAllocationResponses, paymentAllocationsReadPaymentAllocationsData, paymentAllocationsReadPaymentAllocationsErrors, paymentAllocationsReadPaymentAllocationsResponses, paymentAllocationsReversePaymentAllocationData, paymentAllocationsReversePaymentAllocationErrors, paymentAllocationsReversePaymentAllocationResponses, paymentRecordsAllocatePaymentToInvoiceData, paymentRecordsAllocatePaymentToInvoiceErrors, paymentRecordsAllocatePaymentToInvoiceResponses, paymentRecordsCreatePaymentRecordData, paymentRecordsCreatePaymentRecordErrors, paymentRecordsCreatePaymentRecordResponses, paymentRecordsReadPaymentAllocationsForRecordData, paymentRecordsReadPaymentAllocationsForRecordErrors, paymentRecordsReadPaymentAllocationsForRecordResponses, paymentRecordsReadPaymentRecordData, paymentRecordsReadPaymentRecordErrors, paymentRecordsReadPaymentRecordResponses, paymentRecordsReadPaymentRecordsData, paymentRecordsReadPaymentRecordsErrors, paymentRecordsReadPaymentRecordsResponses, paymentRecordsReversePaymentRecordData, paymentRecordsReversePaymentRecordErrors, paymentRecordsReversePaymentRecordResponses, policiesBackfillPolicyTermsData, policiesBackfillPolicyTermsErrors, policiesBackfillPolicyTermsResponses, policiesCancelPolicyTermData, policiesCancelPolicyTermErrors, policiesCancelPolicyTermResponses, policiesCarrierSwitchPolicyData, policiesCarrierSwitchPolicyErrors, policiesCarrierSwitchPolicyResponses, policiesChangePolicyNumberData, policiesChangePolicyNumberErrors, policiesChangePolicyNumberResponses, policiesCreateEndorsementData, policiesCreateEndorsementErrors, policiesCreateEndorsementResponses, policiesCreatePolicyData, policiesCreatePolicyErrors, policiesCreatePolicyResponses, policiesDeletePolicyData, policiesDeletePolicyErrors, policiesDeletePolicyResponses, policiesReadEffectiveCoverData, policiesReadEffectiveCoverErrors, policiesReadEffectiveCoverResponses, policiesReadPoliciesData, policiesReadPoliciesErrors, policiesReadPoliciesResponses, policiesReadPolicyData, policiesReadPolicyErrors, policiesReadPolicyResponses, policiesReadPolicyRiskNotesData, policiesReadPolicyRiskNotesErrors, policiesReadPolicyRiskNotesResponses, policiesReadPolicyTermsData, policiesReadPolicyTermsErrors, policiesReadPolicyTermsResponses, policiesReinstatePolicyTermData, policiesReinstatePolicyTermErrors, policiesReinstatePolicyTermResponses, policiesTakeoverPolicyData, policiesTakeoverPolicyErrors, policiesTakeoverPolicyResponses, policiesUpdatePolicyData, policiesUpdatePolicyErrors, policiesUpdatePolicyResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, productsCreateProductData, productsCreateProductErrors, productsCreateProductResponses, productsDeleteProductData, productsDeleteProductErrors, productsDeleteProductResponses, productsReadProductData, productsReadProductErrors, productsReadProductResponses, productsReadProductsData, productsReadProductsErrors, productsReadProductsResponses, productsUpdateProductData, productsUpdateProductErrors, productsUpdateProductResponses, quotationsAcceptQuotationRevisionData, quotationsAcceptQuotationRevisionErrors, quotationsAcceptQuotationRevisionResponses, quotationsAddQuotationRevisionData, quotationsAddQuotationRevisionErrors, quotationsAddQuotationRevisionResponses, quotationsConfirmPlacementData, quotationsConfirmPlacementErrors, quotationsConfirmPlacementResponses, quotationsConvertQuotationToPlacementData, quotationsConvertQuotationToPlacementErrors, quotationsConvertQuotationToPlacementResponses, quotationsCreateDirectPlacementData, quotationsCreateDirectPlacementErrors, quotationsCreateDirectPlacementResponses, quotationsCreateQuotationOpportunityData, quotationsCreateQuotationOpportunityErrors, quotationsCreateQuotationOpportunityResponses, quotationsPreviewQuotationHtmlData, quotationsPreviewQuotationHtmlErrors, quotationsPreviewQuotationHtmlResponses, quotationsReadQuotationRevisionsData, quotationsReadQuotationRevisionsErrors, quotationsReadQuotationRevisionsResponses, quotationsSubmitPlacementData, quotationsSubmitPlacementErrors, quotationsSubmitPlacementResponses, rateTablesAddMedicalTierData, rateTablesAddMedicalTierErrors, rateTablesAddMedicalTierResponses, rateTablesAddRateBenefitData, rateTablesAddRateBenefitErrors, rateTablesAddRateBenefitResponses, rateTablesAddRateBracketData, rateTablesAddRateBracketErrors, rateTablesAddRateBracketResponses, rateTablesCreateRateTableData, rateTablesCreateRateTableErrors, rateTablesCreateRateTableResponses, rateTablesReadRateTableData, rateTablesReadRateTableErrors, rateTablesReadRateTableResponses, rateTablesReadRateTablesData, rateTablesReadRateTablesErrors, rateTablesReadRateTablesResponses, rateTablesUpdateRateTableData, rateTablesUpdateRateTableErrors, rateTablesUpdateRateTableResponses, renewalsBindCalculationData, renewalsBindCalculationErrors, renewalsBindCalculationResponses, renewalsCreateRenewalData, renewalsCreateRenewalErrors, renewalsCreateRenewalResponses, renewalsReadRenewalData, renewalsReadRenewalDecisionsData, renewalsReadRenewalDecisionsErrors, renewalsReadRenewalDecisionsResponses, renewalsReadRenewalErrors, renewalsReadRenewalResponses, renewalsReadRenewalsData, renewalsReadRenewalsErrors, renewalsReadRenewalsHorizonData, renewalsReadRenewalsHorizonResponses, renewalsReadRenewalsResponses, renewalsTransitionRenewalData, renewalsTransitionRenewalErrors, renewalsTransitionRenewalResponses, renewalsUpdateRenewalData, renewalsUpdateRenewalErrors, renewalsUpdateRenewalResponses, reportsExportT1BusinessProductionCsvData, reportsExportT1BusinessProductionCsvErrors, reportsExportT1BusinessProductionCsvResponses, reportsExportT2PolicyRegisterCsvData, reportsExportT2PolicyRegisterCsvErrors, reportsExportT2PolicyRegisterCsvResponses, reportsExportT6RenewalPerformanceCsvData, reportsExportT6RenewalPerformanceCsvErrors, reportsExportT6RenewalPerformanceCsvResponses, reportsExportT7QuotationConversionCsvData, reportsExportT7QuotationConversionCsvErrors, reportsExportT7QuotationConversionCsvResponses, reportsReadT1BusinessProductionData, reportsReadT1BusinessProductionErrors, reportsReadT1BusinessProductionResponses, reportsReadT2PolicyRegisterData, reportsReadT2PolicyRegisterErrors, reportsReadT2PolicyRegisterResponses, reportsReadT6RenewalPerformanceData, reportsReadT6RenewalPerformanceErrors, reportsReadT6RenewalPerformanceResponses, reportsReadT7QuotationConversionData, reportsReadT7QuotationConversionErrors, reportsReadT7QuotationConversionResponses, riskNotesCreateRiskNoteRevisionData, riskNotesCreateRiskNoteRevisionErrors, riskNotesCreateRiskNoteRevisionResponses, riskNotesReadRiskNoteData, riskNotesReadRiskNoteErrors, riskNotesReadRiskNoteResponses, riskNotesReadRiskNotesData, riskNotesReadRiskNotesErrors, riskNotesReadRiskNotesResponses, statementsGetClientStatementData, statementsGetClientStatementErrors, statementsGetClientStatementResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsGetSystemInfoData, utilsGetSystemInfoResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses, vehiclesCreateVehicleData, vehiclesCreateVehicleErrors, vehiclesCreateVehicleResponses, vehiclesDeleteVehicleData, vehiclesDeleteVehicleErrors, vehiclesDeleteVehicleResponses, vehiclesReadVehicleData, vehiclesReadVehicleErrors, vehiclesReadVehicleResponses, vehiclesReadVehiclesData, vehiclesReadVehiclesErrors, vehiclesReadVehiclesResponses, vehiclesUpdateVehicleData, vehiclesUpdateVehicleErrors, vehiclesUpdateVehicleResponses, workQueueCreateWorkQueueItemData, workQueueCreateWorkQueueItemErrors, workQueueCreateWorkQueueItemResponses, workQueueReadExpiryDeskData, workQueueReadExpiryDeskErrors, workQueueReadExpiryDeskResponses, workQueueReadWorkQueueData, workQueueReadWorkQueueErrors, workQueueReadWorkQueueResponses, workQueueUpdateWorkQueueItemData, workQueueUpdateWorkQueueItemErrors, workQueueUpdateWorkQueueItemResponses } from './types.gen';
+import type { activitiesCreateActivityData, activitiesCreateActivityErrors, activitiesCreateActivityResponses, activitiesReadActivitiesData, activitiesReadActivitiesErrors, activitiesReadActivitiesResponses, agencyProfileReadAgencyProfileData, agencyProfileReadAgencyProfileResponses, agencyProfileReadPublicBrandingData, agencyProfileReadPublicBrandingResponses, agencyProfileReadSecurityAuditLogsData, agencyProfileReadSecurityAuditLogsErrors, agencyProfileReadSecurityAuditLogsResponses, agencyProfileUpdateAgencyProfileData, agencyProfileUpdateAgencyProfileErrors, agencyProfileUpdateAgencyProfileResponses, calculationsCreateCalculationData, calculationsCreateCalculationErrors, calculationsCreateCalculationResponses, calculationsQuotePreviewData, calculationsQuotePreviewErrors, calculationsQuotePreviewResponses, calculationsReadCalculationData, calculationsReadCalculationErrors, calculationsReadCalculationResponses, calculationsReadCalculationsData, calculationsReadCalculationsErrors, calculationsReadCalculationsResponses, calculationsSelectCalculationData, calculationsSelectCalculationErrors, calculationsSelectCalculationResponses, claimsCreateClaimData, claimsCreateClaimErrors, claimsCreateClaimResponses, claimsDeleteClaimData, claimsDeleteClaimErrors, claimsDeleteClaimResponses, claimsGetPolicyClaimsAdvocacySummaryData, claimsGetPolicyClaimsAdvocacySummaryErrors, claimsGetPolicyClaimsAdvocacySummaryResponses, claimsReadClaimData, claimsReadClaimErrors, claimsReadClaimResponses, claimsReadClaimsData, claimsReadClaimsErrors, claimsReadClaimsResponses, claimsUpdateClaimData, claimsUpdateClaimErrors, claimsUpdateClaimResponses, clientsCommitClientImportData, clientsCommitClientImportErrors, clientsCommitClientImportResponses, clientsCreateClientData, clientsCreateClientErrors, clientsCreateClientKycItemData, clientsCreateClientKycItemErrors, clientsCreateClientKycItemResponses, clientsCreateClientRelationshipData, clientsCreateClientRelationshipErrors, clientsCreateClientRelationshipResponses, clientsCreateClientResponses, clientsDeleteClientData, clientsDeleteClientErrors, clientsDeleteClientRelationshipData, clientsDeleteClientRelationshipErrors, clientsDeleteClientRelationshipResponses, clientsDeleteClientResponses, clientsPreviewClientImportData, clientsPreviewClientImportErrors, clientsPreviewClientImportResponses, clientsReadClientData, clientsReadClientErrors, clientsReadClientKycData, clientsReadClientKycErrors, clientsReadClientKycReadinessData, clientsReadClientKycReadinessErrors, clientsReadClientKycReadinessResponses, clientsReadClientKycResponses, clientsReadClientRelationshipsData, clientsReadClientRelationshipsErrors, clientsReadClientRelationshipsResponses, clientsReadClientResponses, clientsReadClientsData, clientsReadClientsErrors, clientsReadClientsResponses, clientsSearchClientsData, clientsSearchClientsErrors, clientsSearchClientsResponses, clientsUpdateClientData, clientsUpdateClientErrors, clientsUpdateClientKycItemData, clientsUpdateClientKycItemErrors, clientsUpdateClientKycItemResponses, clientsUpdateClientResponses, commissionsCalculateRemittanceData, commissionsCalculateRemittanceErrors, commissionsCalculateRemittanceResponses, commissionsCreateCommissionScheduleData, commissionsCreateCommissionScheduleErrors, commissionsCreateCommissionScheduleResponses, commissionsReadCommissionSchedulesData, commissionsReadCommissionSchedulesErrors, commissionsReadCommissionSchedulesResponses, dashboardReadDashboardSummaryData, dashboardReadDashboardSummaryResponses, documentJobsDownloadDocumentJobArtifactData, documentJobsDownloadDocumentJobArtifactErrors, documentJobsDownloadDocumentJobArtifactResponses, documentJobsEnqueueDocumentJobData, documentJobsEnqueueDocumentJobErrors, documentJobsEnqueueDocumentJobResponses, documentJobsPreviewDocumentHtmlData, documentJobsPreviewDocumentHtmlDraftData, documentJobsPreviewDocumentHtmlDraftErrors, documentJobsPreviewDocumentHtmlDraftResponses, documentJobsPreviewDocumentHtmlErrors, documentJobsPreviewDocumentHtmlResponses, documentJobsProcessDocumentJobData, documentJobsProcessDocumentJobErrors, documentJobsProcessDocumentJobResponses, documentJobsReadDocumentJobData, documentJobsReadDocumentJobErrors, documentJobsReadDocumentJobResponses, documentJobsReadDocumentJobsData, documentJobsReadDocumentJobsErrors, documentJobsReadDocumentJobsResponses, documentsDownloadDocumentData, documentsDownloadDocumentErrors, documentsDownloadDocumentResponses, documentsReadDocumentByIdData, documentsReadDocumentByIdErrors, documentsReadDocumentByIdResponses, documentsReadDocumentsData, documentsReadDocumentsErrors, documentsReadDocumentsResponses, documentsRemoveDocumentData, documentsRemoveDocumentErrors, documentsRemoveDocumentResponses, documentsUploadDocumentData, documentsUploadDocumentErrors, documentsUploadDocumentResponses, financialsCreateBulkInvoiceData, financialsCreateBulkInvoiceErrors, financialsCreateBulkInvoiceResponses, financialsCreateNewInvoiceData, financialsCreateNewInvoiceErrors, financialsCreateNewInvoiceResponses, financialsReadFinancialSummaryData, financialsReadFinancialSummaryErrors, financialsReadFinancialSummaryResponses, financialsReadInvoiceData, financialsReadInvoiceErrors, financialsReadInvoiceResponses, financialsReadInvoicesData, financialsReadInvoicesErrors, financialsReadInvoicesResponses, insurersCreateInsurerData, insurersCreateInsurerErrors, insurersCreateInsurerResponses, insurersDeleteInsurerData, insurersDeleteInsurerErrors, insurersDeleteInsurerResponses, insurersReadInsurerData, insurersReadInsurerErrors, insurersReadInsurerResponses, insurersReadInsurersData, insurersReadInsurersErrors, insurersReadInsurersResponses, insurersUpdateInsurerData, insurersUpdateInsurerErrors, insurersUpdateInsurerResponses, invoiceBatchesCreateMonthlyBatchData, invoiceBatchesCreateMonthlyBatchErrors, invoiceBatchesCreateMonthlyBatchResponses, invoiceBatchesReadInvoiceBatchData, invoiceBatchesReadInvoiceBatchErrors, invoiceBatchesReadInvoiceBatchesData, invoiceBatchesReadInvoiceBatchesErrors, invoiceBatchesReadInvoiceBatchesResponses, invoiceBatchesReadInvoiceBatchResponses, ipfCreateIpfAgreementData, ipfCreateIpfAgreementErrors, ipfCreateIpfAgreementResponses, ipfReadIpfAgreementData, ipfReadIpfAgreementErrors, ipfReadIpfAgreementResponses, ipfReadIpfAgreementsData, ipfReadIpfAgreementsErrors, ipfReadIpfAgreementsResponses, ipfUpdateIpfAgreementData, ipfUpdateIpfAgreementErrors, ipfUpdateIpfAgreementResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, paymentAllocationsReadPaymentAllocationData, paymentAllocationsReadPaymentAllocationErrors, paymentAllocationsReadPaymentAllocationResponses, paymentAllocationsReadPaymentAllocationsData, paymentAllocationsReadPaymentAllocationsErrors, paymentAllocationsReadPaymentAllocationsResponses, paymentAllocationsReversePaymentAllocationData, paymentAllocationsReversePaymentAllocationErrors, paymentAllocationsReversePaymentAllocationResponses, paymentRecordsAllocatePaymentToInvoiceData, paymentRecordsAllocatePaymentToInvoiceErrors, paymentRecordsAllocatePaymentToInvoiceResponses, paymentRecordsCreatePaymentRecordData, paymentRecordsCreatePaymentRecordErrors, paymentRecordsCreatePaymentRecordResponses, paymentRecordsReadPaymentAllocationsForRecordData, paymentRecordsReadPaymentAllocationsForRecordErrors, paymentRecordsReadPaymentAllocationsForRecordResponses, paymentRecordsReadPaymentRecordData, paymentRecordsReadPaymentRecordErrors, paymentRecordsReadPaymentRecordResponses, paymentRecordsReadPaymentRecordsData, paymentRecordsReadPaymentRecordsErrors, paymentRecordsReadPaymentRecordsResponses, paymentRecordsReversePaymentRecordData, paymentRecordsReversePaymentRecordErrors, paymentRecordsReversePaymentRecordResponses, policiesBackfillPolicyTermsData, policiesBackfillPolicyTermsErrors, policiesBackfillPolicyTermsResponses, policiesCancelPolicyTermData, policiesCancelPolicyTermErrors, policiesCancelPolicyTermResponses, policiesCarrierSwitchPolicyData, policiesCarrierSwitchPolicyErrors, policiesCarrierSwitchPolicyResponses, policiesChangePolicyNumberData, policiesChangePolicyNumberErrors, policiesChangePolicyNumberResponses, policiesCreateEndorsementData, policiesCreateEndorsementErrors, policiesCreateEndorsementResponses, policiesCreatePolicyData, policiesCreatePolicyErrors, policiesCreatePolicyResponses, policiesDeletePolicyData, policiesDeletePolicyErrors, policiesDeletePolicyResponses, policiesReadEffectiveCoverData, policiesReadEffectiveCoverErrors, policiesReadEffectiveCoverResponses, policiesReadPoliciesData, policiesReadPoliciesErrors, policiesReadPoliciesResponses, policiesReadPolicyData, policiesReadPolicyErrors, policiesReadPolicyResponses, policiesReadPolicyRiskNotesData, policiesReadPolicyRiskNotesErrors, policiesReadPolicyRiskNotesResponses, policiesReadPolicyTermsData, policiesReadPolicyTermsErrors, policiesReadPolicyTermsResponses, policiesReinstatePolicyTermData, policiesReinstatePolicyTermErrors, policiesReinstatePolicyTermResponses, policiesTakeoverPolicyData, policiesTakeoverPolicyErrors, policiesTakeoverPolicyResponses, policiesUpdatePolicyData, policiesUpdatePolicyErrors, policiesUpdatePolicyResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, productsCreateProductData, productsCreateProductErrors, productsCreateProductResponses, productsDeleteProductData, productsDeleteProductErrors, productsDeleteProductResponses, productsReadProductData, productsReadProductErrors, productsReadProductResponses, productsReadProductsData, productsReadProductsErrors, productsReadProductsResponses, productsUpdateProductData, productsUpdateProductErrors, productsUpdateProductResponses, quotationsAcceptQuotationRevisionData, quotationsAcceptQuotationRevisionErrors, quotationsAcceptQuotationRevisionResponses, quotationsAddQuotationRevisionData, quotationsAddQuotationRevisionErrors, quotationsAddQuotationRevisionResponses, quotationsConfirmPlacementData, quotationsConfirmPlacementErrors, quotationsConfirmPlacementResponses, quotationsConvertQuotationToPlacementData, quotationsConvertQuotationToPlacementErrors, quotationsConvertQuotationToPlacementResponses, quotationsCreateDirectPlacementData, quotationsCreateDirectPlacementErrors, quotationsCreateDirectPlacementResponses, quotationsCreateQuotationOpportunityData, quotationsCreateQuotationOpportunityErrors, quotationsCreateQuotationOpportunityResponses, quotationsPreviewQuotationHtmlData, quotationsPreviewQuotationHtmlErrors, quotationsPreviewQuotationHtmlResponses, quotationsReadQuotationRevisionsData, quotationsReadQuotationRevisionsErrors, quotationsReadQuotationRevisionsResponses, quotationsSubmitPlacementData, quotationsSubmitPlacementErrors, quotationsSubmitPlacementResponses, rateTablesAddMedicalTierData, rateTablesAddMedicalTierErrors, rateTablesAddMedicalTierResponses, rateTablesAddRateBenefitData, rateTablesAddRateBenefitErrors, rateTablesAddRateBenefitResponses, rateTablesAddRateBracketData, rateTablesAddRateBracketErrors, rateTablesAddRateBracketResponses, rateTablesCreateRateTableData, rateTablesCreateRateTableErrors, rateTablesCreateRateTableResponses, rateTablesReadRateTableData, rateTablesReadRateTableErrors, rateTablesReadRateTableResponses, rateTablesReadRateTablesData, rateTablesReadRateTablesErrors, rateTablesReadRateTablesResponses, rateTablesUpdateRateTableData, rateTablesUpdateRateTableErrors, rateTablesUpdateRateTableResponses, renewalsBindCalculationData, renewalsBindCalculationErrors, renewalsBindCalculationResponses, renewalsCreateRenewalData, renewalsCreateRenewalErrors, renewalsCreateRenewalResponses, renewalsReadRenewalData, renewalsReadRenewalDecisionsData, renewalsReadRenewalDecisionsErrors, renewalsReadRenewalDecisionsResponses, renewalsReadRenewalErrors, renewalsReadRenewalResponses, renewalsReadRenewalsData, renewalsReadRenewalsErrors, renewalsReadRenewalsHorizonData, renewalsReadRenewalsHorizonResponses, renewalsReadRenewalsResponses, renewalsTransitionRenewalData, renewalsTransitionRenewalErrors, renewalsTransitionRenewalResponses, renewalsUpdateRenewalData, renewalsUpdateRenewalErrors, renewalsUpdateRenewalResponses, reportsExportT1BusinessProductionCsvData, reportsExportT1BusinessProductionCsvErrors, reportsExportT1BusinessProductionCsvResponses, reportsExportT2PolicyRegisterCsvData, reportsExportT2PolicyRegisterCsvErrors, reportsExportT2PolicyRegisterCsvResponses, reportsExportT3PremiumAgeingCsvData, reportsExportT3PremiumAgeingCsvErrors, reportsExportT3PremiumAgeingCsvResponses, reportsExportT4PaymentRegisterCsvData, reportsExportT4PaymentRegisterCsvErrors, reportsExportT4PaymentRegisterCsvResponses, reportsExportT5CommissionReconciliationCsvData, reportsExportT5CommissionReconciliationCsvErrors, reportsExportT5CommissionReconciliationCsvResponses, reportsExportT6RenewalPerformanceCsvData, reportsExportT6RenewalPerformanceCsvErrors, reportsExportT6RenewalPerformanceCsvResponses, reportsExportT7QuotationConversionCsvData, reportsExportT7QuotationConversionCsvErrors, reportsExportT7QuotationConversionCsvResponses, reportsReadT1BusinessProductionData, reportsReadT1BusinessProductionErrors, reportsReadT1BusinessProductionResponses, reportsReadT2PolicyRegisterData, reportsReadT2PolicyRegisterErrors, reportsReadT2PolicyRegisterResponses, reportsReadT3PremiumAgeingData, reportsReadT3PremiumAgeingErrors, reportsReadT3PremiumAgeingResponses, reportsReadT4PaymentRegisterData, reportsReadT4PaymentRegisterErrors, reportsReadT4PaymentRegisterResponses, reportsReadT5CommissionReconciliationData, reportsReadT5CommissionReconciliationErrors, reportsReadT5CommissionReconciliationResponses, reportsReadT6RenewalPerformanceData, reportsReadT6RenewalPerformanceErrors, reportsReadT6RenewalPerformanceResponses, reportsReadT7QuotationConversionData, reportsReadT7QuotationConversionErrors, reportsReadT7QuotationConversionResponses, riskNotesCreateRiskNoteRevisionData, riskNotesCreateRiskNoteRevisionErrors, riskNotesCreateRiskNoteRevisionResponses, riskNotesReadRiskNoteData, riskNotesReadRiskNoteErrors, riskNotesReadRiskNoteResponses, riskNotesReadRiskNotesData, riskNotesReadRiskNotesErrors, riskNotesReadRiskNotesResponses, settlementsAllocateCommissionReceiptData, settlementsAllocateCommissionReceiptErrors, settlementsAllocateCommissionReceiptResponses, settlementsAllocateDirectSettlementData, settlementsAllocateDirectSettlementErrors, settlementsAllocateDirectSettlementResponses, settlementsCreateCommissionEntitlementData, settlementsCreateCommissionEntitlementErrors, settlementsCreateCommissionEntitlementResponses, settlementsCreatePremiumObligationData, settlementsCreatePremiumObligationErrors, settlementsCreatePremiumObligationResponses, settlementsRecordCommissionAdjustmentData, settlementsRecordCommissionAdjustmentErrors, settlementsRecordCommissionAdjustmentResponses, settlementsRecordCommissionReceiptData, settlementsRecordCommissionReceiptErrors, settlementsRecordCommissionReceiptResponses, settlementsRecordDirectSettlementReceiptData, settlementsRecordDirectSettlementReceiptErrors, settlementsRecordDirectSettlementReceiptResponses, settlementsRecordPremiumAdjustmentData, settlementsRecordPremiumAdjustmentErrors, settlementsRecordPremiumAdjustmentResponses, settlementsReverseDirectSettlementData, settlementsReverseDirectSettlementErrors, settlementsReverseDirectSettlementResponses, statementsGetClientStatementData, statementsGetClientStatementErrors, statementsGetClientStatementResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsGetSystemInfoData, utilsGetSystemInfoResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses, vehiclesCreateVehicleData, vehiclesCreateVehicleErrors, vehiclesCreateVehicleResponses, vehiclesDeleteVehicleData, vehiclesDeleteVehicleErrors, vehiclesDeleteVehicleResponses, vehiclesReadVehicleData, vehiclesReadVehicleErrors, vehiclesReadVehicleResponses, vehiclesReadVehiclesData, vehiclesReadVehiclesErrors, vehiclesReadVehiclesResponses, vehiclesUpdateVehicleData, vehiclesUpdateVehicleErrors, vehiclesUpdateVehicleResponses, workQueueCreateWorkQueueItemData, workQueueCreateWorkQueueItemErrors, workQueueCreateWorkQueueItemResponses, workQueueReadExpiryDeskData, workQueueReadExpiryDeskErrors, workQueueReadExpiryDeskResponses, workQueueReadWorkQueueData, workQueueReadWorkQueueErrors, workQueueReadWorkQueueResponses, workQueueUpdateWorkQueueItemData, workQueueUpdateWorkQueueItemErrors, workQueueUpdateWorkQueueItemResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -2300,6 +2300,152 @@ export class QuotationsService {
     }
 }
 
+export class SettlementsService {
+    /**
+     * Create Premium Obligation
+     */
+    public static createPremiumObligation<ThrowOnError extends boolean = true>(options: Options<settlementsCreatePremiumObligationData, ThrowOnError>) {
+        return (options.client ?? client).post<settlementsCreatePremiumObligationResponses, settlementsCreatePremiumObligationErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/settlements/obligations',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Record Direct Settlement Receipt
+     */
+    public static recordDirectSettlementReceipt<ThrowOnError extends boolean = true>(options: Options<settlementsRecordDirectSettlementReceiptData, ThrowOnError>) {
+        return (options.client ?? client).post<settlementsRecordDirectSettlementReceiptResponses, settlementsRecordDirectSettlementReceiptErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/settlements/direct-receipts',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Allocate Direct Settlement
+     */
+    public static allocateDirectSettlement<ThrowOnError extends boolean = true>(options: Options<settlementsAllocateDirectSettlementData, ThrowOnError>) {
+        return (options.client ?? client).post<settlementsAllocateDirectSettlementResponses, settlementsAllocateDirectSettlementErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/settlements/direct-allocations',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Reverse Direct Settlement
+     */
+    public static reverseDirectSettlement<ThrowOnError extends boolean = true>(options: Options<settlementsReverseDirectSettlementData, ThrowOnError>) {
+        return (options.client ?? client).post<settlementsReverseDirectSettlementResponses, settlementsReverseDirectSettlementErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/settlements/direct-receipts/{receipt_id}/reverse',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Record Premium Adjustment
+     */
+    public static recordPremiumAdjustment<ThrowOnError extends boolean = true>(options: Options<settlementsRecordPremiumAdjustmentData, ThrowOnError>) {
+        return (options.client ?? client).post<settlementsRecordPremiumAdjustmentResponses, settlementsRecordPremiumAdjustmentErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/settlements/adjustments',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Create Commission Entitlement
+     */
+    public static createCommissionEntitlement<ThrowOnError extends boolean = true>(options: Options<settlementsCreateCommissionEntitlementData, ThrowOnError>) {
+        return (options.client ?? client).post<settlementsCreateCommissionEntitlementResponses, settlementsCreateCommissionEntitlementErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/settlements/commissions/entitlements',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Record Commission Receipt
+     */
+    public static recordCommissionReceipt<ThrowOnError extends boolean = true>(options: Options<settlementsRecordCommissionReceiptData, ThrowOnError>) {
+        return (options.client ?? client).post<settlementsRecordCommissionReceiptResponses, settlementsRecordCommissionReceiptErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/settlements/commissions/receipts',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Allocate Commission Receipt
+     */
+    public static allocateCommissionReceipt<ThrowOnError extends boolean = true>(options: Options<settlementsAllocateCommissionReceiptData, ThrowOnError>) {
+        return (options.client ?? client).post<settlementsAllocateCommissionReceiptResponses, settlementsAllocateCommissionReceiptErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/settlements/commissions/allocations',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Record Commission Adjustment
+     */
+    public static recordCommissionAdjustment<ThrowOnError extends boolean = true>(options: Options<settlementsRecordCommissionAdjustmentData, ThrowOnError>) {
+        return (options.client ?? client).post<settlementsRecordCommissionAdjustmentResponses, settlementsRecordCommissionAdjustmentErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/settlements/commissions/adjustments',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
 export class ReportsService {
     /**
      * Read T2 Policy Register
@@ -2405,6 +2551,78 @@ export class ReportsService {
             responseType: 'text',
             security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/reports/t7-quotation-conversion.csv',
+            ...options
+        });
+    }
+    
+    /**
+     * Read T3 Premium Ageing
+     */
+    public static readT3PremiumAgeing<ThrowOnError extends boolean = true>(options?: Options<reportsReadT3PremiumAgeingData, ThrowOnError>) {
+        return (options?.client ?? client).get<reportsReadT3PremiumAgeingResponses, reportsReadT3PremiumAgeingErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/reports/t3-premium-ageing',
+            ...options
+        });
+    }
+    
+    /**
+     * Export T3 Premium Ageing Csv
+     */
+    public static exportT3PremiumAgeingCsv<ThrowOnError extends boolean = true>(options?: Options<reportsExportT3PremiumAgeingCsvData, ThrowOnError>) {
+        return (options?.client ?? client).get<reportsExportT3PremiumAgeingCsvResponses, reportsExportT3PremiumAgeingCsvErrors, ThrowOnError>({
+            responseType: 'text',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/reports/t3-premium-ageing.csv',
+            ...options
+        });
+    }
+    
+    /**
+     * Read T4 Payment Register
+     */
+    public static readT4PaymentRegister<ThrowOnError extends boolean = true>(options?: Options<reportsReadT4PaymentRegisterData, ThrowOnError>) {
+        return (options?.client ?? client).get<reportsReadT4PaymentRegisterResponses, reportsReadT4PaymentRegisterErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/reports/t4-payment-register',
+            ...options
+        });
+    }
+    
+    /**
+     * Export T4 Payment Register Csv
+     */
+    public static exportT4PaymentRegisterCsv<ThrowOnError extends boolean = true>(options?: Options<reportsExportT4PaymentRegisterCsvData, ThrowOnError>) {
+        return (options?.client ?? client).get<reportsExportT4PaymentRegisterCsvResponses, reportsExportT4PaymentRegisterCsvErrors, ThrowOnError>({
+            responseType: 'text',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/reports/t4-payment-register.csv',
+            ...options
+        });
+    }
+    
+    /**
+     * Read T5 Commission Reconciliation
+     */
+    public static readT5CommissionReconciliation<ThrowOnError extends boolean = true>(options?: Options<reportsReadT5CommissionReconciliationData, ThrowOnError>) {
+        return (options?.client ?? client).get<reportsReadT5CommissionReconciliationResponses, reportsReadT5CommissionReconciliationErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/reports/t5-commission-reconciliation',
+            ...options
+        });
+    }
+    
+    /**
+     * Export T5 Commission Reconciliation Csv
+     */
+    public static exportT5CommissionReconciliationCsv<ThrowOnError extends boolean = true>(options?: Options<reportsExportT5CommissionReconciliationCsvData, ThrowOnError>) {
+        return (options?.client ?? client).get<reportsExportT5CommissionReconciliationCsvResponses, reportsExportT5CommissionReconciliationCsvErrors, ThrowOnError>({
+            responseType: 'text',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/reports/t5-commission-reconciliation.csv',
             ...options
         });
     }

@@ -7,13 +7,19 @@ from typing import Any
 from fastapi import APIRouter
 from fastapi.responses import PlainTextResponse
 
-from app.api.deps import CurrentUser, SessionDep
+from app.api.deps import CurrentUser, FinanceUser, SessionDep
 from app.models import QuotationStatus
 from app.services.policy_term import PolicyTermService, T2PolicyRegisterResponse
 from app.services.quotation_placement import (
     QuotationPlacementService,
     T1BusinessProductionResponse,
     T7QuotationConversionResponse,
+)
+from app.services.settlement_commission import (
+    SettlementCommissionService,
+    T3PremiumAgeingResponse,
+    T4PaymentRegisterResponse,
+    T5CommissionReconciliationResponse,
 )
 from app.services.work_queue import T6RenewalPerformanceResponse, WorkQueueService
 
@@ -192,5 +198,106 @@ def export_t7_quotation_conversion_csv(
         media_type="text/csv",
         headers={
             "Content-Disposition": "attachment; filename=t7-quotation-conversion.csv"
+        },
+    )
+
+
+@router.get("/t3-premium-ageing", response_model=T3PremiumAgeingResponse)
+def read_t3_premium_ageing(
+    *,
+    session: SessionDep,
+    _current_user: FinanceUser,
+    as_of: date | None = None,
+    client_id: uuid.UUID | None = None,
+    insurer_id: uuid.UUID | None = None,
+) -> Any:
+    return SettlementCommissionService.generate_t3_premium_ageing(
+        session=session, as_of=as_of, client_id=client_id, insurer_id=insurer_id
+    )
+
+
+@router.get("/t3-premium-ageing.csv", response_class=PlainTextResponse)
+def export_t3_premium_ageing_csv(
+    *,
+    session: SessionDep,
+    _current_user: FinanceUser,
+    as_of: date | None = None,
+    client_id: uuid.UUID | None = None,
+    insurer_id: uuid.UUID | None = None,
+) -> Any:
+    report = SettlementCommissionService.generate_t3_premium_ageing(
+        session=session, as_of=as_of, client_id=client_id, insurer_id=insurer_id
+    )
+    return PlainTextResponse(
+        content=SettlementCommissionService.t3_to_csv(report),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=t3-premium-ageing.csv"},
+    )
+
+
+@router.get("/t4-payment-register", response_model=T4PaymentRegisterResponse)
+def read_t4_payment_register(
+    *,
+    session: SessionDep,
+    _current_user: FinanceUser,
+    as_of: date | None = None,
+    client_id: uuid.UUID | None = None,
+    insurer_id: uuid.UUID | None = None,
+) -> Any:
+    return SettlementCommissionService.generate_t4_payment_register(
+        session=session, as_of=as_of, client_id=client_id, insurer_id=insurer_id
+    )
+
+
+@router.get("/t4-payment-register.csv", response_class=PlainTextResponse)
+def export_t4_payment_register_csv(
+    *,
+    session: SessionDep,
+    _current_user: FinanceUser,
+    as_of: date | None = None,
+    client_id: uuid.UUID | None = None,
+    insurer_id: uuid.UUID | None = None,
+) -> Any:
+    report = SettlementCommissionService.generate_t4_payment_register(
+        session=session, as_of=as_of, client_id=client_id, insurer_id=insurer_id
+    )
+    return PlainTextResponse(
+        content=SettlementCommissionService.t4_to_csv(report),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=t4-payment-register.csv"},
+    )
+
+
+@router.get(
+    "/t5-commission-reconciliation", response_model=T5CommissionReconciliationResponse
+)
+def read_t5_commission_reconciliation(
+    *,
+    session: SessionDep,
+    _current_user: FinanceUser,
+    as_of: date | None = None,
+    insurer_id: uuid.UUID | None = None,
+) -> Any:
+    return SettlementCommissionService.generate_t5_commission_reconciliation(
+        session=session, as_of=as_of, insurer_id=insurer_id
+    )
+
+
+@router.get("/t5-commission-reconciliation.csv", response_class=PlainTextResponse)
+def export_t5_commission_reconciliation_csv(
+    *,
+    session: SessionDep,
+    _current_user: FinanceUser,
+    as_of: date | None = None,
+    insurer_id: uuid.UUID | None = None,
+) -> Any:
+    report = SettlementCommissionService.generate_t5_commission_reconciliation(
+        session=session, as_of=as_of, insurer_id=insurer_id
+    )
+    return PlainTextResponse(
+        content=SettlementCommissionService.t5_to_csv(report),
+        media_type="text/csv",
+        headers={
+            "Content-Disposition": "attachment; filename=t5-commission-reconciliation.csv"
         },
     )

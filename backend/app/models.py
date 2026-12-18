@@ -2155,6 +2155,234 @@ class PlacementRequestPublic(PlacementRequestBase):
 
 
 # ==========================================
+# Phase 6: Direct Settlement & Commission Reconciliation
+# ==========================================
+
+
+class PremiumObligationBase(AuditMixin, SQLModel):
+    client_id: uuid.UUID = Field(foreign_key="client.id", index=True)
+    insurer_id: uuid.UUID = Field(foreign_key="insurer.id", index=True)
+    policy_id: uuid.UUID | None = Field(
+        default=None, foreign_key="policy.id", index=True
+    )
+    policy_term_id: uuid.UUID | None = Field(
+        default=None, foreign_key="policyterm.id", index=True
+    )
+    payer_name: str | None = Field(default=None, max_length=255)
+    transaction_type: str = Field(default="new_business", max_length=64)
+    reference_number: str = Field(unique=True, index=True, max_length=64)
+    authorized_debit_note_number: str | None = Field(default=None, max_length=64)
+    issue_date: date = Field(index=True)
+    due_date: date = Field(index=True)
+    amount: Decimal = Field(sa_column=Column(Numeric(precision=15, scale=2)))
+    currency: str = Field(default="KES", max_length=8)
+
+
+class PremiumObligation(PremiumObligationBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class PremiumObligationPublic(PremiumObligationBase):
+    id: uuid.UUID
+
+
+class DirectSettlementReceiptBase(AuditMixin, SQLModel):
+    client_id: uuid.UUID = Field(foreign_key="client.id", index=True)
+    insurer_id: uuid.UUID = Field(foreign_key="insurer.id", index=True)
+    payer_name: str | None = Field(default=None, max_length=255)
+    recipient_type: str = Field(default="insurer", max_length=32)
+    reference: str = Field(index=True, max_length=128)
+    payment_date: date = Field(index=True)
+    amount: Decimal = Field(sa_column=Column(Numeric(precision=15, scale=2)))
+    currency: str = Field(default="KES", max_length=8)
+    agency_cash_impact: Decimal = Field(
+        default=Decimal("0.00"),
+        sa_column=Column(Numeric(precision=15, scale=2)),
+    )
+    evidence_document_id: uuid.UUID | None = Field(
+        default=None, foreign_key="document.id", index=True
+    )
+    verified_by_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", index=True
+    )
+    verified_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+
+
+class DirectSettlementReceipt(DirectSettlementReceiptBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class DirectSettlementReceiptPublic(DirectSettlementReceiptBase):
+    id: uuid.UUID
+
+
+class DirectSettlementAllocationBase(AuditMixin, SQLModel):
+    receipt_id: uuid.UUID = Field(foreign_key="directsettlementreceipt.id", index=True)
+    obligation_id: uuid.UUID = Field(foreign_key="premiumobligation.id", index=True)
+    amount: Decimal = Field(sa_column=Column(Numeric(precision=15, scale=2)))
+    allocation_date: date = Field(index=True)
+    recorded_by_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", index=True
+    )
+
+
+class DirectSettlementAllocation(DirectSettlementAllocationBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class DirectSettlementAllocationPublic(DirectSettlementAllocationBase):
+    id: uuid.UUID
+
+
+class DirectSettlementReversalBase(SQLModel):
+    receipt_id: uuid.UUID = Field(foreign_key="directsettlementreceipt.id", index=True)
+    effective_date: date = Field(index=True)
+    reason: str = Field(max_length=500)
+    actor_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class DirectSettlementReversal(DirectSettlementReversalBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class DirectSettlementReversalPublic(DirectSettlementReversalBase):
+    id: uuid.UUID
+
+
+class PremiumAdjustmentBase(SQLModel):
+    obligation_id: uuid.UUID = Field(foreign_key="premiumobligation.id", index=True)
+    adjustment_type: str = Field(
+        max_length=32
+    )  # credit_note | endorsement_debit | external_refund
+    document_number: str | None = Field(default=None, max_length=64)
+    effective_date: date = Field(index=True)
+    amount: Decimal = Field(sa_column=Column(Numeric(precision=15, scale=2)))
+    reason: str = Field(max_length=500)
+    actor_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class PremiumAdjustment(PremiumAdjustmentBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class PremiumAdjustmentPublic(PremiumAdjustmentBase):
+    id: uuid.UUID
+
+
+class CommissionEntitlementBase(AuditMixin, SQLModel):
+    insurer_id: uuid.UUID = Field(foreign_key="insurer.id", index=True)
+    policy_id: uuid.UUID = Field(foreign_key="policy.id", index=True)
+    policy_term_id: uuid.UUID = Field(foreign_key="policyterm.id", index=True)
+    product_id: uuid.UUID | None = Field(
+        default=None, foreign_key="product.id", index=True
+    )
+    calculation_base: str = Field(default="net_premium", max_length=64)
+    rate_percent: Decimal = Field(sa_column=Column(Numeric(precision=7, scale=4)))
+    earning_condition: str = Field(default="on_settlement", max_length=64)
+    expected_amount: Decimal = Field(sa_column=Column(Numeric(precision=15, scale=2)))
+    earned_amount: Decimal = Field(
+        default=Decimal("0.00"),
+        sa_column=Column(Numeric(precision=15, scale=2)),
+    )
+    withholding_tax: Decimal = Field(
+        default=Decimal("0.00"),
+        sa_column=Column(Numeric(precision=15, scale=2)),
+    )
+    other_deductions: Decimal = Field(
+        default=Decimal("0.00"),
+        sa_column=Column(Numeric(precision=15, scale=2)),
+    )
+    due_date: date = Field(index=True)
+    earned_date: date | None = Field(default=None, index=True)
+    source_settlement_id: uuid.UUID | None = Field(
+        default=None, foreign_key="directsettlementreceipt.id", index=True
+    )
+
+
+class CommissionEntitlement(CommissionEntitlementBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class CommissionEntitlementPublic(CommissionEntitlementBase):
+    id: uuid.UUID
+
+
+class CommissionReceiptBase(AuditMixin, SQLModel):
+    insurer_id: uuid.UUID = Field(foreign_key="insurer.id", index=True)
+    reference: str = Field(index=True, max_length=128)
+    receipt_date: date = Field(index=True)
+    amount_received: Decimal = Field(sa_column=Column(Numeric(precision=15, scale=2)))
+    statement_document_id: uuid.UUID | None = Field(
+        default=None, foreign_key="document.id", index=True
+    )
+    recorded_by_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", index=True
+    )
+
+
+class CommissionReceipt(CommissionReceiptBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class CommissionReceiptPublic(CommissionReceiptBase):
+    id: uuid.UUID
+
+
+class CommissionAllocationBase(AuditMixin, SQLModel):
+    receipt_id: uuid.UUID = Field(foreign_key="commissionreceipt.id", index=True)
+    entitlement_id: uuid.UUID = Field(
+        foreign_key="commissionentitlement.id", index=True
+    )
+    allocated_amount: Decimal = Field(sa_column=Column(Numeric(precision=15, scale=2)))
+    allocation_date: date = Field(index=True)
+    recorded_by_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", index=True
+    )
+
+
+class CommissionAllocation(CommissionAllocationBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class CommissionAllocationPublic(CommissionAllocationBase):
+    id: uuid.UUID
+
+
+class CommissionAdjustmentBase(SQLModel):
+    entitlement_id: uuid.UUID = Field(
+        foreign_key="commissionentitlement.id", index=True
+    )
+    adjustment_type: str = Field(max_length=32)  # adjustment | reversal
+    effective_date: date = Field(index=True)
+    amount: Decimal = Field(sa_column=Column(Numeric(precision=15, scale=2)))
+    reason: str = Field(max_length=500)
+    actor_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class CommissionAdjustment(CommissionAdjustmentBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class CommissionAdjustmentPublic(CommissionAdjustmentBase):
+    id: uuid.UUID
+
+
+# ==========================================
 # Late Binding / Rebuild
 # ==========================================
 
