@@ -76,7 +76,7 @@ function ClientsTable() {
     return filteredClients.filter(
       (c) =>
         c.name.toLowerCase().includes(q) ||
-        c.kra_pin.toLowerCase().includes(q) ||
+        (c.kra_pin ?? "").toLowerCase().includes(q) ||
         (c.email?.toLowerCase().includes(q) ?? false) ||
         c.phone.toLowerCase().includes(q),
     )

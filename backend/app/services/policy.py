@@ -191,6 +191,20 @@ class PolicyService:
                 "The policy with this number already exists in the system."
             )
 
+        from app.services.client_intake import (
+            ClientIntakeService,
+            ClientIntakeValidationError,
+        )
+
+        try:
+            ClientIntakeService.assert_action_allowed(
+                session=session,
+                client_id=policy_in.client_id,
+                action="placement",
+            )
+        except ClientIntakeValidationError as exc:
+            raise PolicyValidationError(str(exc)) from exc
+
         effective_snapshot = (
             cover_snapshot if cover_snapshot is not None else (risk_details or {})
         )
@@ -287,6 +301,20 @@ class PolicyService:
             raise PolicyConflictError(
                 "The policy with this number already exists in the system."
             )
+
+        from app.services.client_intake import (
+            ClientIntakeService,
+            ClientIntakeValidationError,
+        )
+
+        try:
+            ClientIntakeService.assert_action_allowed(
+                session=session,
+                client_id=policy_in.client_id,
+                action="placement",
+            )
+        except ClientIntakeValidationError as exc:
+            raise PolicyValidationError(str(exc)) from exc
         policy = Policy.model_validate(policy_in)
         session.add(policy)
         session.commit()

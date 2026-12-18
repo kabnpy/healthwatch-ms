@@ -59,6 +59,31 @@ class UserRole(str, Enum):
     VIEWER = "Viewer"
 
 
+class ClientStatus(str, Enum):
+    ENQUIRY = "enquiry"
+    ACTIVE = "active"
+    INACTIVE = "inactive"
+
+
+class PartyRelationshipRole(str, Enum):
+    DIRECTOR = "director"
+    CONTACT = "contact"
+    POLICYHOLDER = "policyholder"
+    INSURED = "insured"
+    DEPENDANT = "dependant"
+    MEMBER = "member"
+    PAYER = "payer"
+    INTERESTED_PARTY = "interested_party"
+
+
+class KycStatus(str, Enum):
+    MISSING = "missing"
+    COLLECTED = "collected"
+    REJECTED = "rejected"
+    VERIFIED = "verified"
+    EXPIRED = "expired"
+
+
 class PolicyStatus(str, Enum):
     ACTIVE = "Active"
     EXPIRED = "Expired"
@@ -406,14 +431,22 @@ class ProductsPublic(SQLModel):
 class ClientBase(AuditMixin, SQLModel):
     model_config = ConfigDict(validate_assignment=True)  # type: ignore
     client_type: str = Field(default="Individual")
+    status: ClientStatus = Field(default=ClientStatus.ACTIVE)
     name: str = Field(index=True)
-    kra_pin: str = Field(unique=True, index=True)
+    kra_pin: str | None = Field(default=None, unique=True, index=True)
     email: str | None = None
     phone: str
     physical_address: str | None = None
     postal_number: str | None = None
     postal_code: str | None = None
     town: str | None = None
+    enquiry_purpose: str | None = Field(default=None, max_length=500)
+    source_reference: str | None = Field(default=None, index=True, max_length=128)
+    privacy_notice_acknowledged_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    privacy_lawful_basis: str | None = Field(default=None, max_length=255)
     contacts: list[dict[str, Any]] = Field(default_factory=list, sa_type=JSON)
 
 
@@ -423,6 +456,7 @@ class ClientCreate(ClientBase):
 
 class ClientUpdate(SQLModel):
     client_type: str | None = None
+    status: ClientStatus | None = None
     name: str | None = None
     kra_pin: str | None = None
     email: str | None = None
@@ -431,6 +465,10 @@ class ClientUpdate(SQLModel):
     postal_number: str | None = None
     postal_code: str | None = None
     town: str | None = None
+    enquiry_purpose: str | None = None
+    source_reference: str | None = None
+    privacy_notice_acknowledged_at: datetime | None = None
+    privacy_lawful_basis: str | None = None
     contacts: list[dict[str, Any]] | None = None
 
 
@@ -1687,6 +1725,109 @@ class SecurityAuditLogPublic(SQLModel):
 class SecurityAuditLogsPublic(SQLModel):
     data: list[SecurityAuditLogPublic]
     count: int
+
+
+# ==========================================
+# Client Relationships & KYC Evidence Models
+# ==========================================
+
+
+class ClientRelationshipBase(AuditMixin, SQLModel):
+    client_id: uuid.UUID = Field(foreign_key="client.id", index=True)
+    related_client_id: uuid.UUID = Field(foreign_key="client.id", index=True)
+    relationship_role: PartyRelationshipRole = Field(index=True)
+    notes: str | None = Field(default=None, max_length=500)
+
+
+class ClientRelationship(ClientRelationshipBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    created_by_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", index=True
+    )
+
+
+class ClientRelationshipCreate(SQLModel):
+    related_client_id: uuid.UUID
+    relationship_role: PartyRelationshipRole
+    notes: str | None = Field(default=None, max_length=500)
+
+
+class ClientRelationshipPublic(ClientRelationshipBase):
+    id: uuid.UUID
+    created_by_id: uuid.UUID | None = None
+    related_client_name: str | None = None
+    related_client_type: str | None = None
+
+
+class ClientRelationshipsPublic(SQLModel):
+    data: list[ClientRelationshipPublic]
+    count: int
+
+
+class KycEvidenceItemBase(AuditMixin, SQLModel):
+    client_id: uuid.UUID = Field(foreign_key="client.id", index=True)
+    requirement_code: str = Field(index=True, max_length=64)
+    label: str = Field(max_length=255)
+    scope: str = Field(default="party", max_length=128)
+    required_for_action: str = Field(default="placement", max_length=64)
+    status: KycStatus = Field(default=KycStatus.MISSING, index=True)
+    source: str | None = Field(default="manual", max_length=64)
+    document_id: uuid.UUID | None = Field(
+        default=None, foreign_key="document.id", index=True
+    )
+    verified_by_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", index=True
+    )
+    verified_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    expires_at: date | None = None
+    rejection_reason: str | None = Field(default=None, max_length=500)
+    followup_activity_id: uuid.UUID | None = Field(
+        default=None, foreign_key="activity.id", index=True
+    )
+
+
+class KycEvidenceItem(KycEvidenceItemBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class KycEvidenceItemCreate(SQLModel):
+    requirement_code: str = Field(max_length=64)
+    label: str = Field(max_length=255)
+    scope: str = Field(default="party", max_length=128)
+    required_for_action: str = Field(default="placement", max_length=64)
+    status: KycStatus = Field(default=KycStatus.MISSING)
+    source: str | None = Field(default="manual", max_length=64)
+    document_id: uuid.UUID | None = None
+    expires_at: date | None = None
+
+
+class KycEvidenceItemUpdate(SQLModel):
+    status: KycStatus | None = None
+    source: str | None = Field(default=None, max_length=64)
+    document_id: uuid.UUID | None = None
+    expires_at: date | None = None
+    rejection_reason: str | None = Field(default=None, max_length=500)
+
+
+class KycEvidenceItemPublic(KycEvidenceItemBase):
+    id: uuid.UUID
+    effective_status: KycStatus
+
+
+class KycEvidenceItemsPublic(SQLModel):
+    data: list[KycEvidenceItemPublic]
+    count: int
+
+
+class KycReadinessPublic(SQLModel):
+    client_id: uuid.UUID
+    action: str
+    ready: bool
+    blocking_items: list[KycEvidenceItemPublic]
+    total_required: int
 
 
 # ==========================================

@@ -754,6 +754,7 @@ export type ClientCreate = {
      * Client Type
      */
     client_type?: string;
+    status?: ClientStatus;
     /**
      * Name
      */
@@ -761,7 +762,7 @@ export type ClientCreate = {
     /**
      * Kra Pin
      */
-    kra_pin: string;
+    kra_pin?: string | null;
     /**
      * Email
      */
@@ -787,11 +788,168 @@ export type ClientCreate = {
      */
     town?: string | null;
     /**
+     * Enquiry Purpose
+     */
+    enquiry_purpose?: string | null;
+    /**
+     * Source Reference
+     */
+    source_reference?: string | null;
+    /**
+     * Privacy Notice Acknowledged At
+     */
+    privacy_notice_acknowledged_at?: string | null;
+    /**
+     * Privacy Lawful Basis
+     */
+    privacy_lawful_basis?: string | null;
+    /**
      * Contacts
      */
     contacts?: Array<{
         [key: string]: unknown;
     }>;
+};
+
+/**
+ * ClientImportCommitResult
+ */
+export type ClientImportCommitResult = {
+    /**
+     * Created Count
+     */
+    created_count: number;
+    /**
+     * Matched Existing Count
+     */
+    matched_existing_count: number;
+    /**
+     * Skipped Count
+     */
+    skipped_count: number;
+    /**
+     * Relationships Created
+     */
+    relationships_created: number;
+    /**
+     * Client Ids
+     */
+    client_ids: Array<string>;
+};
+
+/**
+ * ClientImportPreviewItem
+ */
+export type ClientImportPreviewItem = {
+    /**
+     * Row Index
+     */
+    row_index: number;
+    /**
+     * Source Reference
+     */
+    source_reference?: string | null;
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Errors
+     */
+    errors?: Array<string>;
+    /**
+     * Matched Client Id
+     */
+    matched_client_id?: string | null;
+    /**
+     * Duplicate Candidate Ids
+     */
+    duplicate_candidate_ids?: Array<string>;
+};
+
+/**
+ * ClientImportPreviewResult
+ */
+export type ClientImportPreviewResult = {
+    /**
+     * Total Rows
+     */
+    total_rows: number;
+    /**
+     * Valid New
+     */
+    valid_new: number;
+    /**
+     * Exact Matches
+     */
+    exact_matches: number;
+    /**
+     * Possible Duplicates
+     */
+    possible_duplicates: number;
+    /**
+     * Malformed
+     */
+    malformed: number;
+    /**
+     * Rows
+     */
+    rows: Array<ClientImportPreviewItem>;
+};
+
+/**
+ * ClientImportRow
+ */
+export type ClientImportRow = {
+    /**
+     * Source Reference
+     */
+    source_reference?: string | null;
+    /**
+     * Client Type
+     */
+    client_type?: string;
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Kra Pin
+     */
+    kra_pin?: string | null;
+    /**
+     * Phone
+     */
+    phone?: string | null;
+    /**
+     * Email
+     */
+    email?: string | null;
+    /**
+     * Physical Address
+     */
+    physical_address?: string | null;
+    /**
+     * Enquiry Purpose
+     */
+    enquiry_purpose?: string | null;
+    /**
+     * Related To Source Reference
+     */
+    related_to_source_reference?: string | null;
+    relationship_role?: PartyRelationshipRole | null;
+    /**
+     * Resolution
+     */
+    resolution?: string;
+    /**
+     * Link Client Id
+     */
+    link_client_id?: string | null;
 };
 
 /**
@@ -818,6 +976,7 @@ export type ClientPublic = {
      * Client Type
      */
     client_type?: string;
+    status?: ClientStatus;
     /**
      * Name
      */
@@ -825,7 +984,7 @@ export type ClientPublic = {
     /**
      * Kra Pin
      */
-    kra_pin: string;
+    kra_pin?: string | null;
     /**
      * Email
      */
@@ -851,6 +1010,22 @@ export type ClientPublic = {
      */
     town?: string | null;
     /**
+     * Enquiry Purpose
+     */
+    enquiry_purpose?: string | null;
+    /**
+     * Source Reference
+     */
+    source_reference?: string | null;
+    /**
+     * Privacy Notice Acknowledged At
+     */
+    privacy_notice_acknowledged_at?: string | null;
+    /**
+     * Privacy Lawful Basis
+     */
+    privacy_lawful_basis?: string | null;
+    /**
      * Contacts
      */
     contacts?: Array<{
@@ -864,6 +1039,86 @@ export type ClientPublic = {
      * Active Policy Count
      */
     active_policy_count?: number;
+};
+
+/**
+ * ClientRelationshipCreate
+ */
+export type ClientRelationshipCreate = {
+    /**
+     * Related Client Id
+     */
+    related_client_id: string;
+    relationship_role: PartyRelationshipRole;
+    /**
+     * Notes
+     */
+    notes?: string | null;
+};
+
+/**
+ * ClientRelationshipPublic
+ */
+export type ClientRelationshipPublic = {
+    /**
+     * Created At
+     */
+    created_at?: string;
+    /**
+     * Updated At
+     */
+    updated_at?: string;
+    /**
+     * Deleted At
+     */
+    deleted_at?: string | null;
+    /**
+     * Deleted By Id
+     */
+    deleted_by_id?: string | null;
+    /**
+     * Client Id
+     */
+    client_id: string;
+    /**
+     * Related Client Id
+     */
+    related_client_id: string;
+    relationship_role: PartyRelationshipRole;
+    /**
+     * Notes
+     */
+    notes?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Created By Id
+     */
+    created_by_id?: string | null;
+    /**
+     * Related Client Name
+     */
+    related_client_name?: string | null;
+    /**
+     * Related Client Type
+     */
+    related_client_type?: string | null;
+};
+
+/**
+ * ClientRelationshipsPublic
+ */
+export type ClientRelationshipsPublic = {
+    /**
+     * Data
+     */
+    data: Array<ClientRelationshipPublic>;
+    /**
+     * Count
+     */
+    count: number;
 };
 
 /**
@@ -952,6 +1207,11 @@ export type ClientStatementEntry = {
 };
 
 /**
+ * ClientStatus
+ */
+export type ClientStatus = 'enquiry' | 'active' | 'inactive';
+
+/**
  * ClientUpdate
  */
 export type ClientUpdate = {
@@ -959,6 +1219,7 @@ export type ClientUpdate = {
      * Client Type
      */
     client_type?: string | null;
+    status?: ClientStatus | null;
     /**
      * Name
      */
@@ -991,6 +1252,22 @@ export type ClientUpdate = {
      * Town
      */
     town?: string | null;
+    /**
+     * Enquiry Purpose
+     */
+    enquiry_purpose?: string | null;
+    /**
+     * Source Reference
+     */
+    source_reference?: string | null;
+    /**
+     * Privacy Notice Acknowledged At
+     */
+    privacy_notice_acknowledged_at?: string | null;
+    /**
+     * Privacy Lawful Basis
+     */
+    privacy_lawful_basis?: string | null;
     /**
      * Contacts
      */
@@ -1875,6 +2152,185 @@ export type InvoicesPublic = {
 };
 
 /**
+ * KycEvidenceItemCreate
+ */
+export type KycEvidenceItemCreate = {
+    /**
+     * Requirement Code
+     */
+    requirement_code: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Scope
+     */
+    scope?: string;
+    /**
+     * Required For Action
+     */
+    required_for_action?: string;
+    status?: KycStatus;
+    /**
+     * Source
+     */
+    source?: string | null;
+    /**
+     * Document Id
+     */
+    document_id?: string | null;
+    /**
+     * Expires At
+     */
+    expires_at?: string | null;
+};
+
+/**
+ * KycEvidenceItemPublic
+ */
+export type KycEvidenceItemPublic = {
+    /**
+     * Created At
+     */
+    created_at?: string;
+    /**
+     * Updated At
+     */
+    updated_at?: string;
+    /**
+     * Deleted At
+     */
+    deleted_at?: string | null;
+    /**
+     * Deleted By Id
+     */
+    deleted_by_id?: string | null;
+    /**
+     * Client Id
+     */
+    client_id: string;
+    /**
+     * Requirement Code
+     */
+    requirement_code: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Scope
+     */
+    scope?: string;
+    /**
+     * Required For Action
+     */
+    required_for_action?: string;
+    status?: KycStatus;
+    /**
+     * Source
+     */
+    source?: string | null;
+    /**
+     * Document Id
+     */
+    document_id?: string | null;
+    /**
+     * Verified By Id
+     */
+    verified_by_id?: string | null;
+    /**
+     * Verified At
+     */
+    verified_at?: string | null;
+    /**
+     * Expires At
+     */
+    expires_at?: string | null;
+    /**
+     * Rejection Reason
+     */
+    rejection_reason?: string | null;
+    /**
+     * Followup Activity Id
+     */
+    followup_activity_id?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    effective_status: KycStatus;
+};
+
+/**
+ * KycEvidenceItemUpdate
+ */
+export type KycEvidenceItemUpdate = {
+    status?: KycStatus | null;
+    /**
+     * Source
+     */
+    source?: string | null;
+    /**
+     * Document Id
+     */
+    document_id?: string | null;
+    /**
+     * Expires At
+     */
+    expires_at?: string | null;
+    /**
+     * Rejection Reason
+     */
+    rejection_reason?: string | null;
+};
+
+/**
+ * KycEvidenceItemsPublic
+ */
+export type KycEvidenceItemsPublic = {
+    /**
+     * Data
+     */
+    data: Array<KycEvidenceItemPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * KycReadinessPublic
+ */
+export type KycReadinessPublic = {
+    /**
+     * Client Id
+     */
+    client_id: string;
+    /**
+     * Action
+     */
+    action: string;
+    /**
+     * Ready
+     */
+    ready: boolean;
+    /**
+     * Blocking Items
+     */
+    blocking_items: Array<KycEvidenceItemPublic>;
+    /**
+     * Total Required
+     */
+    total_required: number;
+};
+
+/**
+ * KycStatus
+ */
+export type KycStatus = 'missing' | 'collected' | 'rejected' | 'verified' | 'expired';
+
+/**
  * LedgerSummary
  */
 export type LedgerSummary = {
@@ -1971,6 +2427,11 @@ export type NewPassword = {
      */
     new_password: string;
 };
+
+/**
+ * PartyRelationshipRole
+ */
+export type PartyRelationshipRole = 'director' | 'contact' | 'policyholder' | 'insured' | 'dependant' | 'member' | 'payer' | 'interested_party';
 
 /**
  * PaymentAllocationCreate
@@ -4530,6 +4991,96 @@ export type clientsCreateClientResponses = {
 
 export type clientsCreateClientResponse = clientsCreateClientResponses[keyof clientsCreateClientResponses];
 
+export type clientsSearchClientsData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Q
+         */
+        q: string;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/clients/search';
+};
+
+export type clientsSearchClientsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type clientsSearchClientsError = clientsSearchClientsErrors[keyof clientsSearchClientsErrors];
+
+export type clientsSearchClientsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ClientsPublic;
+};
+
+export type clientsSearchClientsResponse = clientsSearchClientsResponses[keyof clientsSearchClientsResponses];
+
+export type clientsPreviewClientImportData = {
+    /**
+     * Rows
+     */
+    body: Array<ClientImportRow>;
+    path?: never;
+    query?: never;
+    url: '/api/v1/clients/import/preview';
+};
+
+export type clientsPreviewClientImportErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type clientsPreviewClientImportError = clientsPreviewClientImportErrors[keyof clientsPreviewClientImportErrors];
+
+export type clientsPreviewClientImportResponses = {
+    /**
+     * Successful Response
+     */
+    200: ClientImportPreviewResult;
+};
+
+export type clientsPreviewClientImportResponse = clientsPreviewClientImportResponses[keyof clientsPreviewClientImportResponses];
+
+export type clientsCommitClientImportData = {
+    /**
+     * Rows
+     */
+    body: Array<ClientImportRow>;
+    path?: never;
+    query?: never;
+    url: '/api/v1/clients/import/commit';
+};
+
+export type clientsCommitClientImportErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type clientsCommitClientImportError = clientsCommitClientImportErrors[keyof clientsCommitClientImportErrors];
+
+export type clientsCommitClientImportResponses = {
+    /**
+     * Successful Response
+     */
+    200: ClientImportCommitResult;
+};
+
+export type clientsCommitClientImportResponse = clientsCommitClientImportResponses[keyof clientsCommitClientImportResponses];
+
 export type clientsDeleteClientData = {
     body?: never;
     path: {
@@ -4619,6 +5170,229 @@ export type clientsUpdateClientResponses = {
 };
 
 export type clientsUpdateClientResponse = clientsUpdateClientResponses[keyof clientsUpdateClientResponses];
+
+export type clientsReadClientRelationshipsData = {
+    body?: never;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/clients/{id}/relationships';
+};
+
+export type clientsReadClientRelationshipsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type clientsReadClientRelationshipsError = clientsReadClientRelationshipsErrors[keyof clientsReadClientRelationshipsErrors];
+
+export type clientsReadClientRelationshipsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ClientRelationshipsPublic;
+};
+
+export type clientsReadClientRelationshipsResponse = clientsReadClientRelationshipsResponses[keyof clientsReadClientRelationshipsResponses];
+
+export type clientsCreateClientRelationshipData = {
+    body: ClientRelationshipCreate;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/clients/{id}/relationships';
+};
+
+export type clientsCreateClientRelationshipErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type clientsCreateClientRelationshipError = clientsCreateClientRelationshipErrors[keyof clientsCreateClientRelationshipErrors];
+
+export type clientsCreateClientRelationshipResponses = {
+    /**
+     * Successful Response
+     */
+    200: ClientRelationshipPublic;
+};
+
+export type clientsCreateClientRelationshipResponse = clientsCreateClientRelationshipResponses[keyof clientsCreateClientRelationshipResponses];
+
+export type clientsDeleteClientRelationshipData = {
+    body?: never;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+        /**
+         * Relationship Id
+         */
+        relationship_id: string;
+    };
+    query?: never;
+    url: '/api/v1/clients/{id}/relationships/{relationship_id}';
+};
+
+export type clientsDeleteClientRelationshipErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type clientsDeleteClientRelationshipError = clientsDeleteClientRelationshipErrors[keyof clientsDeleteClientRelationshipErrors];
+
+export type clientsDeleteClientRelationshipResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type clientsDeleteClientRelationshipResponse = clientsDeleteClientRelationshipResponses[keyof clientsDeleteClientRelationshipResponses];
+
+export type clientsReadClientKycData = {
+    body?: never;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/clients/{id}/kyc';
+};
+
+export type clientsReadClientKycErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type clientsReadClientKycError = clientsReadClientKycErrors[keyof clientsReadClientKycErrors];
+
+export type clientsReadClientKycResponses = {
+    /**
+     * Successful Response
+     */
+    200: KycEvidenceItemsPublic;
+};
+
+export type clientsReadClientKycResponse = clientsReadClientKycResponses[keyof clientsReadClientKycResponses];
+
+export type clientsCreateClientKycItemData = {
+    body: KycEvidenceItemCreate;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/clients/{id}/kyc';
+};
+
+export type clientsCreateClientKycItemErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type clientsCreateClientKycItemError = clientsCreateClientKycItemErrors[keyof clientsCreateClientKycItemErrors];
+
+export type clientsCreateClientKycItemResponses = {
+    /**
+     * Successful Response
+     */
+    200: KycEvidenceItemPublic;
+};
+
+export type clientsCreateClientKycItemResponse = clientsCreateClientKycItemResponses[keyof clientsCreateClientKycItemResponses];
+
+export type clientsUpdateClientKycItemData = {
+    body: KycEvidenceItemUpdate;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: never;
+    url: '/api/v1/clients/{id}/kyc/{item_id}';
+};
+
+export type clientsUpdateClientKycItemErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type clientsUpdateClientKycItemError = clientsUpdateClientKycItemErrors[keyof clientsUpdateClientKycItemErrors];
+
+export type clientsUpdateClientKycItemResponses = {
+    /**
+     * Successful Response
+     */
+    200: KycEvidenceItemPublic;
+};
+
+export type clientsUpdateClientKycItemResponse = clientsUpdateClientKycItemResponses[keyof clientsUpdateClientKycItemResponses];
+
+export type clientsReadClientKycReadinessData = {
+    body?: never;
+    path: {
+        /**
+         * Id
+         */
+        id: string;
+    };
+    query?: {
+        /**
+         * Action
+         */
+        action?: string;
+    };
+    url: '/api/v1/clients/{id}/kyc/readiness';
+};
+
+export type clientsReadClientKycReadinessErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type clientsReadClientKycReadinessError = clientsReadClientKycReadinessErrors[keyof clientsReadClientKycReadinessErrors];
+
+export type clientsReadClientKycReadinessResponses = {
+    /**
+     * Successful Response
+     */
+    200: KycReadinessPublic;
+};
+
+export type clientsReadClientKycReadinessResponse = clientsReadClientKycReadinessResponses[keyof clientsReadClientKycReadinessResponses];
 
 export type dashboardReadDashboardSummaryData = {
     body?: never;

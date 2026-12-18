@@ -44,14 +44,15 @@ class PortfolioService:
 
     @staticmethod
     def create_client(*, session: Session, client_in: ClientCreate) -> Client:
-        """Create a new Client, enforcing KRA PIN uniqueness among active clients."""
-        existing = PortfolioService.get_client_by_kra_pin(
-            session=session, kra_pin=client_in.kra_pin
-        )
-        if existing:
-            raise PortfolioConflictError(
-                "The client with this KRA PIN already exists in the system."
+        """Create a new Client or minimal enquiry, enforcing KRA PIN uniqueness when provided."""
+        if client_in.kra_pin:
+            existing = PortfolioService.get_client_by_kra_pin(
+                session=session, kra_pin=client_in.kra_pin
             )
+            if existing:
+                raise PortfolioConflictError(
+                    "The client with this KRA PIN already exists in the system."
+                )
         db_obj = Client.model_validate(client_in)
         session.add(db_obj)
         session.commit()
