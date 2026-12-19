@@ -43,14 +43,17 @@ test.describe("Phase 3: Component & Copy Audit - Dialog Column Verification", ()
     await page.waitForSelector("table")
 
     // Search for Agnes
-    const searchInput = page.getByPlaceholder("Search...")
-    if (await searchInput.isVisible()) {
-      await searchInput.fill("Agnes")
-      await page.waitForTimeout(1000)
-    }
+    const searchInput = page.getByPlaceholder("Search clients...")
+    await expect(searchInput).toBeVisible()
+    await searchInput.fill("Agnes")
 
-    // Click client link
-    await page.locator('table tbody tr a[href*="/clients/"]').first().click()
+    // Click seeded client link
+    const agnesLink = page.getByRole("link", {
+      name: "Agnes Njoki Mwangi",
+      exact: true,
+    })
+    await expect(agnesLink).toBeVisible()
+    await agnesLink.click()
     await page.waitForURL(/\/clients\/.+/)
 
     // Explicitly click Policies tab

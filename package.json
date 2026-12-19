@@ -16,6 +16,7 @@
     "test:backend": "cd backend && if [ -x .venv/bin/python ]; then .venv/bin/python -m pytest -q; else uv run pytest -q; fi",
     "test:frontend": "cd frontend && bun run test",
     "test:e2e": "cd frontend && bunx playwright test",
+    "test:e2e:preflight": "bun frontend/scripts/playwright-preflight.mjs",
     "typecheck": "cd frontend && bun x tsc -p tsconfig.build.json",
     "typecheck:backend": "bash -c 'cd backend && (uv run mypy app || ./.venv/bin/mypy app)'",
     "lint": "bash -c 'cd backend && (uv run ruff check . || ./.venv/bin/ruff check .) && cd ../frontend && bun run lint'",
