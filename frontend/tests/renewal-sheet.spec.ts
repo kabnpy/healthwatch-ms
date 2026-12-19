@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test"
-
-const SEEDED_POLICY_NUMBER = "JUB/POL/MOT/2024/09124"
+import { SEEDED_RENEWAL_POLICY_NUMBER } from "../scripts/seeded-fixtures.mjs"
 
 test.describe("RenewalTransitionSheet", () => {
   test("desktop 1440x900: renders at >= 520px width with zero horizontal clipping", async ({
@@ -17,7 +16,7 @@ test.describe("RenewalTransitionSheet", () => {
 
     const row = page
       .locator("table tbody tr")
-      .filter({ hasText: SEEDED_POLICY_NUMBER })
+      .filter({ hasText: SEEDED_RENEWAL_POLICY_NUMBER })
     await expect(row).toBeVisible()
 
     const actionButton = row.getByRole("button", {
@@ -68,7 +67,7 @@ test.describe("RenewalTransitionSheet", () => {
 
     const mobileCard = page
       .getByTestId("renewal-mobile-card")
-      .filter({ hasText: SEEDED_POLICY_NUMBER })
+      .filter({ hasText: SEEDED_RENEWAL_POLICY_NUMBER })
     await expect(mobileCard).toBeVisible()
 
     const actionButton = mobileCard.getByRole("button", {

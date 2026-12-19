@@ -1,4 +1,5 @@
-export const DEFAULT_SEEDED_POLICY_NUMBER: string
+export const SEEDED_POLICY_NUMBER: string
+export const SEEDED_RENEWAL_POLICY_NUMBER: string
 
 export interface PreflightCheck {
   name: string
@@ -17,8 +18,9 @@ export interface PreflightOptions {
   mailpitUrl?: string
   firstSuperuser?: string
   firstSuperuserPassword?: string
-  seededPolicyNumber?: string
   fetchImpl?: (url: string, init?: RequestInit) => Promise<Response>
+  pageSize?: number
+  maxPages?: number
 }
 
 export function runPreflight(

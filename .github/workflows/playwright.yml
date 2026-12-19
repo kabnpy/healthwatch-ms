@@ -197,23 +197,38 @@ jobs:
           path: frontend/all-summary-reports
           pattern: summary-report-*
           merge-multiple: true
-      - name: Write Playwright summary and verify blob artifacts
+      - name: Write Playwright summary and verify report completeness
+        id: verify_reports
+        continue-on-error: true
         working-directory: frontend
         run: |
           bun scripts/summarize-playwright-results.mjs table \
             --expected-shards ${{ needs.changes.outputs.shard_total }} \
             --blob-dir all-blob-reports \
             --summary-dir all-summary-reports
+      - name: Check for downloadable blob reports
+        id: check_blobs
+        working-directory: frontend
+        run: |
+          count="$(find all-blob-reports -type f -name '*.zip' 2>/dev/null | wc -l | tr -d ' ')"
+          echo "count=${count}" >> "$GITHUB_OUTPUT"
       - name: Merge into HTML Report
+        if: ${{ steps.check_blobs.outputs.count != '0' }}
         run: bunx playwright merge-reports --reporter html ./all-blob-reports
         working-directory: frontend
       - name: Upload HTML report
+        if: ${{ steps.check_blobs.outputs.count != '0' }}
         uses: actions/upload-artifact@v6
         with:
           name: html-report--attempt-${{ github.run_attempt }}
           path: frontend/playwright-report
           retention-days: 30
           include-hidden-files: true
+      - name: Fail if report evidence is incomplete
+        if: ${{ steps.verify_reports.outcome != 'success' }}
+        run: |
+          echo "::error::Playwright report evidence is incomplete. Check the summary table above for missing blob artifacts or invalid/missing shard summaries."
+          exit 1
 
   alls-green-playwright:
     if: always()

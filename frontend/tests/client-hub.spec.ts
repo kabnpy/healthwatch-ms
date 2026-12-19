@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test"
-
-const SEEDED_CLIENT_NAME = "Agnes Njoki Mwangi"
-const SEEDED_POLICY_NUMBER = "010/070/1/012473/2017"
+import {
+  findPolicyByNumber,
+  SEEDED_CLIENT_NAME,
+  SEEDED_POLICY_NUMBER,
+} from "../scripts/seeded-fixtures.mjs"
 
 test.describe("Client Hub & Policy Detail (/clients/$clientId/*)", () => {
   async function navigateToSeededClientHub(
@@ -11,22 +13,32 @@ test.describe("Client Hub & Policy Detail (/clients/$clientId/*)", () => {
     const token = await page.evaluate(() =>
       localStorage.getItem("access_token"),
     )
-    const apiUrl = (
-      process.env.VITE_API_URL || "http://localhost:8000"
-    ).replace(/\/+$/, "")
-    const res = await page.request.get(`${apiUrl}/api/v1/policies/?limit=100`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    const apiUrl = process.env.VITE_API_URL || "http://localhost:8000"
+    const lookup = await findPolicyByNumber({
+      apiUrl,
+      accessToken: token,
+      policyNumber: SEEDED_POLICY_NUMBER,
+      fetchImpl: async (url, init) => {
+        const res = await page.request.get(url, {
+          headers: init?.headers as Record<string, string> | undefined,
+        })
+        return {
+          ok: res.ok(),
+          status: res.status(),
+          json: () => res.json(),
+        } as unknown as Response
+      },
     })
-    expect(res.ok()).toBe(true)
-    const body = await res.json()
-    const policy = body.data.find(
-      (row: { policy_number: string }) =>
-        row.policy_number === SEEDED_POLICY_NUMBER,
-    )
     expect(
-      policy,
-      `Expected seeded policy ${SEEDED_POLICY_NUMBER} to exist`,
-    ).toBeTruthy()
+      lookup.ok,
+      lookup.ok
+        ? ""
+        : `Expected seeded policy ${SEEDED_POLICY_NUMBER} lookup to succeed (${lookup.reason})`,
+    ).toBe(true)
+    if (!lookup.ok) {
+      throw new Error(`Seeded policy ${SEEDED_POLICY_NUMBER} not available`)
+    }
+    const policy = lookup.policy
     const clientUrl = `/clients/${policy.client_id}`
     const policyUrl = `${clientUrl}/policies/${policy.id}`
     await page.goto(`${clientUrl}/policies`)

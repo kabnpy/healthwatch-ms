@@ -40,7 +40,8 @@ bun run test              # Run backend pytest + frontend vitest suites
 bun run test:backend      # Run pytest on a fresh in-memory SQLite database
 bash scripts/test-renewal-postgres.sh # Test migrations and conflicting writes in disposable PostgreSQL 17
 bun run test:frontend     # Run frontend vitest suite
-bun run test:e2e          # Run Playwright E2E suite
+bun run test:e2e          # Run preflight check, then Playwright E2E suite (use CI for browser runs)
+bun run test:e2e:preflight # Verify Playwright API, login, Mailpit, and seeded policy prerequisites
 bun run typecheck         # Run frontend TypeScript compiler check
 bun run typecheck:backend # Run backend mypy type check
 bun run lint              # Run Ruff and Biome linters
@@ -104,6 +105,16 @@ The manifest checks row counts and hashes across public tables and SHA-256 hashe
 - `compose.yml` + `compose.override.yml`: Backing services (`db` PostgreSQL 17, `mailpit`, `adminer`) and the unified `backend` app container (built from root `Dockerfile`), compatible with both rootless Podman and Docker Compose.
 
 ---
+
+## Playwright Browser Verification (CI)
+
+Use `bun run test:frontend` (Vitest) for local frontend feedback and run Playwright in CI rather than locally.
+
+- **Focused browser feedback (`smoke`):** Open **Actions → Playwright Tests → Run workflow**, select the intended branch, choose `smoke`, and keep `debug_enabled` set to `false`. Verify the resulting commit SHA. `smoke` runs navigation, policy detail, and renewal sheet specs in a single shard.
+- **Full suite:** Pull requests touching relevant paths (including root `bun.lock` and `package.json`) automatically run the full 4-shard suite. Use manual `workflow_dispatch` with `suite=full` to check repeatability or run against changes outside the path filter.
+- **Inspecting results:** Check the actual shard steps, separate browser and auth-setup totals, report completeness status, and merged HTML report artifact. A green aggregate can reflect legitimately skipped jobs on non-manual docs-only runs.
+- **Triaging failures:** Inspect the first failing step in a shard before investigating report merging. Use synthetic data and disposable CI services only; keep traces, storage state, and raw logs private.
+- **Seeded fixtures & preflight:** CI runs `frontend/scripts/playwright-preflight.mjs` before each shard to confirm API readiness, disposable admin login, Mailpit readiness, and the required seeded fixtures (`010/070/1/012473/2017` and `JUB/POL/MOT/2024/09124`) using bounded pagination over `/api/v1/policies/`. `bun run test:e2e` runs the same preflight first and stops on failure.
 
 ## Pre-Commit & Code Quality (`prek`)
 
