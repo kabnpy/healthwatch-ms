@@ -43,7 +43,7 @@ test.describe("Phase 3: Component & Copy Audit - Dialog Column Verification", ()
     await page.waitForSelector("table")
 
     // Search for Agnes
-    const searchInput = page.getByPlaceholder("Search clients...")
+    const searchInput = page.getByRole("textbox", { name: "Search clients..." })
     await expect(searchInput).toBeVisible()
     await searchInput.fill("Agnes")
 
