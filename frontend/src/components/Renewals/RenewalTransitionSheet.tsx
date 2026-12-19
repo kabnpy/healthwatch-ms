@@ -361,7 +361,7 @@ export function RenewalTransitionSheet({
 
   return (
     <Sheet open={isOpen} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full sm:max-w-xl overflow-y-auto flex flex-col gap-6 p-6">
+      <SheetContent className="w-full data-[side=right]:w-full sm:max-w-xl data-[side=right]:sm:max-w-xl overflow-y-auto flex flex-col gap-6 p-6">
         <SheetHeader className="space-y-1.5 border-b pb-4">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-mono font-semibold text-muted-foreground uppercase tracking-wider">
