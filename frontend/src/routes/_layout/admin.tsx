@@ -108,8 +108,9 @@ function SecurityAuditPanel() {
 }
 
 function Admin() {
-  const { user: currentUser } = useAuth()
+  const { user: currentUser, isUserPending } = useAuth()
 
+  if (isUserPending) return <p role="status">Loading permissions…</p>
   if (!can(currentUser, "admin")) {
     return <Navigate to="/" />
   }

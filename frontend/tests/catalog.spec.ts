@@ -8,7 +8,7 @@ test.describe("Catalog (/catalog)", () => {
     await page.goto("/catalog/insurers")
 
     await expect(
-      page.getByRole("heading", { name: "Catalog", exact: true }),
+      page.getByRole("heading", { name: "Insurers", exact: true }),
     ).toBeVisible()
 
     // Zero occurrences of "Carrier"
@@ -46,7 +46,7 @@ test.describe("Catalog (/catalog)", () => {
     await page.goto("/catalog/products")
 
     await expect(
-      page.getByRole("heading", { name: "Catalog", exact: true }),
+      page.getByRole("heading", { name: "Products", exact: true }),
     ).toBeVisible()
 
     // Zero occurrences of "Carrier"
@@ -92,7 +92,7 @@ test.describe("Catalog (/catalog)", () => {
 
     await page.goto("/catalog/insurers")
     await expect(
-      page.getByRole("heading", { name: "Catalog", exact: true }),
+      page.getByRole("heading", { name: "Insurers", exact: true }),
     ).toBeVisible()
     await expect(page.locator("table")).toBeHidden()
     const insurersMobileOverflow = await page.evaluate(
@@ -104,7 +104,7 @@ test.describe("Catalog (/catalog)", () => {
 
     await page.goto("/catalog/products")
     await expect(
-      page.getByRole("heading", { name: "Catalog", exact: true }),
+      page.getByRole("heading", { name: "Products", exact: true }),
     ).toBeVisible()
     await expect(page.locator("table")).toBeHidden()
     const productsMobileOverflow = await page.evaluate(
@@ -124,7 +124,9 @@ test.describe("Catalog (/catalog)", () => {
     await expect(page).toHaveURL(/\/catalog\/insurers\/[^/]+$/)
 
     // Parent Catalog chrome is suppressed
-    await expect(page.getByText("Catalog", { exact: true })).toHaveCount(0)
+    await expect(
+      page.getByRole("main").getByText("Catalog", { exact: true }),
+    ).toHaveCount(0)
     await expect(page.getByRole("tab", { name: "Insurers" })).toHaveCount(0)
     await expect(page.getByRole("tab", { name: "Products" })).toHaveCount(0)
     await expect(
@@ -219,7 +221,9 @@ test.describe("Catalog (/catalog)", () => {
     await page.locator("tbody tr td a").first().click()
     await expect(page).toHaveURL(/\/catalog\/products\/[^/]+$/)
 
-    await expect(page.getByText("Catalog", { exact: true })).toHaveCount(0)
+    await expect(
+      page.getByRole("main").getByText("Catalog", { exact: true }),
+    ).toHaveCount(0)
     await expect(page.getByRole("tab", { name: "Insurers" })).toHaveCount(0)
     await expect(page.getByRole("tab", { name: "Products" })).toHaveCount(0)
     await expect(

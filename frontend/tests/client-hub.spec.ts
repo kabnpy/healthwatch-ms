@@ -174,6 +174,10 @@ test.describe("Client Hub & Policy Detail (/clients/$clientId/*)", () => {
     await expect(page.getByText("Client Created")).toBeVisible()
 
     // 2. Navigate to the new client's /settings page
+    await page
+      .getByPlaceholder(/Search name, phone, PIN/)
+      .filter({ visible: true })
+      .fill(testName)
     await page.getByRole("link", { name: testName }).click()
     await expect(page).toHaveURL(/\/clients\/[^/]+\/policies$/)
     const settingsUrl = page.url().replace(/\/policies$/, "/settings")

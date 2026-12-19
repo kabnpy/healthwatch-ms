@@ -5,6 +5,7 @@ export async function openMotorClient(page: Page) {
   await page.goto("/clients")
   await page
     .getByPlaceholder(/Search name, phone, PIN/)
+    .filter({ visible: true })
     .fill("Agnes Njoki Mwangi")
   await page
     .getByRole("link", { name: "Agnes Njoki Mwangi", exact: true })

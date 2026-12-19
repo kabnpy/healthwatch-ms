@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import type React from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { SidebarProvider } from "@/components/ui/sidebar"
@@ -52,6 +52,16 @@ vi.mock("@/hooks/use-mobile", () => ({
 }))
 
 describe("AppSidebar", () => {
+  it("opens the account menu and signs out", async () => {
+    render(
+      <SidebarProvider>
+        <AppSidebar />
+      </SidebarProvider>,
+    )
+    fireEvent.keyDown(screen.getByTestId("user-menu"), { key: "ArrowDown" })
+    fireEvent.click(await screen.findByRole("menuitem", { name: /log out/i }))
+    expect(mockUserState.logout).toHaveBeenCalledOnce()
+  })
   it("renders inset variant, compact header, and omits AgencyStatusBadge", () => {
     const { container } = render(
       <SidebarProvider>
