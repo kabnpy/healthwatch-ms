@@ -18,6 +18,10 @@ function isValidCounts(obj) {
   return STATUS_KEYS.every((key) => Number.isInteger(obj[key]) && obj[key] >= 0)
 }
 
+function countTotal(counts) {
+  return STATUS_KEYS.reduce((sum, key) => sum + (counts?.[key] ?? 0), 0)
+}
+
 function classifyTestStatus(test) {
   switch (test?.status) {
     case "expected":
@@ -64,6 +68,17 @@ export function summarizePlaywrightReport(
   report,
   { shardIndex = 1, shardTotal = 1 } = {},
 ) {
+  if (!report || typeof report !== "object" || Array.isArray(report)) {
+    throw new Error(
+      `Invalid Playwright JSON report for shard ${shardIndex}: expected an object`,
+    )
+  }
+  if (!Array.isArray(report.suites) || report.suites.length === 0) {
+    throw new Error(
+      `Invalid Playwright JSON report for shard ${shardIndex}: missing or empty suites array`,
+    )
+  }
+
   const tests = emptyCounts()
   const setup = emptyCounts()
 
@@ -83,8 +98,17 @@ export function summarizePlaywrightReport(
     }
   }
 
-  for (const suite of report?.suites ?? []) {
+  for (const suite of report.suites) {
     walkSuite(suite)
+  }
+
+  if (countTotal(tests) === 0) {
+    const setupCount = countTotal(setup)
+    throw new Error(
+      setupCount > 0
+        ? `Invalid Playwright JSON report for shard ${shardIndex}: contains ${setupCount} setup result(s) but zero browser test results`
+        : `Invalid Playwright JSON report for shard ${shardIndex}: zero browser test results recorded`,
+    )
   }
 
   return {
@@ -146,6 +170,13 @@ export function validateSummaries({
 
     if (seen.has(index)) {
       summaryErrors.push(`Duplicate summary report for shard ${index}`)
+      continue
+    }
+
+    if (countTotal(entry.tests) === 0) {
+      summaryErrors.push(
+        `Summary for shard ${index} reports zero browser tests executed`,
+      )
       continue
     }
 
@@ -314,10 +345,18 @@ function main() {
       process.exitCode = 1
       return
     }
-    const summary = summarizePlaywrightReport(report, {
-      shardIndex,
-      shardTotal,
-    })
+    let summary
+    try {
+      summary = summarizePlaywrightReport(report, {
+        shardIndex,
+        shardTotal,
+      })
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error)
+      console.error(`[summary] ${msg}`)
+      process.exitCode = 1
+      return
+    }
     if (output) {
       fs.mkdirSync(path.dirname(output), { recursive: true })
       fs.writeFileSync(output, `${JSON.stringify(summary, null, 2)}\n`)

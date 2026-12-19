@@ -61,6 +61,16 @@ export async function findPolicyByNumber({
 
     const match = body.data.find((row) => row?.policy_number === policyNumber)
     if (match) {
+      const hasValidId = typeof match.id === "string" && match.id.trim() !== ""
+      const hasValidClientId =
+        typeof match.client_id === "string" && match.client_id.trim() !== ""
+      if (!hasValidId || !hasValidClientId) {
+        return {
+          ok: false,
+          reason: "invalid_payload",
+          status: Number(res.status) || 200,
+        }
+      }
       return { ok: true, policy: match, pagesScanned: page + 1 }
     }
 

@@ -47,7 +47,13 @@ test.describe("Phase 1: Identity & Layout Foundation", () => {
       .first()
       .getByRole("link")
       .first()
-    const clientName = await firstClientLink.textContent()
+    const rawClientName = await firstClientLink.textContent()
+    expect(rawClientName).not.toBeNull()
+    if (rawClientName === null) {
+      throw new Error("Expected first client link to contain text")
+    }
+    const clientName = rawClientName.trim()
+    expect(clientName.length).toBeGreaterThan(0)
     await firstClientLink.click()
 
     // Verify breadcrumbs: Home / Clients / [Client Name]
@@ -56,7 +62,7 @@ test.describe("Phase 1: Identity & Layout Foundation", () => {
     await expect(breadcrumbs.getByText("Clients")).toBeVisible()
 
     // The client name should be in the breadcrumbs
-    await expect(breadcrumbs.getByText(clientName.trim())).toBeVisible()
+    await expect(breadcrumbs.getByText(clientName)).toBeVisible()
   })
 
   test("Policy page has correct layout and header", async ({ page }) => {

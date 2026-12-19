@@ -134,16 +134,17 @@ export async function runPreflight(options = {}) {
       errors.push(detail)
     } else {
       let data
+      let jsonParsed = false
       try {
         data = await loginRes.json()
+        jsonParsed = true
       } catch {
         const detail = "Administrator login failed: API returned malformed JSON"
         checks.push({ name: "login", ok: false, detail })
         errors.push(detail)
-        data = null
       }
 
-      if (data !== null) {
+      if (jsonParsed) {
         if (
           typeof data?.access_token !== "string" ||
           data.access_token.trim() === ""

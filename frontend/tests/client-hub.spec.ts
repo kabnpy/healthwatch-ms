@@ -123,6 +123,10 @@ test.describe("Client Hub & Policy Detail (/clients/$clientId/*)", () => {
     const breadcrumbNav = page.getByRole("navigation", { name: "breadcrumb" })
     await expect(breadcrumbNav).toBeVisible()
     const breadcrumbText = await breadcrumbNav.textContent()
+    expect(breadcrumbText).not.toBeNull()
+    if (breadcrumbText === null) {
+      throw new Error("Expected breadcrumb navigation to contain text")
+    }
     const occurrences = breadcrumbText.split(clientName).length - 1
     expect(occurrences).toBe(1)
 
