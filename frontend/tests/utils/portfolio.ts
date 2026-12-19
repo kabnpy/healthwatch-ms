@@ -15,7 +15,9 @@ export async function openMotorClient(page: Page) {
 
 export async function openMotorPolicy(page: Page) {
   await openMotorClient(page)
-  await page.getByRole("link", { name: /Motor Private/ }).click()
+  await page
+    .getByRole("link", { name: "Motor Private - KCM 780L", exact: true })
+    .click()
   await expect(page).toHaveURL(/\/clients\/[^/]+\/policies\/[^/]+$/)
   await expect(
     page.getByRole("button", { name: "View Schedule", exact: true }),

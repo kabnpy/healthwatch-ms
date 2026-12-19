@@ -62,8 +62,12 @@ test.describe("Phase 1: Identity & Layout Foundation", () => {
   test("Policy page has correct layout and header", async ({ page }) => {
     await openMotorPolicy(page)
     // Verify PolicyHeader
-    await expect(page.getByRole("button", { name: "Renew" })).toBeVisible()
-    await expect(page.getByRole("button", { name: "Endorse" })).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: "Renew", exact: true }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: "Endorse", exact: true }),
+    ).toBeVisible()
 
     // Verify Breadcrumbs: Home / [Policy]
     const breadcrumbs = page.locator("header nav")
