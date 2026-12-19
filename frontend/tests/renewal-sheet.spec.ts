@@ -1,27 +1,32 @@
 import { expect, test } from "@playwright/test"
 
-const ACTION_BUTTON_SELECTOR =
-  "table tbody tr button:has-text('Start Renewal'), table tbody tr button:has-text('Log Insurer Terms'), table tbody tr button:has-text('Prepare Invitation'), table tbody tr button:has-text('Follow Up'), table tbody tr button:has-text('Revise Terms'), table tbody tr button:has-text('Complete Renewal')"
+const SEEDED_POLICY_NUMBER = "JUB/POL/MOT/2024/09124"
 
 test.describe("RenewalTransitionSheet", () => {
   test("desktop 1440x900: renders at >= 520px width with zero horizontal clipping", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto("/renewals")
+    await page.goto("/renewals?tab=in_workflow")
     await expect(
       page.getByRole("heading", { name: "Policy Renewals" }),
     ).toBeVisible()
-    await page.waitForLoadState("networkidle")
+    await expect(
+      page.getByRole("tab", { name: /Active Workflows/ }),
+    ).toHaveAttribute("aria-selected", "true")
 
-    const actionButtons = page.locator(ACTION_BUTTON_SELECTOR)
-    const count = await actionButtons.count()
-    test.skip(
-      count === 0,
-      "No renewal rows available to open RenewalTransitionSheet",
-    )
+    const row = page
+      .locator("table tbody tr")
+      .filter({ hasText: SEEDED_POLICY_NUMBER })
+    await expect(row).toBeVisible()
 
-    await actionButtons.first().click()
+    const actionButton = row.getByRole("button", {
+      name: "Log Insurer Terms",
+      exact: true,
+    })
+    await expect(actionButton).toBeVisible()
+    await actionButton.click()
+
     const dialog = page.getByRole("dialog")
     await expect(dialog).toBeVisible()
 
@@ -53,21 +58,25 @@ test.describe("RenewalTransitionSheet", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto("/renewals")
+    await page.goto("/renewals?tab=in_workflow")
     await expect(
       page.getByRole("heading", { name: "Policy Renewals" }),
     ).toBeVisible()
-    await page.waitForLoadState("networkidle")
+    await expect(
+      page.getByRole("tab", { name: /Active Workflows/ }),
+    ).toHaveAttribute("aria-selected", "true")
 
-    const mobileCards = page.getByTestId("renewal-mobile-card")
-    const count = await mobileCards.count()
-    test.skip(
-      count === 0,
-      "No mobile renewal cards available to open RenewalTransitionSheet",
-    )
+    const mobileCard = page
+      .getByTestId("renewal-mobile-card")
+      .filter({ hasText: SEEDED_POLICY_NUMBER })
+    await expect(mobileCard).toBeVisible()
 
-    const actionBtn = mobileCards.first().getByRole("button").first()
-    await actionBtn.click()
+    const actionButton = mobileCard.getByRole("button", {
+      name: "Log Insurer Terms",
+      exact: true,
+    })
+    await expect(actionButton).toBeVisible()
+    await actionButton.click()
 
     const dialog = page.getByRole("dialog")
     await expect(dialog).toBeVisible()
