@@ -12,6 +12,7 @@ from app.models import (
     DocumentType,
 )
 from app.services.document import (
+    DocumentAccessDeniedError,
     DocumentConflictError,
     DocumentNotFoundError,
     DocumentService,
@@ -24,7 +25,7 @@ router = APIRouter()
 @router.get("/", response_model=DocumentsPublic)
 def read_documents(
     session: SessionDep,
-    _current_user: SecurityDep,
+    current_user: SecurityDep,
     skip: int = 0,
     limit: int = 100,
     entity_id: uuid.UUID | None = None,
@@ -39,8 +40,9 @@ def read_documents(
         limit=limit,
         entity_id=entity_id,
         entity_type=entity_type,
+        user=current_user,
     )
-    return DocumentsPublic(data=documents, count=count)
+    return DocumentsPublic.model_validate({"data": documents, "count": count})
 
 
 @router.post("/upload", response_model=DocumentPublic)
@@ -83,7 +85,7 @@ async def upload_document(
 def read_document_by_id(
     *,
     session: SessionDep,
-    _current_user: SecurityDep,
+    current_user: SecurityDep,
     id: uuid.UUID,
 ) -> Any:
     """
@@ -92,6 +94,12 @@ def read_document_by_id(
     document = DocumentService.get_document(session=session, document_id=id)
     if not document:
         raise HTTPException(status_code=404, detail="Document not found")
+    try:
+        DocumentService.check_user_can_access(
+            session=session, user=current_user, document=document, action="read"
+        )
+    except DocumentAccessDeniedError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
     return document
 
 
@@ -99,14 +107,22 @@ def read_document_by_id(
 def remove_document(
     *,
     session: SessionDep,
-    _current_user: AnyStaff,
+    current_user: AnyStaff,
     id: uuid.UUID,
 ) -> Any:
     """
     Delete a document.
     """
+    document = DocumentService.get_document(session=session, document_id=id)
+    if not document:
+        raise HTTPException(status_code=404, detail="Document not found")
     try:
+        DocumentService.check_user_can_access(
+            session=session, user=current_user, document=document, action="delete"
+        )
         return DocumentService.remove_document(session=session, document_id=id)
+    except DocumentAccessDeniedError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
     except DocumentNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except DocumentConflictError as e:
@@ -117,14 +133,22 @@ def remove_document(
 def download_document(
     *,
     session: SessionDep,
-    _current_user: SecurityDep,
+    current_user: SecurityDep,
     id: uuid.UUID,
 ) -> Any:
     """
     Download/View a document.
     """
+    document = DocumentService.get_document(session=session, document_id=id)
+    if not document:
+        raise HTTPException(status_code=404, detail="Document not found")
     try:
+        DocumentService.check_user_can_access(
+            session=session, user=current_user, document=document, action="download"
+        )
         artifact = DocumentService.resolve_download(session=session, document_id=id)
+    except DocumentAccessDeniedError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
     except DocumentNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
 

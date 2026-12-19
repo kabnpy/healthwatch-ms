@@ -11,6 +11,7 @@ import PendingItems from "@/components/Pending/PendingItems"
 import { PolicyDashboardSkeleton } from "@/components/Policies/Dashboard/PolicyDashboardSkeleton"
 import { PolicyHeader } from "@/components/Policies/Dashboard/PolicyHeader"
 import { MedicalPolicyView } from "@/components/Policies/MedicalPolicyView"
+import { PolicyTermsTab } from "@/components/Policies/PolicyTermsTab"
 import { VehicleAssetCard } from "@/components/Policies/VehicleAssetCard"
 import { RenewalTransitionSheet } from "@/components/Renewals/RenewalTransitionSheet"
 import { getColumns as getRiskNoteColumns } from "@/components/RiskNotes/columns"
@@ -24,6 +25,7 @@ import {
 } from "@/components/ui/dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { clientDataQueries } from "@/data/client"
+import { useAgencyBranding } from "@/hooks/useAgencyProfile"
 import { useClient } from "@/hooks/useClients"
 import { usePolicyDashboard } from "@/hooks/usePolicies"
 import { useRenewals } from "@/hooks/useRenewals"
@@ -70,6 +72,8 @@ function PolicyDashboardContent({
     usePolicyDashboard(policyId)
 
   // We need client name for breadcrumbs
+  const { data: branding } = useAgencyBranding()
+  const agencyName = branding?.agency_name || "Insurance Agency"
   const { data: client } = useClient(clientId)
   const { data: renewalsData } = useRenewals(policyId)
   const activeRenewal = renewalsData?.data?.find(
@@ -179,6 +183,9 @@ function PolicyDashboardContent({
           <TabsTrigger value="overview" className="flex-none px-3">
             Coverage
           </TabsTrigger>
+          <TabsTrigger value="terms" className="flex-none px-3">
+            Terms &amp; Cover
+          </TabsTrigger>
           <TabsTrigger value="history" className="flex-none px-3">
             {isMedical ? "Census & Endorsement History" : "Risk Note Versions"}
           </TabsTrigger>
@@ -262,7 +269,7 @@ function PolicyDashboardContent({
                           `Policy ${policy.policy_number} - ${displayName}`,
                         )
                         const body = encodeURIComponent(
-                          `Dear ${client.name},\n\nPlease find attached details for your policy ${policy.policy_number}.\n\nCoverage Period: ${latestRiskNote?.coverage_start || ""} to ${latestRiskNote?.coverage_end || ""}\n\nKind regards,\nHealthWatch MS`,
+                          `Dear ${client.name},\n\nPlease find attached details for your policy ${policy.policy_number}.\n\nCoverage Period: ${latestRiskNote?.coverage_start || ""} to ${latestRiskNote?.coverage_end || ""}\n\nKind regards,\n${agencyName}`,
                         )
                         window.location.href = `mailto:${client.email}?subject=${subject}&body=${body}`
                       }}
@@ -391,7 +398,15 @@ function PolicyDashboardContent({
           </div>
         </TabsContent>
 
-        {/* TAB 2: HISTORY (Risk Notes) */}
+        {/* TAB 2: TERMS & EFFECTIVE COVER */}
+        <TabsContent value="terms" className="pt-6">
+          <PolicyTermsTab
+            policyId={policy.id}
+            currentPolicyNumber={policy.policy_number}
+          />
+        </TabsContent>
+
+        {/* TAB 3: HISTORY (Risk Notes) */}
         <TabsContent value="history" className="pt-6">
           <div className="max-w-5xl mx-auto space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-4">

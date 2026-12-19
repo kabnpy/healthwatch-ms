@@ -41,6 +41,19 @@ export const useRenewalsHorizon = () => {
   })
 }
 
+export const useRenewalComparison = (renewalId?: string, enabled = true) => {
+  return useQuery({
+    queryKey: ["renewals", renewalId, "comparison"],
+    queryFn: async () =>
+      (
+        await RenewalsService.readRenewalComparison({
+          path: { id: renewalId! },
+        })
+      ).data,
+    enabled: Boolean(renewalId) && enabled,
+  })
+}
+
 export const useCreateRenewal = () => {
   const queryClient = useQueryClient()
   return useMutation({
@@ -65,6 +78,7 @@ export const useTransitionRenewal = () => {
       ).data,
     onSuccess: (_, { id }) => {
       queryClient.invalidateQueries({ queryKey: ["renewals"] })
+      queryClient.invalidateQueries({ queryKey: ["policies"] })
       queryClient.invalidateQueries({ queryKey: ["renewals", id] })
     },
   })
@@ -110,3 +124,11 @@ export const useBindRenewalCalculation = () => {
     },
   })
 }
+
+export const useRenewalDecisions = (id: string) =>
+  useQuery({
+    queryKey: ["renewals", id, "decisions"],
+    queryFn: async () =>
+      (await RenewalsService.readRenewalDecisions({ path: { id } })).data,
+    enabled: !!id,
+  })

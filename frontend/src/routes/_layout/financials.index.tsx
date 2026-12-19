@@ -11,6 +11,7 @@ import { useMemo, useState } from "react"
 import { PageHeader } from "@/components/Common/PageHeader"
 import { QueryErrorBanner } from "@/components/Common/QueryErrorBanner"
 import { AllocationsTab } from "@/components/Financials/AllocationsTab"
+import { DirectSettlementAndCommissionTab } from "@/components/Financials/DirectSettlementAndCommissionTab"
 import { InvoicesTab } from "@/components/Financials/InvoicesTab"
 import { PaymentRecordsTab } from "@/components/Financials/PaymentRecordsTab"
 import { RecordPaymentModal } from "@/components/Financials/RecordPaymentModal"
@@ -30,13 +31,19 @@ export const Route = createFileRoute("/_layout/financials/")({
   head: () => ({
     meta: [
       {
-        title: "Financials Hub - HealthWatch MS",
+        title: "Financials Hub - Insurance Agency",
       },
     ],
   }),
 })
 
-type FinancialsTab = "payments" | "invoices" | "allocations" | "statements"
+type FinancialsTab =
+  | "payments"
+  | "invoices"
+  | "allocations"
+  | "statements"
+  | "direct"
+  | "commissions"
 
 function FinancialsHub() {
   const {
@@ -254,6 +261,12 @@ function FinancialsHub() {
             <TabsTrigger value="statements" className="text-xs font-medium">
               Client Statements
             </TabsTrigger>
+            <TabsTrigger value="direct" className="text-xs font-medium">
+              Direct Settlements
+            </TabsTrigger>
+            <TabsTrigger value="commissions" className="text-xs font-medium">
+              Commissions
+            </TabsTrigger>
           </TabsList>
         </Tabs>
 
@@ -279,6 +292,15 @@ function FinancialsHub() {
         <AllocationsTab searchTerm={searchTerm} />
       )}
       {activeTab === "statements" && <StatementsTab clients={clients} />}
+      {activeTab === "direct" && (
+        <DirectSettlementAndCommissionTab mode="direct" clientMap={clientMap} />
+      )}
+      {activeTab === "commissions" && (
+        <DirectSettlementAndCommissionTab
+          mode="commissions"
+          clientMap={clientMap}
+        />
+      )}
 
       {/* 5. Record Payment Modal */}
       {isRecordPaymentOpen && (

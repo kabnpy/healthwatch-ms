@@ -51,15 +51,6 @@
       align-items: center;
       gap: 0.75rem;
     }
-    .brand-symbol {
-      width: 2.5rem;
-      height: 2.5rem;
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #0f172a;
-    }
     .brand-title {
       font-size: 1.125rem;
       font-weight: 800;
@@ -420,9 +411,6 @@
         color: #000000 !important;
         background: #ffffff !important;
       }
-      .brand-symbol {
-        color: #000000 !important;
-      }
       .kv-row::before {
         border-bottom: 0.5pt dotted #111111 !important;
       }
@@ -479,23 +467,21 @@
   <!-- 1. AGENCY LETTERHEAD -->
   <header class="agency-header">
     <div class="brand-block">
-      <div class="brand-symbol" aria-hidden="true">
-        <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect x="1.5" y="1.5" width="37" height="37" rx="4" stroke="currentColor" stroke-width="1.5"/>
-          <rect x="4.5" y="4.5" width="31" height="31" rx="2" stroke="currentColor" stroke-width="0.75" stroke-opacity="0.35"/>
-          <path d="M10.5 13V27M10.5 20H18.5M18.5 13V27" stroke="currentColor" stroke-width="2" stroke-linecap="square"/>
-          <path d="M22 13L24 27L26.75 18.5L29.5 27L31.5 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
       <div>
-        <div class="brand-title">HealthWatch Insurance Agency</div>
+        <div class="brand-title">{{ agency.agency_name if agency else "Insurance Agency" }}</div>
         <div class="brand-sub">Premium Billing &amp; Agency Accounts</div>
       </div>
     </div>
     <div class="agency-credentials">
-      <div>Hughes Building, 4th Floor, Kenyatta Avenue, P.O. Box 45123 - 00100 Nairobi</div>
-      <div>Tel: +254 (0) 20 2212345, Email: accounts@healthwatch.co.ke</div>
-      <div><strong>KRA PIN:</strong> P051234567Z, <strong>IRA Reg:</strong> IRA/05/2048/2026</div>
+      {% if agency and (agency.physical_address or agency.postal_address) %}
+      <div>{{ agency.physical_address or "" }}{% if agency.physical_address and agency.postal_address %}, {% endif %}{{ agency.postal_address or "" }}</div>
+      {% endif %}
+      {% if agency and (agency.phone or agency.accounts_email or agency.email) %}
+      <div>{% if agency.phone %}Tel: {{ agency.phone }}{% endif %}{% if agency.phone and (agency.accounts_email or agency.email) %}, {% endif %}{% if agency.accounts_email or agency.email %}Email: {{ agency.accounts_email or agency.email }}{% endif %}</div>
+      {% endif %}
+      {% if agency and (agency.kra_pin or agency.ira_registration) %}
+      <div>{% if agency.kra_pin %}<strong>KRA PIN:</strong> {{ agency.kra_pin }}{% endif %}{% if agency.kra_pin and agency.ira_registration %}, {% endif %}{% if agency.ira_registration %}<strong>IRA Reg:</strong> {{ agency.ira_registration }}{% endif %}</div>
+      {% endif %}
     </div>
   </header>
 
@@ -621,31 +607,37 @@
       </table>
     </div>
 
+    {% if agency and (agency.mpesa_paybill or agency.bank_name or agency.bank_account_number) %}
     <!-- 6. SETTLEMENT INSTRUCTIONS -->
     <section class="settlement-card" aria-label="Payment instructions">
       <h2 class="settlement-title">Payment &amp; Bank Details</h2>
       <div class="settlement-grid">
+        {% if agency.mpesa_paybill %}
         <div class="settlement-col">
           <strong>Mobile Money (M-Pesa):</strong><br>
-          Paybill Number: <span class="kv-val mono bold">522522</span><br>
+          Paybill Number: <span class="kv-val mono bold">{{ agency.mpesa_paybill }}</span><br>
           Account Number: <span class="kv-val mono bold">{{ invoice.invoice_number }}</span>
         </div>
+        {% endif %}
+        {% if agency.bank_name or agency.bank_account_number %}
         <div class="settlement-col">
           <strong>Bank Transfer (EFT or RTGS):</strong><br>
-          Bank: <strong>NCBA Bank Kenya</strong>, Branch: <strong>Kenyatta Avenue</strong><br>
-          Account Name: <strong>HealthWatch Insurance Agency Ltd</strong><br>
-          Account Number: <span class="kv-val mono bold">1002345678</span>, SWIFT: <strong>NCBAKENA</strong>
+          {% if agency.bank_name %}Bank: <strong>{{ agency.bank_name }}</strong>{% endif %}{% if agency.bank_branch %}, Branch: <strong>{{ agency.bank_branch }}</strong>{% endif %}<br>
+          {% if agency.bank_account_name %}Account Name: <strong>{{ agency.bank_account_name }}</strong><br>{% endif %}
+          {% if agency.bank_account_number %}Account Number: <span class="kv-val mono bold">{{ agency.bank_account_number }}</span>{% endif %}{% if agency.bank_swift_code %}, SWIFT: <strong>{{ agency.bank_swift_code }}</strong>{% endif %}
         </div>
+        {% endif %}
       </div>
       <p class="settlement-note">
-        Quote invoice number <strong>{{ invoice.invoice_number }}</strong> on your payment slip and send confirmation to <strong>accounts@healthwatch.co.ke</strong> for allocation and Insurer Receipt issuance.
+        Quote invoice number <strong>{{ invoice.invoice_number }}</strong> on your payment slip{% if agency.accounts_email or agency.email %} and send confirmation to <strong>{{ agency.accounts_email or agency.email }}</strong>{% endif %} for allocation and Insurer Receipt issuance.
       </p>
     </section>
+    {% endif %}
   </main>
 
   <!-- 7. STATUTORY NOTICE -->
   <footer class="legal-notice">
-    <strong>Statutory Notice:</strong> This Invoice is a formal billing debit under Section 156A of the Insurance Act (Cap 487, Laws of Kenya). Insurance cover is active only upon receipt of cleared funds. Draw cheques in favor of "HealthWatch Insurance Agency Ltd" or pay through the bank details above.
+    <strong>Statutory Notice:</strong> This Invoice is a formal billing debit under Section 156A of the Insurance Act (Cap 487, Laws of Kenya). Insurance cover is active only upon receipt of cleared funds. Issued by {{ agency.legal_name or agency.agency_name if agency else "Insurance Agency" }}.
   </footer>
 
 </body>

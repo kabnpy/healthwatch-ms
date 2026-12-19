@@ -48,15 +48,6 @@
       align-items: center;
       gap: 0.75rem;
     }
-    .brand-symbol {
-      width: 2.25rem;
-      height: 2.25rem;
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #0f172a;
-    }
     .brand-title {
       font-size: 1.125rem;
       font-weight: 800;
@@ -495,22 +486,21 @@
   <!-- 1. AGENCY LETTERHEAD -->
   <header class="agency-header">
     <div class="brand-block">
-      <div class="brand-symbol" aria-hidden="true">
-        <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect x="1.5" y="1.5" width="33" height="33" rx="6" stroke="currentColor" stroke-width="1.75"/>
-          <path d="M10 11V25M10 18H18M18 11V25" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M21.5 14L23.5 25L26 17L28.5 25L30.5 14" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
       <div>
-        <div class="brand-title">HealthWatch Insurance Agency</div>
+        <div class="brand-title">{{ agency.agency_name if agency else "Insurance Agency" }}</div>
         <div class="brand-sub">Client Ledger &amp; Agency Accounts</div>
       </div>
     </div>
     <div class="agency-credentials">
-      <div>Hughes Building, 4th Floor, Kenyatta Avenue, P.O. Box 45123 - 00100 Nairobi</div>
-      <div>Tel: +254 (0) 20 2212345, Email: accounts@healthwatch.co.ke</div>
-      <div><strong>KRA PIN:</strong> P051234567Z, <strong>IRA Reg:</strong> IRA/05/2048/2026</div>
+      {% if agency and (agency.physical_address or agency.postal_address) %}
+      <div>{{ agency.physical_address or "" }}{% if agency.physical_address and agency.postal_address %}, {% endif %}{{ agency.postal_address or "" }}</div>
+      {% endif %}
+      {% if agency and (agency.phone or agency.accounts_email or agency.email) %}
+      <div>{% if agency.phone %}Tel: {{ agency.phone }}{% endif %}{% if agency.phone and (agency.accounts_email or agency.email) %}, {% endif %}{% if agency.accounts_email or agency.email %}Email: {{ agency.accounts_email or agency.email }}{% endif %}</div>
+      {% endif %}
+      {% if agency and (agency.kra_pin or agency.ira_registration) %}
+      <div>{% if agency.kra_pin %}<strong>KRA PIN:</strong> {{ agency.kra_pin }}{% endif %}{% if agency.kra_pin and agency.ira_registration %}, {% endif %}{% if agency.ira_registration %}<strong>IRA Reg:</strong> {{ agency.ira_registration }}{% endif %}</div>
+      {% endif %}
     </div>
   </header>
 
@@ -632,23 +622,29 @@
       </table>
     </div>
 
+    {% if agency and (agency.mpesa_paybill or agency.bank_name or agency.bank_account_number) %}
     <!-- 6. REMITTANCE COORDINATES -->
     <section class="settlement-card" aria-label="Payment instructions">
       <h2 class="settlement-title">Payment &amp; Reconciliation Details</h2>
       <div class="settlement-grid">
+        {% if agency.mpesa_paybill %}
         <div class="settlement-col">
-          <strong>Mobile Money (M-Pesa):</strong> Paybill <span class="kv-val mono bold">522522</span>, Account: <span class="kv-val mono bold">Invoice Number</span> (quote the specific Invoice Number being settled)
+          <strong>Mobile Money (M-Pesa):</strong> Paybill <span class="kv-val mono bold">{{ agency.mpesa_paybill }}</span>, Account: <span class="kv-val mono bold">Invoice Number</span> (quote the specific Invoice Number being settled)
         </div>
+        {% endif %}
+        {% if agency.bank_name or agency.bank_account_number %}
         <div class="settlement-col">
-          <strong>Bank Transfer:</strong> NCBA Bank Kenya, Kenyatta Avenue, Account: <span class="kv-val mono bold">1002345678</span>
+          <strong>Bank Transfer:</strong> {{ agency.bank_name or "" }}{% if agency.bank_branch %}, {{ agency.bank_branch }}{% endif %}{% if agency.bank_account_number %}, Account: <span class="kv-val mono bold">{{ agency.bank_account_number }}</span>{% endif %}
         </div>
+        {% endif %}
       </div>
     </section>
+    {% endif %}
   </main>
 
   <!-- 7. STATUTORY NOTICE -->
   <footer class="legal-notice">
-    <strong>Regulatory Disclosure:</strong> This Statement summarizes chronological Invoices and allocated Payment Records on the HealthWatch Insurance Agency ledger. Under Section 156A of the Insurance Act (Cap 487, Laws of Kenya), insurance cover is active only upon receipt of cleared funds. For reconciliation inquiries, email accounts@healthwatch.co.ke.
+    <strong>Regulatory Disclosure:</strong> This Statement summarizes chronological Invoices and allocated Payment Records on the {{ agency.agency_name if agency else "Insurance Agency" }} ledger. Under Section 156A of the Insurance Act (Cap 487, Laws of Kenya), insurance cover is active only upon receipt of cleared funds.{% if agency and (agency.accounts_email or agency.email) %} For reconciliation inquiries, email {{ agency.accounts_email or agency.email }}.{% endif %}
   </footer>
 
 </body>

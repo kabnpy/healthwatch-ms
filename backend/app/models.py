@@ -3,14 +3,19 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from enum import Enum
 from typing import Any, Literal
+from zoneinfo import ZoneInfo
 
 from pydantic import ConfigDict, EmailStr
-from sqlalchemy import JSON, Column, Numeric
+from sqlalchemy import JSON, Column, DateTime, Numeric
 from sqlmodel import Field, Relationship, SQLModel
+from sqlmodel._compat import SQLModelConfig
 
 # ==========================================
 # Mixins
 # ==========================================
+
+
+NAIROBI_TZ = ZoneInfo("Africa/Nairobi")
 
 
 def get_datetime_utc() -> datetime:
@@ -20,6 +25,14 @@ def get_datetime_utc() -> datetime:
         The current UTC datetime with tzinfo set.
     """
     return datetime.now(UTC)
+
+
+def get_nairobi_today(now_utc: datetime | None = None) -> date:
+    """Return the current business date in Africa/Nairobi (EAT, UTC+3)."""
+    ref = now_utc or get_datetime_utc()
+    if ref.tzinfo is None:
+        ref = ref.replace(tzinfo=UTC)
+    return ref.astimezone(NAIROBI_TZ).date()
 
 
 class AuditMixin(SQLModel):
@@ -47,11 +60,91 @@ class UserRole(str, Enum):
     VIEWER = "Viewer"
 
 
+class ClientStatus(str, Enum):
+    ENQUIRY = "enquiry"
+    ACTIVE = "active"
+    INACTIVE = "inactive"
+
+
+class PartyRelationshipRole(str, Enum):
+    DIRECTOR = "director"
+    CONTACT = "contact"
+    POLICYHOLDER = "policyholder"
+    INSURED = "insured"
+    DEPENDANT = "dependant"
+    MEMBER = "member"
+    PAYER = "payer"
+    INTERESTED_PARTY = "interested_party"
+
+
+class KycStatus(str, Enum):
+    MISSING = "missing"
+    COLLECTED = "collected"
+    REJECTED = "rejected"
+    VERIFIED = "verified"
+    EXPIRED = "expired"
+
+
 class PolicyStatus(str, Enum):
     ACTIVE = "Active"
     EXPIRED = "Expired"
     CANCELLED = "Cancelled"
     LAPSED = "Lapsed"
+
+
+class PolicyTermStatus(str, Enum):
+    DRAFT = "draft"
+    CONFIRMED = "confirmed"
+    CANCELLED = "cancelled"
+    LAPSED = "lapsed"
+    SUPERSEDED = "superseded"
+
+
+class WorkQueueCategory(str, Enum):
+    EXPIRY = "expiry"
+    OVERDUE_RENEWAL = "overdue_renewal"
+    QUOTATION_DECISION = "quotation_decision"
+    PLACEMENT_CONFIRMATION = "placement_confirmation"
+    MISSING_DOCUMENT = "missing_document"
+    PAYMENT_VERIFICATION = "payment_verification"
+    OUTSTANDING_PREMIUM = "outstanding_premium"
+    CLAIM = "claim"
+    GENERAL_FOLLOWUP = "general_followup"
+
+
+class WorkQueueStatus(str, Enum):
+    OPEN = "open"
+    IN_PROGRESS = "in_progress"
+    COMPLETED = "completed"
+    CANCELLED = "cancelled"
+
+
+class QuotationStatus(str, Enum):
+    OPEN = "open"
+    ACCEPTED = "accepted"
+    PLACED = "placed"
+    LOST = "lost"
+    EXPIRED = "expired"
+
+
+class QuotationSourceType(str, Enum):
+    EXTERNAL_CARRIER_OFFER = "external_carrier_offer"
+    SCHEDULE_QUOTE = "schedule_quote"
+    NEGOTIATED_OVERRIDE = "negotiated_override"
+
+
+class PlacementEntryPath(str, Enum):
+    DIRECT = "direct"
+    FROM_QUOTATION = "from_quotation"
+
+
+class PlacementStatus(str, Enum):
+    DRAFT = "draft"
+    CLIENT_INSTRUCTED = "client_instructed"
+    SUBMITTED_TO_CARRIER = "submitted_to_carrier"
+    CONFIRMED = "confirmed"
+    DECLINED = "declined"
+    CANCELLED = "cancelled"
 
 
 class TransactionType(str, Enum):
@@ -170,9 +263,12 @@ class DocumentJobStatus(str, Enum):
 class DocumentJobResourceType(str, Enum):
     RISK_NOTE = "risk_note"
     INVITATION = "invitation"
+    QUOTATION = "quotation"
     INVOICE = "invoice"
+    CREDIT_NOTE = "credit_note"
     INVOICE_BATCH = "invoice_batch"
     STATEMENT = "statement"
+    SETTLEMENT_CONFIRMATION = "settlement_confirmation"
 
 
 class ClaimStatus(str, Enum):
@@ -245,6 +341,8 @@ class UserBase(SQLModel):
     is_superuser: bool = False
     full_name: str | None = Field(default=None, max_length=255)
     role: UserRole = Field(default=UserRole.VIEWER)
+    can_access_kyc: bool = Field(default=False)
+    can_access_medical: bool = Field(default=False)
 
 
 class UserCreate(UserBase):
@@ -257,9 +355,15 @@ class UserRegister(SQLModel):
     full_name: str | None = Field(default=None, max_length=255)
 
 
-class UserUpdate(UserBase):
-    email: EmailStr | None = Field(default=None, max_length=255)  # type: ignore
+class UserUpdate(SQLModel):
+    email: EmailStr | None = Field(default=None, max_length=255)
     password: str | None = Field(default=None, min_length=8, max_length=128)
+    is_active: bool | None = None
+    is_superuser: bool | None = None
+    full_name: str | None = Field(default=None, max_length=255)
+    role: UserRole | None = None
+    can_access_kyc: bool | None = None
+    can_access_medical: bool | None = None
 
 
 class UserUpdateMe(SQLModel):
@@ -332,11 +436,16 @@ class InsurersPublic(SQLModel):
 
 
 class ProductBase(AuditMixin, SQLModel):
+    @property
+    def is_medical(self) -> bool:
+        return "medical" in self.class_of_insurance.casefold()
+
     insurer_id: uuid.UUID = Field(foreign_key="insurer.id", index=True)
     name: str
     class_of_insurance: str  # "Motor Private", "Fire"
     product_details: dict[str, Any] = Field(default_factory=dict, sa_type=JSON)
     is_manual_pricing: bool = Field(default=False)
+    default_renewable: bool = Field(default=True)
     default_commission_rate: Decimal = Field(
         default=Decimal("10.00"), max_digits=5, decimal_places=2
     )
@@ -386,14 +495,22 @@ class ProductsPublic(SQLModel):
 class ClientBase(AuditMixin, SQLModel):
     model_config = ConfigDict(validate_assignment=True)  # type: ignore
     client_type: str = Field(default="Individual")
+    status: ClientStatus = Field(default=ClientStatus.ACTIVE)
     name: str = Field(index=True)
-    kra_pin: str = Field(unique=True, index=True)
+    kra_pin: str | None = Field(default=None, unique=True, index=True)
     email: str | None = None
     phone: str
     physical_address: str | None = None
     postal_number: str | None = None
     postal_code: str | None = None
     town: str | None = None
+    enquiry_purpose: str | None = Field(default=None, max_length=500)
+    source_reference: str | None = Field(default=None, index=True, max_length=128)
+    privacy_notice_acknowledged_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    privacy_lawful_basis: str | None = Field(default=None, max_length=255)
     contacts: list[dict[str, Any]] = Field(default_factory=list, sa_type=JSON)
 
 
@@ -403,6 +520,7 @@ class ClientCreate(ClientBase):
 
 class ClientUpdate(SQLModel):
     client_type: str | None = None
+    status: ClientStatus | None = None
     name: str | None = None
     kra_pin: str | None = None
     email: str | None = None
@@ -411,6 +529,10 @@ class ClientUpdate(SQLModel):
     postal_number: str | None = None
     postal_code: str | None = None
     town: str | None = None
+    enquiry_purpose: str | None = None
+    source_reference: str | None = None
+    privacy_notice_acknowledged_at: datetime | None = None
+    privacy_lawful_basis: str | None = None
     contacts: list[dict[str, Any]] | None = None
 
 
@@ -446,13 +568,23 @@ class ClientsPublic(SQLModel):
 class PolicyBase(AuditMixin, SQLModel):
     model_config = ConfigDict(validate_assignment=True)  # type: ignore
     policy_number: str = Field(unique=True, index=True)
+    internal_reference: str | None = Field(
+        default=None, unique=True, index=True, max_length=64
+    )
     client_id: uuid.UUID = Field(foreign_key="client.id", index=True)
     product_id: uuid.UUID | None = Field(
         default=None, foreign_key="product.id", index=True
     )
+    predecessor_policy_id: uuid.UUID | None = Field(
+        default=None, foreign_key="policy.id", index=True
+    )
     status: PolicyStatus = Field(default=PolicyStatus.ACTIVE)
     # inception_date = when this policy was first taken out. Never changes.
     inception_date: date = Field(default_factory=date.today)
+    is_renewable: bool | None = Field(default=None)
+    policy_number_history: list[dict[str, Any]] = Field(
+        default_factory=list, sa_column=Column(JSON)
+    )
 
 
 class PolicyCreate(PolicyBase):
@@ -756,6 +888,17 @@ class ClaimBase(AuditMixin, SQLModel):
         default=None, sa_column=Column(Numeric(precision=15, scale=2), nullable=True)
     )
     assigned_adjuster: str | None = None
+    carrier_reference: str | None = Field(default=None, max_length=128)
+    claimant_name: str | None = Field(default=None, max_length=255)
+    affected_subject: str | None = Field(default=None, max_length=255)
+    policy_term_id: uuid.UUID | None = Field(
+        default=None, foreign_key="policyterm.id", index=True
+    )
+    owner_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
+    next_action: str | None = Field(default=None, max_length=500)
+    followup_date: date | None = None
+    insurer_decision: str | None = Field(default=None, max_length=255)
+    closure_outcome: str | None = Field(default=None, max_length=255)
 
 
 class ClaimCreate(ClaimBase):
@@ -775,6 +918,15 @@ class ClaimUpdate(SQLModel):
     reserve_amount: Decimal | None = None
     settled_amount: Decimal | None = None
     assigned_adjuster: str | None = None
+    carrier_reference: str | None = None
+    claimant_name: str | None = None
+    affected_subject: str | None = None
+    policy_term_id: uuid.UUID | None = None
+    owner_id: uuid.UUID | None = None
+    next_action: str | None = None
+    followup_date: date | None = None
+    insurer_decision: str | None = None
+    closure_outcome: str | None = None
 
 
 class ClaimPublic(ClaimBase):
@@ -900,7 +1052,26 @@ class RenewalUpdate(SQLModel):
     notes: str | None = None
 
 
+class RenewalDecision(SQLModel, table=True):
+    renewal_id: uuid.UUID = Field(foreign_key="renewal.id", primary_key=True)
+    version: int = Field(primary_key=True)
+    stage: str
+    actor_id: uuid.UUID | None = Field(default=None, foreign_key="user.id")
+    document_id: uuid.UUID | None = Field(default=None, foreign_key="document.id")
+    recorded_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+    details: dict[str, Any] = Field(sa_column=Column(JSON, nullable=False))
+
+
 class RenewalTransition(SQLModel):
+    document_id: uuid.UUID | None = None
+    confirmed: bool = False
+    decision_note: str | None = Field(default=None, max_length=2000)
+    proposed_premium: Decimal | None = Field(
+        default=None, gt=0, max_digits=15, decimal_places=2
+    )
     target_status: RenewalStatus
     expected_version: int = 1
     agreed_premium: Decimal | None = None
@@ -939,7 +1110,7 @@ class RenewalHorizonItem(SQLModel):
 
 
 class RenewalHorizonResponse(SQLModel):
-    model_config = ConfigDict(populate_by_name=True)
+    model_config = SQLModelConfig(populate_by_name=True)
 
     overdue: list[RenewalHorizonItem] = []
     bucket_0_30: list[RenewalHorizonItem] = Field(
@@ -1527,6 +1698,750 @@ class DocumentJob(DocumentJobBase, table=True):
 class DocumentJobsPublic(SQLModel):
     data: list[DocumentJobPublic]
     count: int
+
+
+# ==========================================
+# Agency Profile & Security Audit Models
+# ==========================================
+
+
+class AgencyProfileBase(SQLModel):
+    agency_name: str = Field(default="Insurance Agency", max_length=255)
+    legal_name: str | None = Field(default=None, max_length=255)
+    tagline: str | None = Field(default="Licensed Insurance Agency", max_length=255)
+    physical_address: str | None = Field(default=None, max_length=500)
+    postal_address: str | None = Field(default=None, max_length=255)
+    phone: str | None = Field(default=None, max_length=64)
+    email: str | None = Field(default=None, max_length=255)
+    accounts_email: str | None = Field(default=None, max_length=255)
+    operations_email: str | None = Field(default=None, max_length=255)
+    kra_pin: str | None = Field(default=None, max_length=64)
+    ira_registration: str | None = Field(default=None, max_length=128)
+    mpesa_paybill: str | None = Field(default=None, max_length=64)
+    bank_name: str | None = Field(default=None, max_length=128)
+    bank_branch: str | None = Field(default=None, max_length=128)
+    bank_account_name: str | None = Field(default=None, max_length=255)
+    bank_account_number: str | None = Field(default=None, max_length=64)
+    bank_swift_code: str | None = Field(default=None, max_length=32)
+    risk_note_prefix: str = Field(default="RN", max_length=16)
+    invoice_prefix: str = Field(default="INV", max_length=16)
+    credit_note_prefix: str = Field(default="CN", max_length=16)
+    quotation_prefix: str = Field(default="QT", max_length=16)
+    claim_prefix: str = Field(default="CLM", max_length=16)
+    receipt_prefix: str = Field(default="RCP", max_length=16)
+    default_reminder_days: int = Field(default=30, ge=1, le=365)
+    expiry_horizon_days: list[int] = Field(
+        default_factory=lambda: [30, 60, 90],
+        sa_column=Column(JSON),
+    )
+    currency: str = Field(default="KES", max_length=8)
+    business_timezone: str = Field(default="Africa/Nairobi", max_length=64)
+
+
+class AgencyProfile(AuditMixin, AgencyProfileBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    singleton_key: str = Field(
+        default="default", unique=True, index=True, max_length=32
+    )
+    updated_by_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", index=True
+    )
+
+
+class AgencyProfilePublic(AgencyProfileBase):
+    id: uuid.UUID | None = None
+    updated_by_id: uuid.UUID | None = None
+    updated_at: datetime | None = None
+
+
+class AgencyProfileBrandingPublic(SQLModel):
+    agency_name: str
+    tagline: str | None = None
+    currency: str = "KES"
+    business_timezone: str = "Africa/Nairobi"
+
+
+class AgencyProfileUpdate(SQLModel):
+    agency_name: str | None = Field(default=None, max_length=255)
+    legal_name: str | None = Field(default=None, max_length=255)
+    tagline: str | None = Field(default=None, max_length=255)
+    physical_address: str | None = Field(default=None, max_length=500)
+    postal_address: str | None = Field(default=None, max_length=255)
+    phone: str | None = Field(default=None, max_length=64)
+    email: str | None = Field(default=None, max_length=255)
+    accounts_email: str | None = Field(default=None, max_length=255)
+    operations_email: str | None = Field(default=None, max_length=255)
+    kra_pin: str | None = Field(default=None, max_length=64)
+    ira_registration: str | None = Field(default=None, max_length=128)
+    mpesa_paybill: str | None = Field(default=None, max_length=64)
+    bank_name: str | None = Field(default=None, max_length=128)
+    bank_branch: str | None = Field(default=None, max_length=128)
+    bank_account_name: str | None = Field(default=None, max_length=255)
+    bank_account_number: str | None = Field(default=None, max_length=64)
+    bank_swift_code: str | None = Field(default=None, max_length=32)
+    risk_note_prefix: str | None = Field(default=None, max_length=16)
+    invoice_prefix: str | None = Field(default=None, max_length=16)
+    credit_note_prefix: str | None = Field(default=None, max_length=16)
+    quotation_prefix: str | None = Field(default=None, max_length=16)
+    claim_prefix: str | None = Field(default=None, max_length=16)
+    receipt_prefix: str | None = Field(default=None, max_length=16)
+    default_reminder_days: int | None = Field(default=None, ge=1, le=365)
+    expiry_horizon_days: list[int] | None = None
+    currency: str | None = Field(default=None, max_length=8)
+    business_timezone: str | None = Field(default=None, max_length=64)
+
+
+class SecurityAuditLog(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    event_type: str = Field(index=True, max_length=64)
+    actor_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
+    actor_email: str | None = Field(default=None, max_length=255)
+    target_type: str = Field(index=True, max_length=64)
+    target_id: str | None = Field(default=None, index=True, max_length=64)
+    details: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False, index=True),
+    )
+
+
+class SecurityAuditLogPublic(SQLModel):
+    id: uuid.UUID
+    event_type: str
+    actor_id: uuid.UUID | None = None
+    actor_email: str | None = None
+    target_type: str
+    target_id: str | None = None
+    details: dict[str, Any]
+    created_at: datetime
+
+
+class SecurityAuditLogsPublic(SQLModel):
+    data: list[SecurityAuditLogPublic]
+    count: int
+
+
+# ==========================================
+# Client Relationships & KYC Evidence Models
+# ==========================================
+
+
+class ClientRelationshipBase(AuditMixin, SQLModel):
+    client_id: uuid.UUID = Field(foreign_key="client.id", index=True)
+    related_client_id: uuid.UUID = Field(foreign_key="client.id", index=True)
+    relationship_role: PartyRelationshipRole = Field(index=True)
+    notes: str | None = Field(default=None, max_length=500)
+
+
+class ClientRelationship(ClientRelationshipBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    created_by_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", index=True
+    )
+
+
+class ClientRelationshipCreate(SQLModel):
+    related_client_id: uuid.UUID
+    relationship_role: PartyRelationshipRole
+    notes: str | None = Field(default=None, max_length=500)
+
+
+class ClientRelationshipPublic(ClientRelationshipBase):
+    id: uuid.UUID
+    created_by_id: uuid.UUID | None = None
+    related_client_name: str | None = None
+    related_client_type: str | None = None
+
+
+class ClientRelationshipsPublic(SQLModel):
+    data: list[ClientRelationshipPublic]
+    count: int
+
+
+class KycEvidenceItemBase(AuditMixin, SQLModel):
+    client_id: uuid.UUID = Field(foreign_key="client.id", index=True)
+    requirement_code: str = Field(index=True, max_length=64)
+    label: str = Field(max_length=255)
+    scope: str = Field(default="party", max_length=128)
+    required_for_action: str = Field(default="placement", max_length=64)
+    status: KycStatus = Field(default=KycStatus.MISSING, index=True)
+    source: str | None = Field(default="manual", max_length=64)
+    document_id: uuid.UUID | None = Field(
+        default=None, foreign_key="document.id", index=True
+    )
+    verified_by_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", index=True
+    )
+    verified_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    expires_at: date | None = None
+    rejection_reason: str | None = Field(default=None, max_length=500)
+    followup_activity_id: uuid.UUID | None = Field(
+        default=None, foreign_key="activity.id", index=True
+    )
+
+
+class KycEvidenceItem(KycEvidenceItemBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class KycEvidenceItemCreate(SQLModel):
+    requirement_code: str = Field(max_length=64)
+    label: str = Field(max_length=255)
+    scope: str = Field(default="party", max_length=128)
+    required_for_action: str = Field(default="placement", max_length=64)
+    status: KycStatus = Field(default=KycStatus.MISSING)
+    source: str | None = Field(default="manual", max_length=64)
+    document_id: uuid.UUID | None = None
+    expires_at: date | None = None
+
+
+class KycEvidenceItemUpdate(SQLModel):
+    status: KycStatus | None = None
+    source: str | None = Field(default=None, max_length=64)
+    document_id: uuid.UUID | None = None
+    expires_at: date | None = None
+    rejection_reason: str | None = Field(default=None, max_length=500)
+
+
+class KycEvidenceItemPublic(KycEvidenceItemBase):
+    id: uuid.UUID
+    effective_status: KycStatus
+
+
+class KycEvidenceItemsPublic(SQLModel):
+    data: list[KycEvidenceItemPublic]
+    count: int
+
+
+class KycReadinessPublic(SQLModel):
+    client_id: uuid.UUID
+    action: str
+    ready: bool
+    blocking_items: list[KycEvidenceItemPublic]
+    total_required: int
+
+
+# ==========================================
+# Authoritative Policy Term Models (ADR 0007)
+# ==========================================
+
+
+class PolicyTermBase(AuditMixin, SQLModel):
+    policy_id: uuid.UUID = Field(foreign_key="policy.id", index=True)
+    term_number: int = Field(default=1, ge=1)
+    status: PolicyTermStatus = Field(default=PolicyTermStatus.CONFIRMED, index=True)
+    coverage_start: date = Field(index=True)
+    coverage_end: date = Field(index=True)
+    sum_insured: Decimal | None = Field(
+        default=None, sa_column=Column(Numeric(precision=15, scale=2), nullable=True)
+    )
+    net_premium: Decimal | None = Field(
+        default=None, sa_column=Column(Numeric(precision=15, scale=2), nullable=True)
+    )
+    total_premium: Decimal | None = Field(
+        default=None, sa_column=Column(Numeric(precision=15, scale=2), nullable=True)
+    )
+    agreed_cover: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
+    source_type: str = Field(default="placement", max_length=64)
+    source_reference: str | None = Field(default=None, index=True, max_length=128)
+    risk_note_id: uuid.UUID | None = Field(
+        default=None, foreign_key="risknote.id", index=True
+    )
+    evidence_document_id: uuid.UUID | None = Field(
+        default=None, foreign_key="document.id", index=True
+    )
+    confirmed_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    confirmed_by_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", index=True
+    )
+    cancelled_at: date | None = None
+    cancellation_reason: str | None = Field(default=None, max_length=500)
+    cancellation_authority: str | None = Field(default=None, max_length=255)
+    cancellation_scope: str | None = Field(default=None, max_length=128)
+    reinstated_from: date | None = None
+    reinstatement_evidence_id: uuid.UUID | None = Field(
+        default=None, foreign_key="document.id", index=True
+    )
+    predecessor_term_id: uuid.UUID | None = Field(
+        default=None, foreign_key="policyterm.id", index=True
+    )
+
+
+class PolicyTerm(PolicyTermBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class TermEndorsement(SQLModel, table=True):
+    risk_note_id: uuid.UUID = Field(foreign_key="risknote.id", primary_key=True)
+    term_id: uuid.UUID = Field(foreign_key="policyterm.id", index=True)
+    effective_date: date
+    recorded_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+    cover: dict[str, Any] = Field(sa_column=Column(JSON, nullable=False))
+    net_delta: Decimal = Field(sa_column=Column(Numeric(15, 2), nullable=False))
+    total_delta: Decimal = Field(sa_column=Column(Numeric(15, 2), nullable=False))
+
+
+class PolicyTermPublic(PolicyTermBase):
+    id: uuid.UUID
+
+
+class PolicyTermsPublic(SQLModel):
+    data: list[PolicyTermPublic]
+    count: int
+
+
+# ==========================================
+# Shared Operational Work Queue Models
+# ==========================================
+
+
+class WorkQueueItemBase(AuditMixin, SQLModel):
+    category: WorkQueueCategory = Field(index=True)
+    status: WorkQueueStatus = Field(default=WorkQueueStatus.OPEN, index=True)
+    client_id: uuid.UUID = Field(foreign_key="client.id", index=True)
+    policy_id: uuid.UUID | None = Field(
+        default=None, foreign_key="policy.id", index=True
+    )
+    insurer_id: uuid.UUID | None = Field(
+        default=None, foreign_key="insurer.id", index=True
+    )
+    product_id: uuid.UUID | None = Field(
+        default=None, foreign_key="product.id", index=True
+    )
+    owner_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
+    next_action: str = Field(max_length=500)
+    due_date: date = Field(index=True)
+    source_entity_type: str | None = Field(default=None, max_length=64)
+    source_entity_id: uuid.UUID | None = Field(default=None, index=True)
+    reassignment_history: list[dict[str, Any]] = Field(
+        default_factory=list, sa_column=Column(JSON)
+    )
+    completed_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    completed_by_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", index=True
+    )
+
+
+class WorkQueueItem(WorkQueueItemBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class WorkQueueItemCreate(SQLModel):
+    category: WorkQueueCategory
+    client_id: uuid.UUID
+    policy_id: uuid.UUID | None = None
+    insurer_id: uuid.UUID | None = None
+    product_id: uuid.UUID | None = None
+    owner_id: uuid.UUID | None = None
+    next_action: str = Field(max_length=500)
+    due_date: date
+    source_entity_type: str | None = None
+    source_entity_id: uuid.UUID | None = None
+
+
+class WorkQueueItemUpdate(SQLModel):
+    status: WorkQueueStatus | None = None
+    owner_id: uuid.UUID | None = None
+    next_action: str | None = Field(default=None, max_length=500)
+    due_date: date | None = None
+    reassignment_reason: str | None = Field(default=None, max_length=500)
+
+
+class WorkQueueItemPublic(WorkQueueItemBase):
+    id: uuid.UUID
+
+
+class WorkQueueItemsPublic(SQLModel):
+    data: list[WorkQueueItemPublic]
+    count: int
+
+
+# ==========================================
+# Quotations & Placement Request Models
+# ==========================================
+
+
+class QuotationOpportunityBase(AuditMixin, SQLModel):
+    opportunity_number: str = Field(unique=True, index=True, max_length=64)
+    client_id: uuid.UUID = Field(foreign_key="client.id", index=True)
+    owner_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
+    title: str = Field(max_length=255)
+    status: QuotationStatus = Field(default=QuotationStatus.OPEN, index=True)
+    accepted_revision_id: uuid.UUID | None = Field(default=None, index=True)
+
+
+class QuotationOpportunity(QuotationOpportunityBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class QuotationOpportunityPublic(QuotationOpportunityBase):
+    id: uuid.UUID
+
+
+class QuotationOpportunitiesPublic(SQLModel):
+    data: list[QuotationOpportunityPublic]
+    count: int
+
+
+class QuotationRevisionBase(AuditMixin, SQLModel):
+    opportunity_id: uuid.UUID = Field(foreign_key="quotationopportunity.id", index=True)
+    revision_number: int = Field(default=1, ge=1)
+    source_type: QuotationSourceType = Field(index=True)
+    insurer_id: uuid.UUID = Field(foreign_key="insurer.id", index=True)
+    product_id: uuid.UUID = Field(foreign_key="product.id", index=True)
+    external_reference: str | None = Field(default=None, max_length=128)
+    evidence_document_id: uuid.UUID | None = Field(
+        default=None, foreign_key="document.id", index=True
+    )
+    premium_calculation_id: uuid.UUID | None = Field(
+        default=None, foreign_key="premiumcalculation.id", index=True
+    )
+    sum_insured: Decimal | None = Field(
+        default=None, sa_column=Column(Numeric(precision=15, scale=2), nullable=True)
+    )
+    net_premium: Decimal | None = Field(
+        default=None, sa_column=Column(Numeric(precision=15, scale=2), nullable=True)
+    )
+    taxes_total: Decimal | None = Field(
+        default=None, sa_column=Column(Numeric(precision=15, scale=2), nullable=True)
+    )
+    total_premium: Decimal = Field(sa_column=Column(Numeric(precision=15, scale=2)))
+    is_inclusive_external: bool = Field(default=False)
+    valid_until: date | None = None
+    terms_snapshot: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
+    override_reason: str | None = Field(default=None, max_length=500)
+    superseded_by_revision_id: uuid.UUID | None = Field(default=None, index=True)
+    is_accepted: bool = Field(default=False)
+    accepted_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    accepted_by_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", index=True
+    )
+
+
+class QuotationRevision(QuotationRevisionBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class QuotationRevisionPublic(QuotationRevisionBase):
+    id: uuid.UUID
+
+
+class PlacementRequestBase(AuditMixin, SQLModel):
+    internal_reference: str = Field(unique=True, index=True, max_length=64)
+    entry_path: PlacementEntryPath = Field(index=True)
+    client_id: uuid.UUID = Field(foreign_key="client.id", index=True)
+    insurer_id: uuid.UUID = Field(foreign_key="insurer.id", index=True)
+    product_id: uuid.UUID = Field(foreign_key="product.id", index=True)
+    quotation_opportunity_id: uuid.UUID | None = Field(
+        default=None, foreign_key="quotationopportunity.id", index=True
+    )
+    quotation_revision_id: uuid.UUID | None = Field(
+        default=None, foreign_key="quotationrevision.id", index=True
+    )
+    status: PlacementStatus = Field(default=PlacementStatus.DRAFT, index=True)
+    coverage_start: date
+    coverage_end: date
+    sum_insured: Decimal | None = Field(
+        default=None, sa_column=Column(Numeric(precision=15, scale=2), nullable=True)
+    )
+    net_premium: Decimal | None = Field(
+        default=None, sa_column=Column(Numeric(precision=15, scale=2), nullable=True)
+    )
+    total_premium: Decimal = Field(sa_column=Column(Numeric(precision=15, scale=2)))
+    is_inclusive_external: bool = Field(default=False)
+    agreed_cover: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
+    client_instruction_recorded_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    client_instruction_note: str | None = Field(default=None, max_length=500)
+    submitted_to_carrier_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    carrier_confirmation_document_id: uuid.UUID | None = Field(
+        default=None, foreign_key="document.id", index=True
+    )
+    carrier_policy_number: str | None = Field(default=None, max_length=128)
+    confirmed_policy_id: uuid.UUID | None = Field(
+        default=None, foreign_key="policy.id", index=True
+    )
+    confirmed_term_id: uuid.UUID | None = Field(
+        default=None, foreign_key="policyterm.id", index=True
+    )
+    owner_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
+
+
+class PlacementRequest(PlacementRequestBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class PlacementRequestPublic(PlacementRequestBase):
+    id: uuid.UUID
+
+
+# ==========================================
+# Phase 6: Direct Settlement & Commission Reconciliation
+# ==========================================
+
+
+class PremiumObligationBase(AuditMixin, SQLModel):
+    endorsement_id: uuid.UUID | None = Field(
+        default=None, foreign_key="termendorsement.risk_note_id"
+    )
+    client_id: uuid.UUID = Field(foreign_key="client.id", index=True)
+    insurer_id: uuid.UUID = Field(foreign_key="insurer.id", index=True)
+    policy_id: uuid.UUID | None = Field(
+        default=None, foreign_key="policy.id", index=True
+    )
+    policy_term_id: uuid.UUID | None = Field(
+        default=None, foreign_key="policyterm.id", index=True
+    )
+    payer_name: str | None = Field(default=None, max_length=255)
+    transaction_type: str = Field(default="new_business", max_length=64)
+    reference_number: str = Field(unique=True, index=True, max_length=64)
+    authorized_debit_note_number: str | None = Field(default=None, max_length=64)
+    issue_date: date = Field(index=True)
+    due_date: date = Field(index=True)
+    amount: Decimal = Field(sa_column=Column(Numeric(precision=15, scale=2)))
+    currency: str = Field(default="KES", max_length=8)
+
+
+class PremiumObligation(PremiumObligationBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class PremiumObligationPublic(PremiumObligationBase):
+    id: uuid.UUID
+
+
+class DirectSettlementReceiptBase(AuditMixin, SQLModel):
+    client_id: uuid.UUID = Field(foreign_key="client.id", index=True)
+    insurer_id: uuid.UUID = Field(foreign_key="insurer.id", index=True)
+    payer_name: str | None = Field(default=None, max_length=255)
+    recipient_type: str = Field(default="insurer", max_length=32)
+    reference: str = Field(index=True, max_length=128)
+    payment_date: date = Field(index=True)
+    amount: Decimal = Field(sa_column=Column(Numeric(precision=15, scale=2)))
+    currency: str = Field(default="KES", max_length=8)
+    agency_cash_impact: Decimal = Field(
+        default=Decimal("0.00"),
+        sa_column=Column(Numeric(precision=15, scale=2)),
+    )
+    evidence_document_id: uuid.UUID | None = Field(
+        default=None, foreign_key="document.id", index=True
+    )
+    verified_by_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", index=True
+    )
+    verified_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+
+
+class DirectSettlementReceipt(DirectSettlementReceiptBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class DirectSettlementReceiptPublic(DirectSettlementReceiptBase):
+    id: uuid.UUID
+
+
+class DirectSettlementAllocationBase(AuditMixin, SQLModel):
+    receipt_id: uuid.UUID = Field(foreign_key="directsettlementreceipt.id", index=True)
+    obligation_id: uuid.UUID = Field(foreign_key="premiumobligation.id", index=True)
+    amount: Decimal = Field(sa_column=Column(Numeric(precision=15, scale=2)))
+    allocation_date: date = Field(index=True)
+    recorded_by_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", index=True
+    )
+
+
+class DirectSettlementAllocation(DirectSettlementAllocationBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class DirectSettlementAllocationPublic(DirectSettlementAllocationBase):
+    id: uuid.UUID
+
+
+class DirectSettlementReversalBase(SQLModel):
+    receipt_id: uuid.UUID = Field(foreign_key="directsettlementreceipt.id", index=True)
+    effective_date: date = Field(index=True)
+    reason: str = Field(max_length=500)
+    actor_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class DirectSettlementReversal(DirectSettlementReversalBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class DirectSettlementReversalPublic(DirectSettlementReversalBase):
+    id: uuid.UUID
+
+
+class PremiumAdjustmentBase(SQLModel):
+    obligation_id: uuid.UUID = Field(foreign_key="premiumobligation.id", index=True)
+    adjustment_type: str = Field(
+        max_length=32
+    )  # credit_note | endorsement_debit | external_refund
+    document_number: str | None = Field(default=None, max_length=64)
+    effective_date: date = Field(index=True)
+    amount: Decimal = Field(sa_column=Column(Numeric(precision=15, scale=2)))
+    reason: str = Field(max_length=500)
+    actor_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class PremiumAdjustment(PremiumAdjustmentBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class PremiumAdjustmentPublic(PremiumAdjustmentBase):
+    id: uuid.UUID
+
+
+class InsurerCommissionConfirmation(SQLModel):
+    document_id: uuid.UUID
+    confirmed_on: date
+    reference: str = Field(min_length=1, max_length=128)
+
+
+class CommissionEntitlementBase(AuditMixin, SQLModel):
+    endorsement_id: uuid.UUID | None = Field(
+        default=None, foreign_key="termendorsement.risk_note_id"
+    )
+    confirmation_document_id: uuid.UUID | None = Field(
+        default=None, foreign_key="document.id", unique=True
+    )
+    confirmation_reference: str | None = Field(default=None, max_length=128)
+    confirmed_by_id: uuid.UUID | None = Field(default=None, foreign_key="user.id")
+    confirmed_at: datetime | None = Field(
+        default=None, sa_column=Column(DateTime(timezone=True))
+    )
+
+    insurer_id: uuid.UUID = Field(foreign_key="insurer.id", index=True)
+    policy_id: uuid.UUID = Field(foreign_key="policy.id", index=True)
+    policy_term_id: uuid.UUID = Field(foreign_key="policyterm.id", index=True)
+    product_id: uuid.UUID | None = Field(
+        default=None, foreign_key="product.id", index=True
+    )
+    calculation_base: str = Field(default="net_premium", max_length=64)
+    rate_percent: Decimal = Field(sa_column=Column(Numeric(precision=7, scale=4)))
+    earning_condition: str = Field(default="on_settlement", max_length=64)
+    expected_amount: Decimal = Field(sa_column=Column(Numeric(precision=15, scale=2)))
+    earned_amount: Decimal = Field(
+        default=Decimal("0.00"),
+        sa_column=Column(Numeric(precision=15, scale=2)),
+    )
+    withholding_tax: Decimal = Field(
+        default=Decimal("0.00"),
+        sa_column=Column(Numeric(precision=15, scale=2)),
+    )
+    other_deductions: Decimal = Field(
+        default=Decimal("0.00"),
+        sa_column=Column(Numeric(precision=15, scale=2)),
+    )
+    due_date: date = Field(index=True)
+    earned_date: date | None = Field(default=None, index=True)
+    source_settlement_id: uuid.UUID | None = Field(
+        default=None, foreign_key="directsettlementreceipt.id", index=True
+    )
+
+
+class CommissionEntitlement(CommissionEntitlementBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class CommissionEntitlementPublic(CommissionEntitlementBase):
+    id: uuid.UUID
+
+
+class CommissionReceiptBase(AuditMixin, SQLModel):
+    insurer_id: uuid.UUID = Field(foreign_key="insurer.id", index=True)
+    reference: str = Field(index=True, max_length=128)
+    receipt_date: date = Field(index=True)
+    amount_received: Decimal = Field(sa_column=Column(Numeric(precision=15, scale=2)))
+    statement_document_id: uuid.UUID | None = Field(
+        default=None, foreign_key="document.id", index=True
+    )
+    recorded_by_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", index=True
+    )
+
+
+class CommissionReceipt(CommissionReceiptBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class CommissionReceiptPublic(CommissionReceiptBase):
+    id: uuid.UUID
+
+
+class CommissionAllocationBase(AuditMixin, SQLModel):
+    receipt_id: uuid.UUID = Field(foreign_key="commissionreceipt.id", index=True)
+    entitlement_id: uuid.UUID = Field(
+        foreign_key="commissionentitlement.id", index=True
+    )
+    allocated_amount: Decimal = Field(sa_column=Column(Numeric(precision=15, scale=2)))
+    allocation_date: date = Field(index=True)
+    recorded_by_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", index=True
+    )
+
+
+class CommissionAllocation(CommissionAllocationBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class CommissionAllocationPublic(CommissionAllocationBase):
+    id: uuid.UUID
+
+
+class CommissionAdjustmentBase(SQLModel):
+    entitlement_id: uuid.UUID = Field(
+        foreign_key="commissionentitlement.id", index=True
+    )
+    adjustment_type: str = Field(max_length=32)  # adjustment | reversal
+    effective_date: date = Field(index=True)
+    amount: Decimal = Field(sa_column=Column(Numeric(precision=15, scale=2)))
+    reason: str = Field(max_length=500)
+    actor_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class CommissionAdjustment(CommissionAdjustmentBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class CommissionAdjustmentPublic(CommissionAdjustmentBase):
+    id: uuid.UUID
 
 
 # ==========================================

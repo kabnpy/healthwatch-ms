@@ -197,6 +197,9 @@ def test_create_bulk_invoice_happy_path(
         )
     ).all()
     assert len(line_items) == 2
+    assert {li.description for li in line_items} == {
+        f"New Business - RN {rn.risk_note_number}" for rn in (rn1, rn2)
+    }
     assert {li.risk_note_id for li in line_items} == {rn1.id, rn2.id}
 
 

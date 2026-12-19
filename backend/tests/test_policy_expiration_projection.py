@@ -9,6 +9,8 @@ from app.models import (
     Insurer,
     Policy,
     PolicyStatus,
+    PolicyTerm,
+    PolicyTermStatus,
     Product,
     Renewal,
     RenewalStatus,
@@ -93,7 +95,7 @@ def test_get_active_policy_expirations_returns_latest_risk_note_and_utc_days_lef
     db.add(older_rn)
     db.add(newer_rn)
 
-    # RiskNote-exempt Medical policy (active, no RiskNote) -> derived from inception_date + 1 year - 1 day
+    # RiskNote-exempt Medical policy backed by an authoritative PolicyTerm (ADR 0007)
     medical_policy = Policy(
         policy_number=f"POL-{uuid.uuid4().hex[:8]}",
         client_id=client.id,
@@ -103,6 +105,28 @@ def test_get_active_policy_expirations_returns_latest_risk_note_and_utc_days_lef
         risk_details={},
     )
     db.add(medical_policy)
+    db.flush()
+    db.add(
+        PolicyTerm(
+            policy_id=medical_policy.id,
+            term_number=1,
+            status=PolicyTermStatus.CONFIRMED,
+            coverage_start=date(2025, 12, 10),
+            coverage_end=date(2026, 12, 9),
+            agreed_cover={"principal_name": client.name},
+        )
+    )
+
+    # Ambiguous legacy policy with ONLY inception_date (no PolicyTerm/RiskNote/Renewal) -> must NOT invent annual term!
+    ambiguous_policy = Policy(
+        policy_number=f"POL-AMB-{uuid.uuid4().hex[:8]}",
+        client_id=client.id,
+        product_id=medical_product.id,
+        status=PolicyStatus.ACTIVE,
+        inception_date=date(2025, 12, 10),
+        risk_details={},
+    )
+    db.add(ambiguous_policy)
 
     # Lapsed policy with a RiskNote -> must be excluded
     lapsed_policy = Policy(
@@ -133,6 +157,7 @@ def test_get_active_policy_expirations_returns_latest_risk_note_and_utc_days_lef
 
     assert active_policy.id in by_id
     assert medical_policy.id in by_id
+    assert ambiguous_policy.id not in by_id
     assert lapsed_policy.id not in by_id
 
     med_proj = by_id[medical_policy.id]

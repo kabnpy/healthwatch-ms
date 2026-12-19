@@ -6,14 +6,16 @@ from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, cast
 
+from sqlalchemy import select as sa_select
 from sqlalchemy.orm import selectinload
-from sqlmodel import Session, func, select
+from sqlmodel import Session, col, func, select
 
 from app.models import (
     BusinessEvent,
     Client,
     Policy,
     PolicyCreate,
+    PolicyPublic,
     PolicyStatus,
     PolicyUpdate,
     PremiumCalculationCreate,
@@ -22,8 +24,10 @@ from app.models import (
     RiskNoteCreate,
     RiskNoteRevisionCreate,
     RiskNoteStatus,
+    TermEndorsement,
     TransactionType,
     get_datetime_utc,
+    get_nairobi_today,
 )
 from app.services.premium_calculation import (
     PremiumCalculationResult,
@@ -50,8 +54,13 @@ class PolicyValidationError(PolicyError):
     """Raised when policy or risk note input or rating validation fails."""
 
 
-def generate_risk_note_number() -> str:
-    return f"RN-{uuid.uuid4().hex[:12].upper()}"
+def generate_risk_note_number(session: Session | None = None) -> str:
+    prefix = "RN"
+    if session is not None:
+        from app.services.agency_profile import AgencyProfileService
+
+        prefix = AgencyProfileService.get_prefix(session, "risk_note_prefix", "RN")
+    return f"{prefix}-{uuid.uuid4().hex[:12].upper()}"
 
 
 def calculate_annual_renewal_period(
@@ -186,6 +195,20 @@ class PolicyService:
                 "The policy with this number already exists in the system."
             )
 
+        from app.services.client_intake import (
+            ClientIntakeService,
+            ClientIntakeValidationError,
+        )
+
+        try:
+            ClientIntakeService.assert_action_allowed(
+                session=session,
+                client_id=policy_in.client_id,
+                action="placement",
+            )
+        except ClientIntakeValidationError as exc:
+            raise PolicyValidationError(str(exc)) from exc
+
         effective_snapshot = (
             cover_snapshot if cover_snapshot is not None else (risk_details or {})
         )
@@ -243,13 +266,33 @@ class PolicyService:
             created_by_id=current_user_id,
         )
 
-        PolicyService.issue_risk_note(
+        issued_rn = PolicyService.issue_risk_note(
             session=session,
             policy=policy,
             product=product,
             risk_note_in=risk_note_in,
             supersede=False,
             created_by_id=current_user_id,
+            commit=False,
+        )
+
+        from app.services.policy_term import PolicyTermService
+
+        PolicyTermService.register_term(
+            session=session,
+            policy_id=policy.id,
+            coverage_start=coverage_start,
+            coverage_end=coverage_end,
+            sum_insured=(
+                Decimal(str(effective_snapshot["sum_insured"]))
+                if effective_snapshot.get("sum_insured") is not None
+                else None
+            ),
+            net_premium=result.net_premium,
+            total_premium=result.total_premium,
+            agreed_cover=PolicyService.to_numeric_dict(result.input_snapshot),
+            source_type="placement",
+            risk_note_id=issued_rn.id if issued_rn else None,
             commit=False,
         )
 
@@ -282,6 +325,20 @@ class PolicyService:
             raise PolicyConflictError(
                 "The policy with this number already exists in the system."
             )
+
+        from app.services.client_intake import (
+            ClientIntakeService,
+            ClientIntakeValidationError,
+        )
+
+        try:
+            ClientIntakeService.assert_action_allowed(
+                session=session,
+                client_id=policy_in.client_id,
+                action="placement",
+            )
+        except ClientIntakeValidationError as exc:
+            raise PolicyValidationError(str(exc)) from exc
         policy = Policy.model_validate(policy_in)
         session.add(policy)
         session.commit()
@@ -320,8 +377,19 @@ class PolicyService:
         skip: int = 0,
         limit: int = 100,
         client_id: uuid.UUID | None = None,
+        include_medical: bool = True,
     ) -> tuple[list[Policy], int]:
         base = select(Policy).where(Policy.deleted_at == None)
+        if not include_medical:
+            from sqlmodel import col
+
+            medical_products = select(Product.id).where(
+                col(Product.class_of_insurance).ilike("%medical%")
+            )
+            base = base.where(
+                col(Policy.product_id).is_(None)
+                | col(Policy.product_id).not_in(medical_products)
+            )
         if client_id:
             base = base.where(Policy.client_id == client_id)
         count_stmt = select(func.count()).select_from(base.subquery())
@@ -395,15 +463,23 @@ class PolicyService:
             else (updated_risk_details or {})
         )
 
-        # effective_date is already defaulted to date.today() in the controller/schema if null
-        # but we re-verify here for service-layer safety.
-        effective_date = effective_date or date.today()
+        from app.services.policy_term import PolicyTermService
+
+        effective_date = effective_date or get_nairobi_today()
+        term = PolicyTermService.endorsement_target(session, policy.id, effective_date)
         active_notes = PolicyService._get_active_risk_notes(
             session=session, policy_id=policy.id
         )
         current_rn = active_notes[0] if active_notes else None
         if not current_rn:
             raise PolicyValidationError("No active risk note found")
+        if (current_rn.coverage_start, current_rn.coverage_end) != (
+            term.coverage_start,
+            term.coverage_end,
+        ):
+            raise PolicyValidationError(
+                "The active slip must match the term being endorsed."
+            )
 
         try:
             new_result = calculate_premium(
@@ -458,6 +534,17 @@ class PolicyService:
             commit=False,
         )
         assert endorsement_rn is not None
+        session.flush()
+        session.add(
+            TermEndorsement(
+                risk_note_id=endorsement_rn.id,
+                term_id=term.id,
+                effective_date=effective_date,
+                cover=endorsement_rn.cover_snapshot,
+                net_delta=endorsement_rn.net_premium,
+                total_delta=endorsement_rn.total_amount,
+            )
+        )
 
         PolicyService._record_selected_calculation(
             session=session,
@@ -493,7 +580,7 @@ class PolicyService:
         if created_by_id:
             risk_note_in.created_by_id = created_by_id
         if not risk_note_in.risk_note_number:
-            risk_note_in.risk_note_number = generate_risk_note_number()
+            risk_note_in.risk_note_number = generate_risk_note_number(session)
 
         risk_note = RiskNote.model_validate(risk_note_in)
         session.add(risk_note)
@@ -549,7 +636,7 @@ class PolicyService:
     @staticmethod
     def is_medical_product(product: Product | None) -> bool:
         """Return True if the product belongs to the Medical class (ADR-0001)."""
-        return bool(product and product.class_of_insurance.strip().lower() == "medical")
+        return bool(product and product.is_medical)
 
     @staticmethod
     def is_motor_product(product: Product | None) -> bool:
@@ -610,6 +697,8 @@ class PolicyService:
         session: Session,
         policy_id: uuid.UUID,
         calculation_id: uuid.UUID | None = None,
+        coverage_start: date,
+        coverage_end: date,
         fallback_total: Decimal | None = None,
         created_by_id: uuid.UUID | None = None,
         commit: bool = False,
@@ -617,8 +706,7 @@ class PolicyService:
         """
         Bind a successor RiskNote on Renewal completion for non-Medical policies.
 
-        Resolves the prior ISSUED RiskNote, derives the next annual coverage period
-        (with leap-year Feb 28 handling), loads PremiumCalculation when present,
+        Resolves the prior ISSUED RiskNote, uses the reviewed renewal period, loads PremiumCalculation when present,
         skips Medical policies (ADR-0001), and serializes fallback financial_breakdown
         as Decimal strings via to_numeric_dict.
         """
@@ -631,10 +719,6 @@ class PolicyService:
             session=session, policy_id=policy.id
         )
         prior_note = active_notes[0] if active_notes else None
-
-        coverage_start, coverage_end = calculate_annual_renewal_period(
-            prior_note.coverage_end if prior_note else None
-        )
 
         from app.models import PremiumCalculation
 
@@ -822,59 +906,78 @@ class PolicyService:
     def get_active_policy_expirations(
         *, session: Session, as_of: date | None = None
     ) -> list["ActivePolicyExpiration"]:  # noqa: UP037
-        """Project active policies with their latest ISSUED RiskNote, completed Renewal, or inception_date."""
-        from app.models import Renewal, RenewalStatus
+        """Project active policies using confirmed PolicyTerm authority (with legacy RiskNote/Renewal fallback, never an invented annual default)."""
+        from app.models import PolicyTerm, PolicyTermStatus, Renewal, RenewalStatus
 
         effective_as_of = as_of or get_datetime_utc().date()
+        latest_term = (
+            select(
+                col(PolicyTerm.policy_id).label("policy_id"),
+                col(PolicyTerm.coverage_end).label("coverage_end"),
+            )
+            .where(PolicyTerm.deleted_at.is_(None))  # type: ignore[union-attr]
+            .where(PolicyTerm.status == PolicyTermStatus.CONFIRMED)
+            .distinct(col(PolicyTerm.policy_id))
+            .order_by(col(PolicyTerm.policy_id), col(PolicyTerm.coverage_end).desc())
+            .subquery()
+        )
         latest_rn = (
             select(
-                RiskNote.policy_id.label("policy_id"),
-                RiskNote.coverage_end.label("coverage_end"),
+                col(RiskNote.policy_id).label("policy_id"),
+                col(RiskNote.coverage_end).label("coverage_end"),
             )
             .where(RiskNote.deleted_at.is_(None))  # type: ignore[union-attr]
             .where(RiskNote.status == RiskNoteStatus.ISSUED)
-            .where(RiskNote.coverage_end.is_not(None))  # type: ignore[union-attr]
-            .distinct(RiskNote.policy_id)
-            .order_by(RiskNote.policy_id, RiskNote.created_at.desc())  # type: ignore[attr-defined]
+            .where(col(RiskNote.coverage_end).is_not(None))
+            .distinct(col(RiskNote.policy_id))
+            .order_by(col(RiskNote.policy_id), col(RiskNote.created_at).desc())
             .subquery()
         )
         latest_completed_renewal = (
             select(
-                Renewal.policy_id.label("policy_id"),
-                Renewal.renewal_period_end.label("renewal_period_end"),
+                col(Renewal.policy_id).label("policy_id"),
+                col(Renewal.renewal_period_end).label("renewal_period_end"),
             )
             .where(Renewal.deleted_at.is_(None))  # type: ignore[union-attr]
             .where(Renewal.status == RenewalStatus.COMPLETED)
-            .where(Renewal.renewal_period_end.is_not(None))  # type: ignore[union-attr]
-            .distinct(Renewal.policy_id)
-            .order_by(Renewal.policy_id, Renewal.renewal_period_end.desc())  # type: ignore[attr-defined]
+            .where(col(Renewal.renewal_period_end).is_not(None))
+            .distinct(col(Renewal.policy_id))
+            .order_by(col(Renewal.policy_id), col(Renewal.renewal_period_end).desc())
             .subquery()
         )
-        rows = session.exec(
-            select(
+        rows = session.execute(
+            sa_select(
                 Policy,
-                Client.name,
+                col(Client.name),
+                latest_term.c.coverage_end,
                 latest_rn.c.coverage_end,
                 latest_completed_renewal.c.renewal_period_end,
             )
-            .join(Client, Policy.client_id == Client.id)  # type: ignore[arg-type]
-            .outerjoin(latest_rn, latest_rn.c.policy_id == Policy.id)  # type: ignore[arg-type]
+            .join(Client, col(Policy.client_id) == col(Client.id))
+            .outerjoin(latest_term, latest_term.c.policy_id == col(Policy.id))
+            .outerjoin(latest_rn, latest_rn.c.policy_id == col(Policy.id))
             .outerjoin(
                 latest_completed_renewal,
-                latest_completed_renewal.c.policy_id == Policy.id,  # type: ignore[arg-type]
+                latest_completed_renewal.c.policy_id == Policy.id,
             )
             .where(Policy.deleted_at.is_(None))  # type: ignore[union-attr]
-            .where(Policy.status == PolicyStatus.ACTIVE)
+            .where(col(Policy.status) == PolicyStatus.ACTIVE)
         ).all()
 
         results: list[ActivePolicyExpiration] = []
-        for policy, client_name, rn_coverage_end, renewal_period_end in rows:
-            if rn_coverage_end is not None:
+        for (
+            policy,
+            client_name,
+            term_coverage_end,
+            rn_coverage_end,
+            renewal_period_end,
+        ) in rows:
+            if term_coverage_end is not None:
+                coverage_end = term_coverage_end
+            elif rn_coverage_end is not None:
                 coverage_end = rn_coverage_end
             elif renewal_period_end is not None:
                 coverage_end = renewal_period_end
-            elif policy.inception_date is not None:
-                coverage_end = _add_one_year_minus_one_day(policy.inception_date)
             else:
                 continue
             results.append(
@@ -888,10 +991,9 @@ class PolicyService:
         return results
 
     @staticmethod
-    def to_public(policy: Policy, *, session: Session | None = None) -> Any:
+    def to_public(policy: Policy, *, session: Session | None = None) -> PolicyPublic:
         """Hydrate PolicyPublic with active term dates, active_note, active_calculation, and vehicles."""
         from app.models import (
-            PolicyPublic,
             PremiumCalculation,
             PremiumCalculationPublic,
             Renewal,
@@ -948,8 +1050,25 @@ class PolicyService:
                 active_calc
             )
 
-        # Active term dates (coverage_start, coverage_end)
-        if (
+        # Active term dates (coverage_start, coverage_end): confirmed PolicyTerm first, else evidenced RiskNote / Renewal
+        active_term = None
+        if session is not None:
+            from app.models import PolicyTerm, PolicyTermStatus
+
+            active_term = session.exec(
+                select(PolicyTerm)
+                .where(
+                    PolicyTerm.policy_id == policy.id,
+                    PolicyTerm.deleted_at.is_(None),  # type: ignore[union-attr]
+                    PolicyTerm.status == PolicyTermStatus.CONFIRMED,
+                )
+                .order_by(PolicyTerm.coverage_end.desc())  # type: ignore[attr-defined]
+            ).first()
+
+        if active_term is not None:
+            res.coverage_start = active_term.coverage_start
+            res.coverage_end = active_term.coverage_end
+        elif (
             active_rn is not None
             and active_rn.coverage_start is not None
             and active_rn.coverage_end is not None
@@ -974,16 +1093,13 @@ class PolicyService:
                     .where(Renewal.policy_id == policy.id)
                     .where(Renewal.deleted_at.is_(None))  # type: ignore[union-attr]
                     .where(Renewal.status == RenewalStatus.COMPLETED)
-                    .where(Renewal.renewal_period_end.is_not(None))  # type: ignore[union-attr]
+                    .where(col(Renewal.renewal_period_end).is_not(None))
                     .order_by(Renewal.renewal_period_end.desc())  # type: ignore[attr-defined]
                 ).first()
 
             if latest_renewal is not None:
                 res.coverage_start = latest_renewal.renewal_period_start
                 res.coverage_end = latest_renewal.renewal_period_end
-            elif policy.inception_date is not None:
-                res.coverage_start = policy.inception_date
-                res.coverage_end = _add_one_year_minus_one_day(policy.inception_date)
 
         return res
 
@@ -1051,8 +1167,8 @@ class PolicyService:
 
         policy = session.exec(
             select(Policy).where(
-                Policy.id == vehicle_in.policy_id, Policy.deleted_at.is_(None)
-            )  # type: ignore[union-attr]
+                col(Policy.id) == vehicle_in.policy_id, col(Policy.deleted_at).is_(None)
+            )
         ).first()
         if policy is None:
             raise PolicyNotFoundError("Policy not found")
@@ -1075,8 +1191,8 @@ class PolicyService:
 
         return session.exec(
             select(Vehicle).where(
-                Vehicle.id == vehicle_id, Vehicle.deleted_at.is_(None)
-            )  # type: ignore[union-attr]
+                col(Vehicle.id) == vehicle_id, col(Vehicle.deleted_at).is_(None)
+            )
         ).first()
 
     @staticmethod
@@ -1125,14 +1241,6 @@ class PolicyService:
         vehicle.deleted_at = get_datetime_utc()
         session.add(vehicle)
         session.commit()
-
-
-def _add_one_year_minus_one_day(d: date) -> date:
-    try:
-        next_year = d.replace(year=d.year + 1)
-    except ValueError:
-        next_year = d.replace(year=d.year + 1, day=28)
-    return next_year - timedelta(days=1)
 
 
 @dataclass(frozen=True)

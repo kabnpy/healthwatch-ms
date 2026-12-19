@@ -33,7 +33,7 @@ export const Route = createFileRoute("/_layout/")({
   head: () => ({
     meta: [
       {
-        title: "Agency Dashboard - HealthWatch MS",
+        title: "Agency Dashboard - Insurance Agency",
       },
     ],
   }),

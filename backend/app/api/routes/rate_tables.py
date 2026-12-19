@@ -21,6 +21,7 @@ from app.services.rate_table import (
     RateTableConflictError,
     RateTableNotFoundError,
     RateTableService,
+    RateTableValidationError,
 )
 
 router = APIRouter()
@@ -44,7 +45,7 @@ def read_rate_tables(
         class_of_insurance=class_of_insurance,
         status=status,
     )
-    return RateTableVersionsPublic(data=rate_tables, count=count)
+    return RateTableVersionsPublic.model_validate({"data": rate_tables, "count": count})
 
 
 @router.get("/{id}", response_model=RateTableVersionPublic)
@@ -90,6 +91,8 @@ def update_rate_table(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=str(exc)
         ) from exc
+    except RateTableValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.post(
@@ -111,6 +114,8 @@ def add_rate_bracket(
         raise HTTPException(status_code=404, detail=str(exc))
     except RateTableConflictError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
+    except RateTableValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
 
 
 @router.post(
@@ -132,6 +137,8 @@ def add_rate_benefit(
         raise HTTPException(status_code=404, detail=str(exc))
     except RateTableConflictError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
+    except RateTableValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
 
 
 @router.post(
@@ -153,3 +160,5 @@ def add_medical_tier(
         raise HTTPException(status_code=404, detail=str(exc))
     except RateTableConflictError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
+    except RateTableValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))

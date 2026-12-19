@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api.routes import (
     activities,
+    agency_profile,
     calculations,
     claims,
     clients,
@@ -18,13 +19,17 @@ from app.api.routes import (
     policies,
     private,
     products,
+    quotations,
     rate_tables,
     renewals,
+    reports,
     risk_notes,
+    settlements,
     statements,
     users,
     utils,
     vehicles,
+    work_queue,
 )
 from app.core.config import settings
 
@@ -67,6 +72,15 @@ api_router.include_router(
 api_router.include_router(statements.router, prefix="/statements", tags=["statements"])
 api_router.include_router(
     invoice_batches.router, prefix="/invoice-batches", tags=["invoice-batches"]
+)
+api_router.include_router(work_queue.router, prefix="/work-queue", tags=["work-queue"])
+api_router.include_router(quotations.router, prefix="/quotations", tags=["quotations"])
+api_router.include_router(
+    settlements.router, prefix="/settlements", tags=["settlements"]
+)
+api_router.include_router(reports.router, prefix="/reports", tags=["reports"])
+api_router.include_router(
+    agency_profile.router, prefix="/agency-profile", tags=["agency-profile"]
 )
 api_router.include_router(
     document_jobs.router, prefix="/document-jobs", tags=["document-jobs"]

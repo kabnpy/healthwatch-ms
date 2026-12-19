@@ -17,7 +17,11 @@ import { Route as SignupRouteImport } from './routes/signup'
 import { Route as LayoutIndexRouteImport } from './routes/_layout/index'
 import { Route as LayoutAdminRouteImport } from './routes/_layout/admin'
 import { Route as LayoutCatalogRouteImport } from './routes/_layout/catalog'
+import { Route as LayoutClaimsRouteImport } from './routes/_layout/claims'
+import { Route as LayoutQuotationsRouteImport } from './routes/_layout/quotations'
+import { Route as LayoutReportsRouteImport } from './routes/_layout/reports'
 import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
+import { Route as LayoutWorkQueueRouteImport } from './routes/_layout/work-queue'
 import { Route as LayoutCatalogIndexRouteImport } from './routes/_layout/catalog.index'
 import { Route as LayoutClientsIndexRouteImport } from './routes/_layout/clients.index'
 import { Route as LayoutClientsClientIdRouteImport } from './routes/_layout/clients.$clientId'
@@ -33,6 +37,7 @@ import { Route as LayoutClientsClientIdIndexRouteImport } from './routes/_layout
 import { Route as LayoutClientsClientIdActivityRouteImport } from './routes/_layout/clients.$clientId.activity'
 import { Route as LayoutClientsClientIdDocumentsRouteImport } from './routes/_layout/clients.$clientId.documents'
 import { Route as LayoutClientsClientIdInvoicesRouteImport } from './routes/_layout/clients.$clientId.invoices'
+import { Route as LayoutClientsClientIdRelationshipsRouteImport } from './routes/_layout/clients.$clientId.relationships'
 import { Route as LayoutClientsClientIdSettingsRouteImport } from './routes/_layout/clients.$clientId.settings'
 import { Route as LayoutClientsClientIdPoliciesIndexRouteImport } from './routes/_layout/clients.$clientId.policies.index'
 import { Route as LayoutClientsClientIdPoliciesPolicyIdRouteImport } from './routes/_layout/clients.$clientId.policies.$policyId'
@@ -76,9 +81,29 @@ const LayoutCatalogRoute = LayoutCatalogRouteImport.update({
   path: '/catalog',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutClaimsRoute = LayoutClaimsRouteImport.update({
+  id: '/claims',
+  path: '/claims',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutQuotationsRoute = LayoutQuotationsRouteImport.update({
+  id: '/quotations',
+  path: '/quotations',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutReportsRoute = LayoutReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutSettingsRoute = LayoutSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutWorkQueueRoute = LayoutWorkQueueRouteImport.update({
+  id: '/work-queue',
+  path: '/work-queue',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutCatalogIndexRoute = LayoutCatalogIndexRouteImport.update({
@@ -164,6 +189,12 @@ const LayoutClientsClientIdInvoicesRoute =
     path: '/invoices',
     getParentRoute: () => LayoutClientsClientIdRoute,
   } as any)
+const LayoutClientsClientIdRelationshipsRoute =
+  LayoutClientsClientIdRelationshipsRouteImport.update({
+    id: '/relationships',
+    path: '/relationships',
+    getParentRoute: () => LayoutClientsClientIdRoute,
+  } as any)
 const LayoutClientsClientIdSettingsRoute =
   LayoutClientsClientIdSettingsRouteImport.update({
     id: '/settings',
@@ -191,7 +222,11 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/admin': typeof LayoutAdminRoute
   '/catalog': typeof LayoutCatalogRouteWithChildren
+  '/claims': typeof LayoutClaimsRoute
+  '/quotations': typeof LayoutQuotationsRoute
+  '/reports': typeof LayoutReportsRoute
   '/settings': typeof LayoutSettingsRoute
+  '/work-queue': typeof LayoutWorkQueueRoute
   '/clients/$clientId': typeof LayoutClientsClientIdRouteWithChildren
   '/print/risk-notes/$id': typeof PrintRiskNotesIdRoute
   '/catalog/': typeof LayoutCatalogIndexRoute
@@ -204,6 +239,7 @@ export interface FileRoutesByFullPath {
   '/clients/$clientId/activity': typeof LayoutClientsClientIdActivityRoute
   '/clients/$clientId/documents': typeof LayoutClientsClientIdDocumentsRoute
   '/clients/$clientId/invoices': typeof LayoutClientsClientIdInvoicesRoute
+  '/clients/$clientId/relationships': typeof LayoutClientsClientIdRelationshipsRoute
   '/clients/$clientId/settings': typeof LayoutClientsClientIdSettingsRoute
   '/catalog/insurers/': typeof LayoutCatalogInsurersIndexRoute
   '/catalog/products/': typeof LayoutCatalogProductsIndexRoute
@@ -217,7 +253,11 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/admin': typeof LayoutAdminRoute
+  '/claims': typeof LayoutClaimsRoute
+  '/quotations': typeof LayoutQuotationsRoute
+  '/reports': typeof LayoutReportsRoute
   '/settings': typeof LayoutSettingsRoute
+  '/work-queue': typeof LayoutWorkQueueRoute
   '/': typeof LayoutIndexRoute
   '/print/risk-notes/$id': typeof PrintRiskNotesIdRoute
   '/catalog': typeof LayoutCatalogIndexRoute
@@ -230,6 +270,7 @@ export interface FileRoutesByTo {
   '/clients/$clientId/activity': typeof LayoutClientsClientIdActivityRoute
   '/clients/$clientId/documents': typeof LayoutClientsClientIdDocumentsRoute
   '/clients/$clientId/invoices': typeof LayoutClientsClientIdInvoicesRoute
+  '/clients/$clientId/relationships': typeof LayoutClientsClientIdRelationshipsRoute
   '/clients/$clientId/settings': typeof LayoutClientsClientIdSettingsRoute
   '/catalog/insurers': typeof LayoutCatalogInsurersIndexRoute
   '/catalog/products': typeof LayoutCatalogProductsIndexRoute
@@ -246,7 +287,11 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/_layout/admin': typeof LayoutAdminRoute
   '/_layout/catalog': typeof LayoutCatalogRouteWithChildren
+  '/_layout/claims': typeof LayoutClaimsRoute
+  '/_layout/quotations': typeof LayoutQuotationsRoute
+  '/_layout/reports': typeof LayoutReportsRoute
   '/_layout/settings': typeof LayoutSettingsRoute
+  '/_layout/work-queue': typeof LayoutWorkQueueRoute
   '/_layout/': typeof LayoutIndexRoute
   '/_layout/clients/$clientId': typeof LayoutClientsClientIdRouteWithChildren
   '/print/risk-notes/$id': typeof PrintRiskNotesIdRoute
@@ -260,6 +305,7 @@ export interface FileRoutesById {
   '/_layout/clients/$clientId/activity': typeof LayoutClientsClientIdActivityRoute
   '/_layout/clients/$clientId/documents': typeof LayoutClientsClientIdDocumentsRoute
   '/_layout/clients/$clientId/invoices': typeof LayoutClientsClientIdInvoicesRoute
+  '/_layout/clients/$clientId/relationships': typeof LayoutClientsClientIdRelationshipsRoute
   '/_layout/clients/$clientId/settings': typeof LayoutClientsClientIdSettingsRoute
   '/_layout/catalog/insurers/': typeof LayoutCatalogInsurersIndexRoute
   '/_layout/catalog/products/': typeof LayoutCatalogProductsIndexRoute
@@ -277,7 +323,11 @@ export interface FileRouteTypes {
     | '/signup'
     | '/admin'
     | '/catalog'
+    | '/claims'
+    | '/quotations'
+    | '/reports'
     | '/settings'
+    | '/work-queue'
     | '/clients/$clientId'
     | '/print/risk-notes/$id'
     | '/catalog/'
@@ -290,6 +340,7 @@ export interface FileRouteTypes {
     | '/clients/$clientId/activity'
     | '/clients/$clientId/documents'
     | '/clients/$clientId/invoices'
+    | '/clients/$clientId/relationships'
     | '/clients/$clientId/settings'
     | '/catalog/insurers/'
     | '/catalog/products/'
@@ -303,7 +354,11 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/admin'
+    | '/claims'
+    | '/quotations'
+    | '/reports'
     | '/settings'
+    | '/work-queue'
     | '/'
     | '/print/risk-notes/$id'
     | '/catalog'
@@ -316,6 +371,7 @@ export interface FileRouteTypes {
     | '/clients/$clientId/activity'
     | '/clients/$clientId/documents'
     | '/clients/$clientId/invoices'
+    | '/clients/$clientId/relationships'
     | '/clients/$clientId/settings'
     | '/catalog/insurers'
     | '/catalog/products'
@@ -331,7 +387,11 @@ export interface FileRouteTypes {
     | '/signup'
     | '/_layout/admin'
     | '/_layout/catalog'
+    | '/_layout/claims'
+    | '/_layout/quotations'
+    | '/_layout/reports'
     | '/_layout/settings'
+    | '/_layout/work-queue'
     | '/_layout/'
     | '/_layout/clients/$clientId'
     | '/print/risk-notes/$id'
@@ -345,6 +405,7 @@ export interface FileRouteTypes {
     | '/_layout/clients/$clientId/activity'
     | '/_layout/clients/$clientId/documents'
     | '/_layout/clients/$clientId/invoices'
+    | '/_layout/clients/$clientId/relationships'
     | '/_layout/clients/$clientId/settings'
     | '/_layout/catalog/insurers/'
     | '/_layout/catalog/products/'
@@ -420,11 +481,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutCatalogRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/claims': {
+      id: '/_layout/claims'
+      path: '/claims'
+      fullPath: '/claims'
+      preLoaderRoute: typeof LayoutClaimsRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/quotations': {
+      id: '/_layout/quotations'
+      path: '/quotations'
+      fullPath: '/quotations'
+      preLoaderRoute: typeof LayoutQuotationsRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/reports': {
+      id: '/_layout/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof LayoutReportsRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/settings': {
       id: '/_layout/settings'
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof LayoutSettingsRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/work-queue': {
+      id: '/_layout/work-queue'
+      path: '/work-queue'
+      fullPath: '/work-queue'
+      preLoaderRoute: typeof LayoutWorkQueueRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/catalog/': {
@@ -532,6 +621,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutClientsClientIdInvoicesRouteImport
       parentRoute: typeof LayoutClientsClientIdRoute
     }
+    '/_layout/clients/$clientId/relationships': {
+      id: '/_layout/clients/$clientId/relationships'
+      path: '/relationships'
+      fullPath: '/clients/$clientId/relationships'
+      preLoaderRoute: typeof LayoutClientsClientIdRelationshipsRouteImport
+      parentRoute: typeof LayoutClientsClientIdRoute
+    }
     '/_layout/clients/$clientId/settings': {
       id: '/_layout/clients/$clientId/settings'
       path: '/settings'
@@ -580,6 +676,7 @@ interface LayoutClientsClientIdRouteChildren {
   LayoutClientsClientIdActivityRoute: typeof LayoutClientsClientIdActivityRoute
   LayoutClientsClientIdDocumentsRoute: typeof LayoutClientsClientIdDocumentsRoute
   LayoutClientsClientIdInvoicesRoute: typeof LayoutClientsClientIdInvoicesRoute
+  LayoutClientsClientIdRelationshipsRoute: typeof LayoutClientsClientIdRelationshipsRoute
   LayoutClientsClientIdSettingsRoute: typeof LayoutClientsClientIdSettingsRoute
   LayoutClientsClientIdIndexRoute: typeof LayoutClientsClientIdIndexRoute
   LayoutClientsClientIdPoliciesPolicyIdRoute: typeof LayoutClientsClientIdPoliciesPolicyIdRoute
@@ -590,6 +687,8 @@ const LayoutClientsClientIdRouteChildren: LayoutClientsClientIdRouteChildren = {
   LayoutClientsClientIdActivityRoute: LayoutClientsClientIdActivityRoute,
   LayoutClientsClientIdDocumentsRoute: LayoutClientsClientIdDocumentsRoute,
   LayoutClientsClientIdInvoicesRoute: LayoutClientsClientIdInvoicesRoute,
+  LayoutClientsClientIdRelationshipsRoute:
+    LayoutClientsClientIdRelationshipsRoute,
   LayoutClientsClientIdSettingsRoute: LayoutClientsClientIdSettingsRoute,
   LayoutClientsClientIdIndexRoute: LayoutClientsClientIdIndexRoute,
   LayoutClientsClientIdPoliciesPolicyIdRoute:
@@ -606,7 +705,11 @@ const LayoutClientsClientIdRouteWithChildren =
 interface LayoutRouteChildren {
   LayoutAdminRoute: typeof LayoutAdminRoute
   LayoutCatalogRoute: typeof LayoutCatalogRouteWithChildren
+  LayoutClaimsRoute: typeof LayoutClaimsRoute
+  LayoutQuotationsRoute: typeof LayoutQuotationsRoute
+  LayoutReportsRoute: typeof LayoutReportsRoute
   LayoutSettingsRoute: typeof LayoutSettingsRoute
+  LayoutWorkQueueRoute: typeof LayoutWorkQueueRoute
   LayoutIndexRoute: typeof LayoutIndexRoute
   LayoutClientsClientIdRoute: typeof LayoutClientsClientIdRouteWithChildren
   LayoutClientsIndexRoute: typeof LayoutClientsIndexRoute
@@ -618,7 +721,11 @@ interface LayoutRouteChildren {
 const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutAdminRoute: LayoutAdminRoute,
   LayoutCatalogRoute: LayoutCatalogRouteWithChildren,
+  LayoutClaimsRoute: LayoutClaimsRoute,
+  LayoutQuotationsRoute: LayoutQuotationsRoute,
+  LayoutReportsRoute: LayoutReportsRoute,
   LayoutSettingsRoute: LayoutSettingsRoute,
+  LayoutWorkQueueRoute: LayoutWorkQueueRoute,
   LayoutIndexRoute: LayoutIndexRoute,
   LayoutClientsClientIdRoute: LayoutClientsClientIdRouteWithChildren,
   LayoutClientsIndexRoute: LayoutClientsIndexRoute,

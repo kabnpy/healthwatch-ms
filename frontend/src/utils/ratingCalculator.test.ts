@@ -218,7 +218,7 @@ describe("formatQuoteBreakdownText", () => {
       isStampDutyExempt: false,
     })
 
-    expect(text).toContain("HEALTHWATCH ADVISORY RATING BREAKDOWN")
+    expect(text).toContain("ADVISORY RATING BREAKDOWN")
     expect(text).toContain("Class of Insurance: Motor Private")
     expect(text).toContain("Base Premium: KES 50,000.00")
     expect(text).toContain("  - PVT: KES 5,000.00 (0.25%)")

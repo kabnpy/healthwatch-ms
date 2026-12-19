@@ -2,7 +2,7 @@ import uuid
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-from sqlmodel import Session, func, select
+from sqlmodel import Session, col, func, select
 
 from app.models import (
     IPFAgreement,
@@ -168,7 +168,8 @@ class IPFService:
         total = session.exec(
             select(func.coalesce(func.sum(PaymentAllocation.amount), 0))
             .join(
-                PaymentRecord, PaymentAllocation.payment_record_id == PaymentRecord.id
+                PaymentRecord,
+                col(PaymentAllocation.payment_record_id) == PaymentRecord.id,
             )
             .where(
                 PaymentAllocation.invoice_id == invoice_id,
