@@ -1,108 +1,70 @@
 # HealthWatch MS
 
-A staff workspace for independent agents and small Kenyan insurance agencies. HealthWatch supplied the original operating example.
+A full-stack workspace for a Kenyan insurance agency. Staff can look up a client's policies, trace changes to cover and retrieve the document issued for an earlier transaction.
 
-Start with the [release requirements](docs/01_product_specs.md), [implementation plan](docs/implementation_plan.md), [acceptance checks](docs/release_checks.md) and [deployment requirements](docs/01_product_specs.md#8-live-deployment). Use synthetic data while release checks remain open. The operating examples below describe the original project context.
+**Portfolio case study · Development concluded · Synthetic data only**
 
----
+![Agency dashboard showing upcoming expiries, renewal workload and invoiced premiums](docs/screenshots/dashboard.png)
 
-## Why This System Was Built
+## What did the original policy cover?
 
-At HealthWatch, managing insurance policies historically meant managing physical paper files. If an agent needed to verify what a client was charged last year, check an endorsement, or inspect a client's logbook and KRA PIN certificate, someone had to walk over to the filing cabinets, pull the physical folder, flip through printed pages, and scan documents again.
+A client calls after a vehicle valuation. The agent needs to find the original insured amount and check whether the policy has since changed. In the paper workflow, that meant finding the client's folder and comparing printed schedules. Here, the agent can follow one policy through its transaction history.
 
-When an agency manages hundreds of policies across multiple insurance carriers, physical paperwork creates constant friction:
+| 1. Find the client | 2. Open the motor policy |
+| --- | --- |
+| [![Searchable client directory](docs/screenshots/clients.png)](docs/screenshots/clients.png) | [![Agnes Mwangi’s active motor policy](docs/screenshots/portfolio.png)](docs/screenshots/portfolio.png) |
+| In **Clients**, search for **Agnes Njoki Mwangi**. | Select **Motor Private - KCM 780L** under **Policies**. |
 
-- **Lost Time:** Agents spend hours locating physical folders, verifying older policy schedules, and re-scanning the same client KYC records.
-- **Renewal Risks:** In insurance, timing is critical. If a policy expiry date slips by unnoticed, a client is left uninsured on the road, and the agency risks losing the account.
-- **Payment and Balance Confusion:** Clients often pay in installments or send M-Pesa transaction messages over WhatsApp. Without a single ledger, tracking which invoices are paid, which are pending, and whether the insurer has confirmed receipt of funds becomes messy.
-- **Manual Calculation Errors:** Calculating premiums by hand against carrier rate sheets, minimum premiums, and statutory levies (Training Levy, Policyholders Compensation Fund, Stamp Duty) is slow and prone to mistakes.
+### 3. Trace the change
 
-HealthWatch MS was built to translate the real, everyday workflow of the agency into a working digital system. It replaces physical file cabinets with a single, reliable workspace where any agent can find what they need in seconds.
+Open **Risk Note Versions**. The original entry is marked **Replaced**. The second row records an endorsement, a change to an existing policy.
 
----
+![Transaction history with the original issue and subsequent endorsement](docs/screenshots/history.png)
 
-## What This Means for the Agency
+### 4. Retrieve the original schedule
 
-### 1. Centralized Client Files and KYC
-Every client profile acts as a digital master folder. National ID cards, KRA PIN certificates, vehicle logbooks, valuation reports, and correspondence are attached directly to the client and policy records. Documents are scanned and uploaded once, accessible to the entire team from any screen.
+Choose **View** on the **New Business** row, then **Full Page**. The original schedule records **KES 4,700,000**. The [demo endorsement](backend/app/seeds/portfolios_data.py#L111-L130) raised the value to **KES 5,000,000**. Keeping the earlier document lets the agent answer the historical question even after the change.
 
-### 2. A Disciplined Renewal Workflow
-The system actively tracks policy expiration dates and organizes renewals into an operational pipeline starting 30 days before expiry:
-- Tracking when the carrier's renewal notice is requested and received.
-- Reviewing terms before issuing a client invitation.
-- Handling client change requests without losing track of original terms.
-- Ensuring that two agents never accidentally work on or alter the same renewal simultaneously.
+[<img src="docs/screenshots/print.png" width="620" alt="Replaced Risk Note showing the original vehicle value and itemised premium">](docs/screenshots/print.png)
 
-### 3. Clear Invoices, Payments, and Statements
-The system brings clarity to client balances and accounting:
-- **Client Invoices:** Generated automatically when new cover or a renewal is issued.
-- **Payment Records:** Payments received by the agency are logged with their payment method (M-Pesa, bank transfer, cheque, financing) and allocated directly to outstanding invoices.
-- **Proof vs. Cleared Funds:** Client-provided M-Pesa screenshots or transfer slips are stored safely as evidence, but are kept distinct from cleared agency funds.
-- **Insurer Receipts:** Documents from the insurance company confirming payment are tracked separately, serving as the official indicator that coverage is in force and agency commission can be recognized.
-- **Statements on Demand:** Accurate, running-balance account statements can be generated for any client and date range with one click.
+## Engineering decisions
 
-### 4. Fast, Accurate Premium Estimates
-Instead of digging through printed insurer circulars, agents can run instant indicative premium calculations:
-- **Motor Cover:** Automatically applies the right percentage rate and minimum premium based on the vehicle value.
-- **Domestic Cover:** Handles building and household contents values separately.
-- **Medical Cover:** Selects the appropriate insurer tier and benefit limits.
-- **Statutory Levies:** Automatically calculates and breaks down the Training Levy, PHCF levy, and Stamp Duty.
+The React and TypeScript frontend uses TanStack Router and Query. A generated OpenAPI client connects it to FastAPI. Python services implement business rules and persist records in PostgreSQL through SQLModel. Alembic manages schema changes.
 
-### 5. Reliable Business History
-Whenever a risk note, renewal invitation, invoice, or statement is produced, the system locks in an exact snapshot of the terms and figures used at that moment. Updating a client's phone number or changing an insurer rate table later will never alter or corrupt a document that was issued months earlier.
+| Problem | Design choice |
+| --- | --- |
+| An endorsement changes the policy while the original document still matters. | [Separate policy identity from transaction snapshots](docs/adr/0001-policy-container-and-transactional-snapshots.md) so earlier versions remain accessible. |
+| An insurer may change its rates between quotes. | [Version the rate tables](docs/adr/0004-versioned-deterministic-rating-engine.md) and retain calculation inputs and results for later inspection. |
+| A client can submit proof before funds are verified. | [Track payment evidence and allocations separately](docs/adr/0002-bounded-payment-ledger-and-evidence-separation.md) so uploading a document does not reduce an invoice balance. |
 
----
+## Run the demo locally
 
-## What the System Covers
+Use a fresh checkout and an empty local database. Install Bun, uv, Python 3.14 and either Podman or Docker with Compose.
 
-- **Command Deck:** A daily dashboard highlighting upcoming expiries, renewals awaiting carrier notices, and accounts pending payment.
-- **Global Search (Cmd + K):** Instant lookup across clients, policy numbers, vehicle registration numbers, and uploaded files.
-- **Policy Administration:** Long-lived policy records that maintain their complete history of renewals and changes over time.
-- **Document Vault:** Secure storage and in-app preview for all client KYC documents, carrier notices, and valuation reports.
-- **Activity Timeline:** A chronological log of client calls, meetings, reminders, and notes attached to each account.
-
----
-
-## Project Documentation
-
-Documentation is organized for both engineers and coding agents:
-
-- **[Domain Glossary](GLOSSARY.md):** Canonical domain language and `_Avoid_` terms.
-- **[Coding Standards](CODING_STANDARDS.md):** Architectural, financial precision, and review invariants.
-- **[Architecture Decision Records](docs/adr/):** Atomic architectural decisions (`0001`–`0006`).
-- **[Product Specifications](docs/01_product_specs.md):** Core workflows, renewal state machine, and rating math.
-- **[Design System](docs/02_design_system.md):** UI patterns, OKLCH color tokens, financial numeral rules, and A4 print specifications.
-- **[Git Workflow](docs/03_git_workflow.md):** Branching conventions, Conventional Commits, and pre-commit hooks.
-- **[Reference Catalog & Seeding](docs/04_reference_catalog_and_seeding.md):** Kenyan underwriter catalog, statutory levy benchmarks, and realistic test portfolio.
-- **[Development Guide](development.md):** Local Podman/Docker workflow, service URLs, and pre-commit hooks.
-
----
-
-## Technical Overview
-
-For technical teams and developers:
-
-- **Backend:** Python 3.14, FastAPI, SQLModel (SQLAlchemy 2 + Pydantic v2), PostgreSQL 17.
-- **Frontend:** React 19, Vite 8, Bun, TanStack Query v5, TanStack Router, Tailwind CSS, Shadcn UI.
-- **Storage:** Cloudflare R2 object storage with secure, short-lived signed URLs.
-- **Infrastructure:** Podman Compose / Docker Compose v2 for local development, unified `Dockerfile` for Railway production hosting.
-
-### Running Locally
-
-All workspace commands live in root `package.json` (`bun run <script>`) and auto-detect **Podman** or **Docker** (creating `.env` from `.env.example` automatically if missing):
-
-```bash
-# 1. Start database + Mailpit, run migrations, seed data, and launch backend + frontend:
-bun run dev
-
-# 2. Check operational status of runtime, DB, API, and frontend:
-bun run status
+```sh
+bun install --frozen-lockfile
+(cd backend && uv sync --frozen)
+cp .env.example .env
 ```
 
-See the **[Development Guide](development.md)** for the full list of workspace commands, local service URLs, container files, and pre-commit hooks.
+In the root `.env`, replace the placeholders for `SECRET_KEY`, `POSTGRES_PASSWORD` and `FIRST_SUPERUSER_PASSWORD` with distinct random values. Set `FIRST_SUPERUSER` to the email you want to use for the demo.
 
----
+```sh
+SEED_DEMO_DATA=true bun run dev
+```
 
-## License
+Open [localhost:5173](http://localhost:5173) and sign in with the administrator credentials from `.env`. On subsequent starts use `bun run dev` without the seed flag. See the [development guide](development.md) for service ports and troubleshooting.
 
-This project is licensed under the MIT License.
+## Verification and limits
+
+The portfolio walkthrough used a production frontend build, a fresh PostgreSQL 17 database and Chrome. At [the audited application commit](https://github.com/kabnpy/healthwatch-ms/commit/87735cf6ae07ea74f134a789d65bfe3e9405364c), 249 frontend tests and 308 backend tests passed locally, with one backend test skipped. Run `bun run test:frontend`, `bun run test:backend` and `bun run typecheck` to repeat the local checks. [Browser tests run in GitHub Actions](https://github.com/kabnpy/healthwatch-ms/actions/runs/50467500643).
+
+**Production acceptance is incomplete.** The [specification](docs/01_product_specs.md) and [release checklist](docs/release_checks.md) describe intended behaviour. Use this project with synthetic records only.
+
+- The demo coverage summary shows the endorsed value while the vehicle row retains the original amount.
+- Future renewals can displace current coverage dates in some views. Annual date defaults also need review.
+- A quote with no separate net amount can show the gross total as the net premium on a Risk Note.
+
+The most useful lesson from the walkthrough was that preserving history solves only half the problem. The current policy summary and the vehicle record also need to agree after every change. A regression test for that workflow should compare both views with the original document.
+
+[Domain glossary](GLOSSARY.md) · [Architecture decisions](docs/adr/) · [MIT license](LICENSE)
