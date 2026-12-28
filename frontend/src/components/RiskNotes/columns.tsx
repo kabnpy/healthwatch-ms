@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -127,23 +128,25 @@ export const getColumns = (
               }
             />
             <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Actions</DropdownMenuLabel>
-              <DropdownMenuItem
-                onClick={() => {
-                  navigator.clipboard.writeText(
-                    riskNote.risk_note_number || riskNote.id,
-                  )
-                  toast.success("Copied to clipboard")
-                }}
-              >
-                <Copy className="mr-2 h-4 w-4" />
-                Copy Risk Note Ref
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => onView(riskNote)}>
-                <Eye className="mr-2 h-4 w-4" />
-                View Schedule Document
-              </DropdownMenuItem>
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                <DropdownMenuItem
+                  onClick={() => {
+                    navigator.clipboard.writeText(
+                      riskNote.risk_note_number || riskNote.id,
+                    )
+                    toast.success("Copied to clipboard")
+                  }}
+                >
+                  <Copy className="mr-2 h-4 w-4" />
+                  Copy Risk Note Ref
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => onView(riskNote)}>
+                  <Eye className="mr-2 h-4 w-4" />
+                  View Schedule Document
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

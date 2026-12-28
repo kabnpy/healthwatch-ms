@@ -1,21 +1,21 @@
 # HealthWatch MS
 
-An insurance agency management workspace for Kenyan retail and SME portfolios, tracking client KYC, policy containers, deterministic premium calculations, annual renewal workflows, document generation, and bounded receivable/payment ledgers.
+An insurance agency management workspace for Kenyan retail and SME portfolios, tracking client KYC, policy containers, deterministic premium calculations, renewal workflows, document generation, and bounded receivable/payment ledgers.
 
 ## Language
 
 ### Parties & Portfolio
 
 **Agency**:
-The insurance intermediary business (HealthWatch) representing insurance carriers and managing policy portfolios on behalf of clients.
+An independent agent or agency business managing an authorised portfolio in one installation.
 _Avoid_: Insurer, carrier, underwriter, brokerage consortium
 
 **Agent / Account Manager**:
-A salaried staff member who manages client portfolios, coordinates carrier terms, and executes renewals and claims advocacy.
+An authorised person carrying out placement, renewal, servicing or claims follow-up.
 _Avoid_: Broker, sub-agent, freelance producer
 
 **Client**:
-An individual or corporate entity whose insurance policies are managed by the agency.
+The primary individual or organisational business relationship. Policyholder, insured, payer, contact and interested parties can be different.
 _Avoid_: Customer, buyer, account
 
 **Portfolio**:
@@ -27,14 +27,23 @@ A licensed insurance carrier (underwriter) that assumes 100% of the underwriting
 _Avoid_: Agency, vendor, provider
 
 **Product**:
-A specific class of insurance cover offered by an Insurer (such as Motor Private Comprehensive, Domestic Package, WIBA, or Family Medical) governed by a published rate schedule.
+A carrier offering with explicit administration, documentation and rating capabilities. An executable rate schedule is optional.
 _Avoid_: Plan, policy
 
 ### Contracts, Rating & Lifecycle
 
 **Policy**:
-The durable contract container identified by the carrier's policy number, linking a Client and a Product across annual cycles without storing transient coverage snapshots directly on the container.
+A continuing contract with one carrier under a stable internal identity. Preserve carrier number history. A carrier switch creates a linked successor.
 _Avoid_: Risk note, cover slip, quote
+
+**PolicyTerm**:
+One confirmed period of insurance with inclusive dates, cover, pricing and evidence. May have endorsements. Independent of whether a Risk Note is required.
+
+**Placement**:
+The client's instruction to arrange cover and the agency's request to the insurer. Capture external agreements without requiring quotation history.
+
+**Quotation**:
+Versioned terms offered for a specific risk, based on a carrier offer or authorised calculation.
 
 **Vehicle**:
 A motor asset attached to a Policy, capturing registration number, make, model, year, insured value, and certified valuation metadata.
@@ -49,19 +58,19 @@ An immutable, versioned schedule of pricing brackets, minimum premiums, benefit 
 _Avoid_: Pricing config
 
 **PremiumCalculation**:
-A persisted, deterministic calculation run that evaluates an input snapshot against a published `RateTableVersion` and `StatutoryLevy` rules to produce itemized, fixed-point `Decimal` KES totals; the sole calculation authority in the system.
+A persisted, deterministic calculation run that evaluates an input snapshot against a published `RateTableVersion` (or an audited `carrier_quoted` override backed by a carrier quote `Document` and reason) and `StatutoryLevy` rules to produce itemized, fixed-point `Decimal` KES totals; the sole calculation authority in the system.
 _Avoid_: Estimate, draft quote
 
 **StatutoryLevy**:
-The mandatory Kenyan insurance levies and stamp duty applied to net base premium (0.20% Insurance Training Levy, 0.25% Policyholders Compensation Fund, and KES 40.00 Stamp Duty, with Medical policies exempt from Stamp Duty).
+An applicable charge with a documented basis, effective dates, exemptions and rounding. Demo amounts are examples.
 _Avoid_: Tax estimate, fee
 
 **Renewal**:
-The 6-stage annual expiration workflow (`awaiting_carrier`, `carrier_received`, `client_invited`, `changes_requested`, `paid`, `completed`), constrained to at most one active renewal per Policy.
+An agent-initiated case for a successor term with reviewed insurer evidence, revisions, client instructions and carrier outcome. At most one open case per policy.
 _Avoid_: Endorsement, policy extension
 
 **Invitation**:
-The client-facing renewal offer prepared by an Agent from a verified `PremiumCalculation` after reviewing the carrier's renewal notice.
+A client-facing renewal offer based on a reviewed revision of insurer terms. Preserve what was sent.
 _Avoid_: Carrier renewal notice, invoice
 
 **Endorsement**:
@@ -86,7 +95,7 @@ A monthly consolidation grouping all Invoices issued to a Client within a calend
 _Avoid_: Statement
 
 **PaymentRecord**:
-Verified, cleared funds deposited into the agency's bank account or M-Pesa paybill, recorded with instrument reference and available for allocation.
+A verified payment with an identified recipient and reference. Only agency receipts increase agency cash. Direct carrier settlements require independent matching.
 _Avoid_: Proof of payment, insurer receipt, client receipt
 
 **PaymentAllocation**:
@@ -98,7 +107,7 @@ Unverified client-submitted payment evidence (such as an M-Pesa message screensh
 _Avoid_: Payment record, insurer receipt
 
 **Insurer Receipt**:
-The formal receipt document issued by the Insurer confirming premium remittance, which confirms active policy cover and unlocks agency commission recognition.
+Evidence of premium received by the insurer for a specific transaction. Record coverage confirmation separately where the receipt does not establish it.
 _Avoid_: Payment record, proof of payment, client receipt
 
 **Statement**:
@@ -106,11 +115,11 @@ An on-demand chronological account summary generated from a Client's issued Invo
 _Avoid_: Invoice batch, ledger export
 
 **IPFAgreement**:
-A tripartite Insurance Premium Financing arrangement under Section 156A of the Insurance Act among Client, financing bank, and Insurer, allowing cover inception upon deposit verification and bank commitment letter.
+A documented financing arrangement recording facility, deposit, commitment and disbursement. A commitment is not cash.
 _Avoid_: Installment plan
 
 **CommissionSchedule**:
-The statutory agency commission and 5% withholding tax (WHT) calculation derived from a policy's net premium and unlocked upon `Insurer Receipt` verification.
+Effective-dated rules for commission and withholding by recipient, insurer and product. Separate expected, earned and paid commission.
 _Avoid_: Broker fee
 
 ### Documents, Claims & Operations
@@ -124,7 +133,7 @@ The immutable HTML or PDF output produced from a domain record and its frozen in
 _Avoid_: Template
 
 **Claim**:
-A loss advocacy record linked to a Policy and Client (`intimated`, `documents_pending`, `adjuster_appointed`, `repairs_authorized`, `discharge_voucher`, `settled`, `declined`, `closed`), surfaced during renewal negotiations.
+An advocacy case tied to the insured risk and term at loss. Track evidence, follow-up and outcome. Product-specific milestones are optional.
 _Avoid_: Incident ticket
 
 **Activity**:

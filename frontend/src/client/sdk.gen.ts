@@ -2,7 +2,7 @@
 
 import { type Client, formDataBodySerializer, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { activitiesCreateActivityData, activitiesCreateActivityErrors, activitiesCreateActivityResponses, activitiesReadActivitiesData, activitiesReadActivitiesErrors, activitiesReadActivitiesResponses, calculationsCreateCalculationData, calculationsCreateCalculationErrors, calculationsCreateCalculationResponses, calculationsQuotePreviewData, calculationsQuotePreviewErrors, calculationsQuotePreviewResponses, calculationsReadCalculationData, calculationsReadCalculationErrors, calculationsReadCalculationResponses, calculationsReadCalculationsData, calculationsReadCalculationsErrors, calculationsReadCalculationsResponses, calculationsSelectCalculationData, calculationsSelectCalculationErrors, calculationsSelectCalculationResponses, claimsCreateClaimData, claimsCreateClaimErrors, claimsCreateClaimResponses, claimsDeleteClaimData, claimsDeleteClaimErrors, claimsDeleteClaimResponses, claimsGetPolicyClaimsAdvocacySummaryData, claimsGetPolicyClaimsAdvocacySummaryErrors, claimsGetPolicyClaimsAdvocacySummaryResponses, claimsReadClaimData, claimsReadClaimErrors, claimsReadClaimResponses, claimsReadClaimsData, claimsReadClaimsErrors, claimsReadClaimsResponses, claimsUpdateClaimData, claimsUpdateClaimErrors, claimsUpdateClaimResponses, clientsCreateClientData, clientsCreateClientErrors, clientsCreateClientResponses, clientsDeleteClientData, clientsDeleteClientErrors, clientsDeleteClientResponses, clientsReadClientData, clientsReadClientErrors, clientsReadClientResponses, clientsReadClientsData, clientsReadClientsErrors, clientsReadClientsResponses, clientsUpdateClientData, clientsUpdateClientErrors, clientsUpdateClientResponses, commissionsCalculateRemittanceData, commissionsCalculateRemittanceErrors, commissionsCalculateRemittanceResponses, commissionsCreateCommissionScheduleData, commissionsCreateCommissionScheduleErrors, commissionsCreateCommissionScheduleResponses, commissionsReadCommissionSchedulesData, commissionsReadCommissionSchedulesErrors, commissionsReadCommissionSchedulesResponses, dashboardReadDashboardSummaryData, dashboardReadDashboardSummaryResponses, documentJobsDownloadDocumentJobArtifactData, documentJobsDownloadDocumentJobArtifactErrors, documentJobsDownloadDocumentJobArtifactResponses, documentJobsEnqueueDocumentJobData, documentJobsEnqueueDocumentJobErrors, documentJobsEnqueueDocumentJobResponses, documentJobsPreviewDocumentHtmlData, documentJobsPreviewDocumentHtmlDraftData, documentJobsPreviewDocumentHtmlDraftErrors, documentJobsPreviewDocumentHtmlDraftResponses, documentJobsPreviewDocumentHtmlErrors, documentJobsPreviewDocumentHtmlResponses, documentJobsProcessDocumentJobData, documentJobsProcessDocumentJobErrors, documentJobsProcessDocumentJobResponses, documentJobsReadDocumentJobData, documentJobsReadDocumentJobErrors, documentJobsReadDocumentJobResponses, documentJobsReadDocumentJobsData, documentJobsReadDocumentJobsErrors, documentJobsReadDocumentJobsResponses, documentsDownloadDocumentData, documentsDownloadDocumentErrors, documentsDownloadDocumentResponses, documentsReadDocumentByIdData, documentsReadDocumentByIdErrors, documentsReadDocumentByIdResponses, documentsReadDocumentsData, documentsReadDocumentsErrors, documentsReadDocumentsResponses, documentsRemoveDocumentData, documentsRemoveDocumentErrors, documentsRemoveDocumentResponses, documentsUploadDocumentData, documentsUploadDocumentErrors, documentsUploadDocumentResponses, financialsCreateBulkInvoiceData, financialsCreateBulkInvoiceErrors, financialsCreateBulkInvoiceResponses, financialsCreateNewInvoiceData, financialsCreateNewInvoiceErrors, financialsCreateNewInvoiceResponses, financialsReadFinancialSummaryData, financialsReadFinancialSummaryErrors, financialsReadFinancialSummaryResponses, financialsReadInvoiceData, financialsReadInvoiceErrors, financialsReadInvoiceResponses, financialsReadInvoicesData, financialsReadInvoicesErrors, financialsReadInvoicesResponses, insurersCreateInsurerData, insurersCreateInsurerErrors, insurersCreateInsurerResponses, insurersDeleteInsurerData, insurersDeleteInsurerErrors, insurersDeleteInsurerResponses, insurersReadInsurerData, insurersReadInsurerErrors, insurersReadInsurerResponses, insurersReadInsurersData, insurersReadInsurersErrors, insurersReadInsurersResponses, insurersUpdateInsurerData, insurersUpdateInsurerErrors, insurersUpdateInsurerResponses, invoiceBatchesCreateMonthlyBatchData, invoiceBatchesCreateMonthlyBatchErrors, invoiceBatchesCreateMonthlyBatchResponses, invoiceBatchesReadInvoiceBatchData, invoiceBatchesReadInvoiceBatchErrors, invoiceBatchesReadInvoiceBatchesData, invoiceBatchesReadInvoiceBatchesErrors, invoiceBatchesReadInvoiceBatchesResponses, invoiceBatchesReadInvoiceBatchResponses, ipfCreateIpfAgreementData, ipfCreateIpfAgreementErrors, ipfCreateIpfAgreementResponses, ipfReadIpfAgreementData, ipfReadIpfAgreementErrors, ipfReadIpfAgreementResponses, ipfReadIpfAgreementsData, ipfReadIpfAgreementsErrors, ipfReadIpfAgreementsResponses, ipfUpdateIpfAgreementData, ipfUpdateIpfAgreementErrors, ipfUpdateIpfAgreementResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, paymentAllocationsReadPaymentAllocationData, paymentAllocationsReadPaymentAllocationErrors, paymentAllocationsReadPaymentAllocationResponses, paymentAllocationsReadPaymentAllocationsData, paymentAllocationsReadPaymentAllocationsErrors, paymentAllocationsReadPaymentAllocationsResponses, paymentAllocationsReversePaymentAllocationData, paymentAllocationsReversePaymentAllocationErrors, paymentAllocationsReversePaymentAllocationResponses, paymentRecordsAllocatePaymentToInvoiceData, paymentRecordsAllocatePaymentToInvoiceErrors, paymentRecordsAllocatePaymentToInvoiceResponses, paymentRecordsCreatePaymentRecordData, paymentRecordsCreatePaymentRecordErrors, paymentRecordsCreatePaymentRecordResponses, paymentRecordsReadPaymentAllocationsForRecordData, paymentRecordsReadPaymentAllocationsForRecordErrors, paymentRecordsReadPaymentAllocationsForRecordResponses, paymentRecordsReadPaymentRecordData, paymentRecordsReadPaymentRecordErrors, paymentRecordsReadPaymentRecordResponses, paymentRecordsReadPaymentRecordsData, paymentRecordsReadPaymentRecordsErrors, paymentRecordsReadPaymentRecordsResponses, paymentRecordsReversePaymentRecordData, paymentRecordsReversePaymentRecordErrors, paymentRecordsReversePaymentRecordResponses, policiesCreateEndorsementData, policiesCreateEndorsementErrors, policiesCreateEndorsementResponses, policiesCreatePolicyData, policiesCreatePolicyErrors, policiesCreatePolicyResponses, policiesDeletePolicyData, policiesDeletePolicyErrors, policiesDeletePolicyResponses, policiesReadPoliciesData, policiesReadPoliciesErrors, policiesReadPoliciesResponses, policiesReadPolicyData, policiesReadPolicyErrors, policiesReadPolicyResponses, policiesReadPolicyRiskNotesData, policiesReadPolicyRiskNotesErrors, policiesReadPolicyRiskNotesResponses, policiesUpdatePolicyData, policiesUpdatePolicyErrors, policiesUpdatePolicyResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, productsCreateProductData, productsCreateProductErrors, productsCreateProductResponses, productsDeleteProductData, productsDeleteProductErrors, productsDeleteProductResponses, productsReadProductData, productsReadProductErrors, productsReadProductResponses, productsReadProductsData, productsReadProductsErrors, productsReadProductsResponses, productsUpdateProductData, productsUpdateProductErrors, productsUpdateProductResponses, rateTablesAddMedicalTierData, rateTablesAddMedicalTierErrors, rateTablesAddMedicalTierResponses, rateTablesAddRateBenefitData, rateTablesAddRateBenefitErrors, rateTablesAddRateBenefitResponses, rateTablesAddRateBracketData, rateTablesAddRateBracketErrors, rateTablesAddRateBracketResponses, rateTablesCreateRateTableData, rateTablesCreateRateTableErrors, rateTablesCreateRateTableResponses, rateTablesReadRateTableData, rateTablesReadRateTableErrors, rateTablesReadRateTableResponses, rateTablesReadRateTablesData, rateTablesReadRateTablesErrors, rateTablesReadRateTablesResponses, rateTablesUpdateRateTableData, rateTablesUpdateRateTableErrors, rateTablesUpdateRateTableResponses, renewalsBindCalculationData, renewalsBindCalculationErrors, renewalsBindCalculationResponses, renewalsCreateRenewalData, renewalsCreateRenewalErrors, renewalsCreateRenewalResponses, renewalsReadRenewalData, renewalsReadRenewalErrors, renewalsReadRenewalResponses, renewalsReadRenewalsData, renewalsReadRenewalsErrors, renewalsReadRenewalsHorizonData, renewalsReadRenewalsHorizonResponses, renewalsReadRenewalsResponses, renewalsTransitionRenewalData, renewalsTransitionRenewalErrors, renewalsTransitionRenewalResponses, renewalsUpdateRenewalData, renewalsUpdateRenewalErrors, renewalsUpdateRenewalResponses, riskNotesCreateRiskNoteRevisionData, riskNotesCreateRiskNoteRevisionErrors, riskNotesCreateRiskNoteRevisionResponses, riskNotesReadRiskNoteData, riskNotesReadRiskNoteErrors, riskNotesReadRiskNoteResponses, riskNotesReadRiskNotesData, riskNotesReadRiskNotesErrors, riskNotesReadRiskNotesResponses, statementsGetClientStatementData, statementsGetClientStatementErrors, statementsGetClientStatementResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsGetSystemInfoData, utilsGetSystemInfoResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses, vehiclesCreateVehicleData, vehiclesCreateVehicleErrors, vehiclesCreateVehicleResponses, vehiclesDeleteVehicleData, vehiclesDeleteVehicleErrors, vehiclesDeleteVehicleResponses, vehiclesReadVehicleData, vehiclesReadVehicleErrors, vehiclesReadVehicleResponses, vehiclesReadVehiclesData, vehiclesReadVehiclesErrors, vehiclesReadVehiclesResponses, vehiclesUpdateVehicleData, vehiclesUpdateVehicleErrors, vehiclesUpdateVehicleResponses } from './types.gen';
+import type { activitiesCreateActivityData, activitiesCreateActivityErrors, activitiesCreateActivityResponses, activitiesReadActivitiesData, activitiesReadActivitiesErrors, activitiesReadActivitiesResponses, agencyProfileReadAgencyProfileData, agencyProfileReadAgencyProfileResponses, agencyProfileReadPublicBrandingData, agencyProfileReadPublicBrandingResponses, agencyProfileReadSecurityAuditLogsData, agencyProfileReadSecurityAuditLogsErrors, agencyProfileReadSecurityAuditLogsResponses, agencyProfileUpdateAgencyProfileData, agencyProfileUpdateAgencyProfileErrors, agencyProfileUpdateAgencyProfileResponses, calculationsCreateCalculationData, calculationsCreateCalculationErrors, calculationsCreateCalculationResponses, calculationsQuotePreviewData, calculationsQuotePreviewErrors, calculationsQuotePreviewResponses, calculationsReadCalculationData, calculationsReadCalculationErrors, calculationsReadCalculationResponses, calculationsReadCalculationsData, calculationsReadCalculationsErrors, calculationsReadCalculationsResponses, calculationsSelectCalculationData, calculationsSelectCalculationErrors, calculationsSelectCalculationResponses, claimsCreateClaimData, claimsCreateClaimErrors, claimsCreateClaimResponses, claimsDeleteClaimData, claimsDeleteClaimErrors, claimsDeleteClaimResponses, claimsGetPolicyClaimsAdvocacySummaryData, claimsGetPolicyClaimsAdvocacySummaryErrors, claimsGetPolicyClaimsAdvocacySummaryResponses, claimsReadClaimData, claimsReadClaimErrors, claimsReadClaimResponses, claimsReadClaimsData, claimsReadClaimsErrors, claimsReadClaimsResponses, claimsUpdateClaimData, claimsUpdateClaimErrors, claimsUpdateClaimResponses, clientsCommitClientImportData, clientsCommitClientImportErrors, clientsCommitClientImportResponses, clientsCreateClientData, clientsCreateClientErrors, clientsCreateClientKycItemData, clientsCreateClientKycItemErrors, clientsCreateClientKycItemResponses, clientsCreateClientRelationshipData, clientsCreateClientRelationshipErrors, clientsCreateClientRelationshipResponses, clientsCreateClientResponses, clientsDeleteClientData, clientsDeleteClientErrors, clientsDeleteClientRelationshipData, clientsDeleteClientRelationshipErrors, clientsDeleteClientRelationshipResponses, clientsDeleteClientResponses, clientsPreviewClientImportData, clientsPreviewClientImportErrors, clientsPreviewClientImportResponses, clientsReadClientData, clientsReadClientErrors, clientsReadClientKycData, clientsReadClientKycErrors, clientsReadClientKycReadinessData, clientsReadClientKycReadinessErrors, clientsReadClientKycReadinessResponses, clientsReadClientKycResponses, clientsReadClientRelationshipsData, clientsReadClientRelationshipsErrors, clientsReadClientRelationshipsResponses, clientsReadClientResponses, clientsReadClientsData, clientsReadClientsErrors, clientsReadClientsResponses, clientsSearchClientsData, clientsSearchClientsErrors, clientsSearchClientsResponses, clientsUpdateClientData, clientsUpdateClientErrors, clientsUpdateClientKycItemData, clientsUpdateClientKycItemErrors, clientsUpdateClientKycItemResponses, clientsUpdateClientResponses, commissionsCalculateRemittanceData, commissionsCalculateRemittanceErrors, commissionsCalculateRemittanceResponses, commissionsCreateCommissionScheduleData, commissionsCreateCommissionScheduleErrors, commissionsCreateCommissionScheduleResponses, commissionsReadCommissionSchedulesData, commissionsReadCommissionSchedulesErrors, commissionsReadCommissionSchedulesResponses, dashboardReadDashboardSummaryData, dashboardReadDashboardSummaryResponses, documentJobsDownloadDocumentJobArtifactData, documentJobsDownloadDocumentJobArtifactErrors, documentJobsDownloadDocumentJobArtifactResponses, documentJobsEnqueueDocumentJobData, documentJobsEnqueueDocumentJobErrors, documentJobsEnqueueDocumentJobResponses, documentJobsPreviewDocumentHtmlData, documentJobsPreviewDocumentHtmlDraftData, documentJobsPreviewDocumentHtmlDraftErrors, documentJobsPreviewDocumentHtmlDraftResponses, documentJobsPreviewDocumentHtmlErrors, documentJobsPreviewDocumentHtmlResponses, documentJobsProcessDocumentJobData, documentJobsProcessDocumentJobErrors, documentJobsProcessDocumentJobResponses, documentJobsReadDocumentJobData, documentJobsReadDocumentJobErrors, documentJobsReadDocumentJobResponses, documentJobsReadDocumentJobsData, documentJobsReadDocumentJobsErrors, documentJobsReadDocumentJobsResponses, documentsDownloadDocumentData, documentsDownloadDocumentErrors, documentsDownloadDocumentResponses, documentsReadDocumentByIdData, documentsReadDocumentByIdErrors, documentsReadDocumentByIdResponses, documentsReadDocumentsData, documentsReadDocumentsErrors, documentsReadDocumentsResponses, documentsRemoveDocumentData, documentsRemoveDocumentErrors, documentsRemoveDocumentResponses, documentsUploadDocumentData, documentsUploadDocumentErrors, documentsUploadDocumentResponses, financialsCreateBulkInvoiceData, financialsCreateBulkInvoiceErrors, financialsCreateBulkInvoiceResponses, financialsCreateNewInvoiceData, financialsCreateNewInvoiceErrors, financialsCreateNewInvoiceResponses, financialsReadFinancialSummaryData, financialsReadFinancialSummaryErrors, financialsReadFinancialSummaryResponses, financialsReadInvoiceData, financialsReadInvoiceErrors, financialsReadInvoiceResponses, financialsReadInvoicesData, financialsReadInvoicesErrors, financialsReadInvoicesResponses, insurersCreateInsurerData, insurersCreateInsurerErrors, insurersCreateInsurerResponses, insurersDeleteInsurerData, insurersDeleteInsurerErrors, insurersDeleteInsurerResponses, insurersReadInsurerData, insurersReadInsurerErrors, insurersReadInsurerResponses, insurersReadInsurersData, insurersReadInsurersErrors, insurersReadInsurersResponses, insurersUpdateInsurerData, insurersUpdateInsurerErrors, insurersUpdateInsurerResponses, invoiceBatchesCreateMonthlyBatchData, invoiceBatchesCreateMonthlyBatchErrors, invoiceBatchesCreateMonthlyBatchResponses, invoiceBatchesReadInvoiceBatchData, invoiceBatchesReadInvoiceBatchErrors, invoiceBatchesReadInvoiceBatchesData, invoiceBatchesReadInvoiceBatchesErrors, invoiceBatchesReadInvoiceBatchesResponses, invoiceBatchesReadInvoiceBatchResponses, ipfCreateIpfAgreementData, ipfCreateIpfAgreementErrors, ipfCreateIpfAgreementResponses, ipfReadIpfAgreementData, ipfReadIpfAgreementErrors, ipfReadIpfAgreementResponses, ipfReadIpfAgreementsData, ipfReadIpfAgreementsErrors, ipfReadIpfAgreementsResponses, ipfUpdateIpfAgreementData, ipfUpdateIpfAgreementErrors, ipfUpdateIpfAgreementResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, paymentAllocationsReadPaymentAllocationData, paymentAllocationsReadPaymentAllocationErrors, paymentAllocationsReadPaymentAllocationResponses, paymentAllocationsReadPaymentAllocationsData, paymentAllocationsReadPaymentAllocationsErrors, paymentAllocationsReadPaymentAllocationsResponses, paymentAllocationsReversePaymentAllocationData, paymentAllocationsReversePaymentAllocationErrors, paymentAllocationsReversePaymentAllocationResponses, paymentRecordsAllocatePaymentToInvoiceData, paymentRecordsAllocatePaymentToInvoiceErrors, paymentRecordsAllocatePaymentToInvoiceResponses, paymentRecordsCreatePaymentRecordData, paymentRecordsCreatePaymentRecordErrors, paymentRecordsCreatePaymentRecordResponses, paymentRecordsReadPaymentAllocationsForRecordData, paymentRecordsReadPaymentAllocationsForRecordErrors, paymentRecordsReadPaymentAllocationsForRecordResponses, paymentRecordsReadPaymentRecordData, paymentRecordsReadPaymentRecordErrors, paymentRecordsReadPaymentRecordResponses, paymentRecordsReadPaymentRecordsData, paymentRecordsReadPaymentRecordsErrors, paymentRecordsReadPaymentRecordsResponses, paymentRecordsReversePaymentRecordData, paymentRecordsReversePaymentRecordErrors, paymentRecordsReversePaymentRecordResponses, policiesBackfillPolicyTermsData, policiesBackfillPolicyTermsErrors, policiesBackfillPolicyTermsResponses, policiesCancelPolicyTermData, policiesCancelPolicyTermErrors, policiesCancelPolicyTermResponses, policiesCarrierSwitchPolicyData, policiesCarrierSwitchPolicyErrors, policiesCarrierSwitchPolicyResponses, policiesChangePolicyNumberData, policiesChangePolicyNumberErrors, policiesChangePolicyNumberResponses, policiesCreateEndorsementData, policiesCreateEndorsementErrors, policiesCreateEndorsementResponses, policiesCreatePolicyData, policiesCreatePolicyErrors, policiesCreatePolicyResponses, policiesDeletePolicyData, policiesDeletePolicyErrors, policiesDeletePolicyResponses, policiesReadEffectiveCoverData, policiesReadEffectiveCoverErrors, policiesReadEffectiveCoverResponses, policiesReadPoliciesData, policiesReadPoliciesErrors, policiesReadPoliciesResponses, policiesReadPolicyData, policiesReadPolicyErrors, policiesReadPolicyResponses, policiesReadPolicyRiskNotesData, policiesReadPolicyRiskNotesErrors, policiesReadPolicyRiskNotesResponses, policiesReadPolicyTermsData, policiesReadPolicyTermsErrors, policiesReadPolicyTermsResponses, policiesReinstatePolicyTermData, policiesReinstatePolicyTermErrors, policiesReinstatePolicyTermResponses, policiesTakeoverPolicyData, policiesTakeoverPolicyErrors, policiesTakeoverPolicyResponses, policiesUpdatePolicyData, policiesUpdatePolicyErrors, policiesUpdatePolicyResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, productsCreateProductData, productsCreateProductErrors, productsCreateProductResponses, productsDeleteProductData, productsDeleteProductErrors, productsDeleteProductResponses, productsReadProductData, productsReadProductErrors, productsReadProductResponses, productsReadProductsData, productsReadProductsErrors, productsReadProductsResponses, productsUpdateProductData, productsUpdateProductErrors, productsUpdateProductResponses, quotationsAcceptQuotationRevisionData, quotationsAcceptQuotationRevisionErrors, quotationsAcceptQuotationRevisionResponses, quotationsAddQuotationRevisionData, quotationsAddQuotationRevisionErrors, quotationsAddQuotationRevisionResponses, quotationsConfirmPlacementData, quotationsConfirmPlacementErrors, quotationsConfirmPlacementResponses, quotationsConvertQuotationToPlacementData, quotationsConvertQuotationToPlacementErrors, quotationsConvertQuotationToPlacementResponses, quotationsCreateDirectPlacementData, quotationsCreateDirectPlacementErrors, quotationsCreateDirectPlacementResponses, quotationsCreateQuotationOpportunityData, quotationsCreateQuotationOpportunityErrors, quotationsCreateQuotationOpportunityResponses, quotationsListPlacementsData, quotationsListPlacementsErrors, quotationsListPlacementsResponses, quotationsListQuotationOpportunitiesData, quotationsListQuotationOpportunitiesErrors, quotationsListQuotationOpportunitiesResponses, quotationsPreviewQuotationHtmlData, quotationsPreviewQuotationHtmlErrors, quotationsPreviewQuotationHtmlResponses, quotationsReadQuotationRevisionsData, quotationsReadQuotationRevisionsErrors, quotationsReadQuotationRevisionsResponses, quotationsSubmitPlacementData, quotationsSubmitPlacementErrors, quotationsSubmitPlacementResponses, rateTablesAddMedicalTierData, rateTablesAddMedicalTierErrors, rateTablesAddMedicalTierResponses, rateTablesAddRateBenefitData, rateTablesAddRateBenefitErrors, rateTablesAddRateBenefitResponses, rateTablesAddRateBracketData, rateTablesAddRateBracketErrors, rateTablesAddRateBracketResponses, rateTablesCreateRateTableData, rateTablesCreateRateTableErrors, rateTablesCreateRateTableResponses, rateTablesReadRateTableData, rateTablesReadRateTableErrors, rateTablesReadRateTableResponses, rateTablesReadRateTablesData, rateTablesReadRateTablesErrors, rateTablesReadRateTablesResponses, rateTablesUpdateRateTableData, rateTablesUpdateRateTableErrors, rateTablesUpdateRateTableResponses, renewalsBindCalculationData, renewalsBindCalculationErrors, renewalsBindCalculationResponses, renewalsCreateRenewalData, renewalsCreateRenewalErrors, renewalsCreateRenewalResponses, renewalsPreviewRenewalInvitationHtmlData, renewalsPreviewRenewalInvitationHtmlErrors, renewalsPreviewRenewalInvitationHtmlResponses, renewalsReadRenewalComparisonData, renewalsReadRenewalComparisonErrors, renewalsReadRenewalComparisonResponses, renewalsReadRenewalData, renewalsReadRenewalDecisionsData, renewalsReadRenewalDecisionsErrors, renewalsReadRenewalDecisionsResponses, renewalsReadRenewalErrors, renewalsReadRenewalResponses, renewalsReadRenewalsData, renewalsReadRenewalsErrors, renewalsReadRenewalsHorizonData, renewalsReadRenewalsHorizonResponses, renewalsReadRenewalsResponses, renewalsTransitionRenewalData, renewalsTransitionRenewalErrors, renewalsTransitionRenewalResponses, renewalsUpdateRenewalData, renewalsUpdateRenewalErrors, renewalsUpdateRenewalResponses, reportsExportT1BusinessProductionCsvData, reportsExportT1BusinessProductionCsvErrors, reportsExportT1BusinessProductionCsvResponses, reportsExportT2PolicyRegisterCsvData, reportsExportT2PolicyRegisterCsvErrors, reportsExportT2PolicyRegisterCsvResponses, reportsExportT3PremiumAgeingCsvData, reportsExportT3PremiumAgeingCsvErrors, reportsExportT3PremiumAgeingCsvResponses, reportsExportT4PaymentRegisterCsvData, reportsExportT4PaymentRegisterCsvErrors, reportsExportT4PaymentRegisterCsvResponses, reportsExportT5CommissionReconciliationCsvData, reportsExportT5CommissionReconciliationCsvErrors, reportsExportT5CommissionReconciliationCsvResponses, reportsExportT6RenewalPerformanceCsvData, reportsExportT6RenewalPerformanceCsvErrors, reportsExportT6RenewalPerformanceCsvResponses, reportsExportT7QuotationConversionCsvData, reportsExportT7QuotationConversionCsvErrors, reportsExportT7QuotationConversionCsvResponses, reportsExportT8ClaimsRegisterCsvData, reportsExportT8ClaimsRegisterCsvErrors, reportsExportT8ClaimsRegisterCsvResponses, reportsReadT1BusinessProductionData, reportsReadT1BusinessProductionErrors, reportsReadT1BusinessProductionResponses, reportsReadT2PolicyRegisterData, reportsReadT2PolicyRegisterErrors, reportsReadT2PolicyRegisterResponses, reportsReadT3PremiumAgeingData, reportsReadT3PremiumAgeingErrors, reportsReadT3PremiumAgeingResponses, reportsReadT4PaymentRegisterData, reportsReadT4PaymentRegisterErrors, reportsReadT4PaymentRegisterResponses, reportsReadT5CommissionReconciliationData, reportsReadT5CommissionReconciliationErrors, reportsReadT5CommissionReconciliationResponses, reportsReadT6RenewalPerformanceData, reportsReadT6RenewalPerformanceErrors, reportsReadT6RenewalPerformanceResponses, reportsReadT7QuotationConversionData, reportsReadT7QuotationConversionErrors, reportsReadT7QuotationConversionResponses, reportsReadT8ClaimsRegisterData, reportsReadT8ClaimsRegisterErrors, reportsReadT8ClaimsRegisterResponses, riskNotesCreateRiskNoteRevisionData, riskNotesCreateRiskNoteRevisionErrors, riskNotesCreateRiskNoteRevisionResponses, riskNotesReadRiskNoteData, riskNotesReadRiskNoteErrors, riskNotesReadRiskNoteResponses, riskNotesReadRiskNotesData, riskNotesReadRiskNotesErrors, riskNotesReadRiskNotesResponses, settlementsAllocateCommissionReceiptData, settlementsAllocateCommissionReceiptErrors, settlementsAllocateCommissionReceiptResponses, settlementsAllocateDirectSettlementData, settlementsAllocateDirectSettlementErrors, settlementsAllocateDirectSettlementResponses, settlementsConfirmCommissionData, settlementsConfirmCommissionErrors, settlementsConfirmCommissionResponses, settlementsCreateCommissionEntitlementData, settlementsCreateCommissionEntitlementErrors, settlementsCreateCommissionEntitlementResponses, settlementsCreatePremiumObligationData, settlementsCreatePremiumObligationErrors, settlementsCreatePremiumObligationResponses, settlementsListCommissionEntitlementsData, settlementsListCommissionEntitlementsErrors, settlementsListCommissionEntitlementsResponses, settlementsListCommissionReceiptsData, settlementsListCommissionReceiptsErrors, settlementsListCommissionReceiptsResponses, settlementsListDirectSettlementReceiptsData, settlementsListDirectSettlementReceiptsErrors, settlementsListDirectSettlementReceiptsResponses, settlementsListPremiumObligationsData, settlementsListPremiumObligationsErrors, settlementsListPremiumObligationsResponses, settlementsRecordCommissionAdjustmentData, settlementsRecordCommissionAdjustmentErrors, settlementsRecordCommissionAdjustmentResponses, settlementsRecordCommissionReceiptData, settlementsRecordCommissionReceiptErrors, settlementsRecordCommissionReceiptResponses, settlementsRecordDirectSettlementReceiptData, settlementsRecordDirectSettlementReceiptErrors, settlementsRecordDirectSettlementReceiptResponses, settlementsRecordPremiumAdjustmentData, settlementsRecordPremiumAdjustmentErrors, settlementsRecordPremiumAdjustmentResponses, settlementsReverseDirectSettlementData, settlementsReverseDirectSettlementErrors, settlementsReverseDirectSettlementResponses, statementsGetClientStatementData, statementsGetClientStatementErrors, statementsGetClientStatementResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsGetSystemInfoData, utilsGetSystemInfoResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses, vehiclesCreateVehicleData, vehiclesCreateVehicleErrors, vehiclesCreateVehicleResponses, vehiclesDeleteVehicleData, vehiclesDeleteVehicleErrors, vehiclesDeleteVehicleResponses, vehiclesReadVehicleData, vehiclesReadVehicleErrors, vehiclesReadVehicleResponses, vehiclesReadVehiclesData, vehiclesReadVehiclesErrors, vehiclesReadVehiclesResponses, vehiclesUpdateVehicleData, vehiclesUpdateVehicleErrors, vehiclesUpdateVehicleResponses, workQueueCreateWorkQueueItemData, workQueueCreateWorkQueueItemErrors, workQueueCreateWorkQueueItemResponses, workQueueReadExpiryDeskData, workQueueReadExpiryDeskErrors, workQueueReadExpiryDeskResponses, workQueueReadWorkQueueData, workQueueReadWorkQueueErrors, workQueueReadWorkQueueResponses, workQueueUpdateWorkQueueItemData, workQueueUpdateWorkQueueItemErrors, workQueueUpdateWorkQueueItemResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -482,6 +482,56 @@ export class ClientsService {
     }
     
     /**
+     * Search Clients
+     *
+     * Search clients by name, phone, KRA PIN, policy number, or vehicle registration.
+     */
+    public static searchClients<ThrowOnError extends boolean = true>(options: Options<clientsSearchClientsData, ThrowOnError>) {
+        return (options.client ?? client).get<clientsSearchClientsResponses, clientsSearchClientsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/clients/search',
+            ...options
+        });
+    }
+    
+    /**
+     * Preview Client Import
+     *
+     * Validate import rows, identify exact matches, and flag possible duplicates.
+     */
+    public static previewClientImport<ThrowOnError extends boolean = true>(options: Options<clientsPreviewClientImportData, ThrowOnError>) {
+        return (options.client ?? client).post<clientsPreviewClientImportResponses, clientsPreviewClientImportErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/clients/import/preview',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Commit Client Import
+     *
+     * Commit validated client import rows idempotently without conferring KYC verification.
+     */
+    public static commitClientImport<ThrowOnError extends boolean = true>(options: Options<clientsCommitClientImportData, ThrowOnError>) {
+        return (options.client ?? client).post<clientsCommitClientImportResponses, clientsCommitClientImportErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/clients/import/commit',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
      * Delete Client
      *
      * Delete a client.
@@ -524,6 +574,116 @@ export class ClientsService {
                 'Content-Type': 'application/json',
                 ...options.headers
             }
+        });
+    }
+    
+    /**
+     * Read Client Relationships
+     *
+     * List distinct party relationships for a client without pooling balances.
+     */
+    public static readClientRelationships<ThrowOnError extends boolean = true>(options: Options<clientsReadClientRelationshipsData, ThrowOnError>) {
+        return (options.client ?? client).get<clientsReadClientRelationshipsResponses, clientsReadClientRelationshipsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/clients/{id}/relationships',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Client Relationship
+     *
+     * Link an individual or company to a client under a distinct role.
+     */
+    public static createClientRelationship<ThrowOnError extends boolean = true>(options: Options<clientsCreateClientRelationshipData, ThrowOnError>) {
+        return (options.client ?? client).post<clientsCreateClientRelationshipResponses, clientsCreateClientRelationshipErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/clients/{id}/relationships',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Delete Client Relationship
+     *
+     * Remove a client relationship link.
+     */
+    public static deleteClientRelationship<ThrowOnError extends boolean = true>(options: Options<clientsDeleteClientRelationshipData, ThrowOnError>) {
+        return (options.client ?? client).delete<clientsDeleteClientRelationshipResponses, clientsDeleteClientRelationshipErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/clients/{id}/relationships/{relationship_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Read Client Kyc
+     *
+     * List KYC evidence items for a client (requires KYC permission or Admin).
+     */
+    public static readClientKyc<ThrowOnError extends boolean = true>(options: Options<clientsReadClientKycData, ThrowOnError>) {
+        return (options.client ?? client).get<clientsReadClientKycResponses, clientsReadClientKycErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/clients/{id}/kyc',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Client Kyc Item
+     *
+     * Create a KYC evidence requirement and open one follow-up if unresolved.
+     */
+    public static createClientKycItem<ThrowOnError extends boolean = true>(options: Options<clientsCreateClientKycItemData, ThrowOnError>) {
+        return (options.client ?? client).post<clientsCreateClientKycItemResponses, clientsCreateClientKycItemErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/clients/{id}/kyc',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Update Client Kyc Item
+     *
+     * Transition a KYC evidence item across missing, collected, rejected, verified, or expired.
+     */
+    public static updateClientKycItem<ThrowOnError extends boolean = true>(options: Options<clientsUpdateClientKycItemData, ThrowOnError>) {
+        return (options.client ?? client).patch<clientsUpdateClientKycItemResponses, clientsUpdateClientKycItemErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/clients/{id}/kyc/{item_id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Read Client Kyc Readiness
+     *
+     * Check whether required KYC evidence is verified and unexpired for a target action.
+     */
+    public static readClientKycReadiness<ThrowOnError extends boolean = true>(options: Options<clientsReadClientKycReadinessData, ThrowOnError>) {
+        return (options.client ?? client).get<clientsReadClientKycReadinessResponses, clientsReadClientKycReadinessErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/clients/{id}/kyc/readiness',
+            ...options
         });
     }
 }
@@ -812,6 +972,138 @@ export class PoliciesService {
             security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/policies/{id}/risk-notes',
             ...options
+        });
+    }
+    
+    /**
+     * Takeover Policy
+     *
+     * Idempotently register an existing carrier policy and confirmed term without issuing a Risk Note or invoice.
+     */
+    public static takeoverPolicy<ThrowOnError extends boolean = true>(options: Options<policiesTakeoverPolicyData, ThrowOnError>) {
+        return (options.client ?? client).post<policiesTakeoverPolicyResponses, policiesTakeoverPolicyErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/policies/takeover',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Backfill Policy Terms
+     *
+     * Repeatable backfill of confirmed PolicyTerm rows from evidenced RiskNotes and Renewals (Admin only).
+     */
+    public static backfillPolicyTerms<ThrowOnError extends boolean = true>(options?: Options<policiesBackfillPolicyTermsData, ThrowOnError>) {
+        return (options?.client ?? client).post<policiesBackfillPolicyTermsResponses, policiesBackfillPolicyTermsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/policies/backfill-terms',
+            ...options
+        });
+    }
+    
+    /**
+     * Read Policy Terms
+     *
+     * List all authoritative PolicyTerm records for a policy.
+     */
+    public static readPolicyTerms<ThrowOnError extends boolean = true>(options: Options<policiesReadPolicyTermsData, ThrowOnError>) {
+        return (options.client ?? client).get<policiesReadPolicyTermsResponses, policiesReadPolicyTermsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/policies/{id}/terms',
+            ...options
+        });
+    }
+    
+    /**
+     * Read Effective Cover
+     *
+     * Resolve confirmed cover effective on a chosen date, separating future terms and flagging gaps/overlaps.
+     */
+    public static readEffectiveCover<ThrowOnError extends boolean = true>(options: Options<policiesReadEffectiveCoverData, ThrowOnError>) {
+        return (options.client ?? client).get<policiesReadEffectiveCoverResponses, policiesReadEffectiveCoverErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/policies/{id}/effective-cover',
+            ...options
+        });
+    }
+    
+    /**
+     * Cancel Policy Term
+     *
+     * Cancel a confirmed PolicyTerm without generating a Risk Note.
+     */
+    public static cancelPolicyTerm<ThrowOnError extends boolean = true>(options: Options<policiesCancelPolicyTermData, ThrowOnError>) {
+        return (options.client ?? client).post<policiesCancelPolicyTermResponses, policiesCancelPolicyTermErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/policies/{id}/terms/{term_id}/cancel',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Reinstate Policy Term
+     *
+     * Reinstate a cancelled PolicyTerm with evidence while preserving the uninsured gap.
+     */
+    public static reinstatePolicyTerm<ThrowOnError extends boolean = true>(options: Options<policiesReinstatePolicyTermData, ThrowOnError>) {
+        return (options.client ?? client).post<policiesReinstatePolicyTermResponses, policiesReinstatePolicyTermErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/policies/{id}/terms/{term_id}/reinstate',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Change Policy Number
+     *
+     * Update a policy's carrier number while preserving the full identifier history.
+     */
+    public static changePolicyNumber<ThrowOnError extends boolean = true>(options: Options<policiesChangePolicyNumberData, ThrowOnError>) {
+        return (options.client ?? client).post<policiesChangePolicyNumberResponses, policiesChangePolicyNumberErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/policies/{id}/policy-number',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Carrier Switch Policy
+     *
+     * Open a linked successor policy under a new carrier/product.
+     */
+    public static carrierSwitchPolicy<ThrowOnError extends boolean = true>(options: Options<policiesCarrierSwitchPolicyData, ThrowOnError>) {
+        return (options.client ?? client).post<policiesCarrierSwitchPolicyResponses, policiesCarrierSwitchPolicyErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/policies/{id}/carrier-switch',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
         });
     }
 }
@@ -1175,7 +1467,7 @@ export class ClaimsService {
     /**
      * Read Claims
      *
-     * Retrieve claims with optional policy filter.
+     * Retrieve claims with optional policy filter (permission-filtered for medical claims).
      */
     public static readClaims<ThrowOnError extends boolean = true>(options?: Options<claimsReadClaimsData, ThrowOnError>) {
         return (options?.client ?? client).get<claimsReadClaimsResponses, claimsReadClaimsErrors, ThrowOnError>({
@@ -1189,7 +1481,7 @@ export class ClaimsService {
     /**
      * Create Claim
      *
-     * Create a new insurance claim with initial estimated reserve and details.
+     * Create a new insurance claim, resolving term-at-loss and opening follow-up if scheduled.
      */
     public static createClaim<ThrowOnError extends boolean = true>(options: Options<claimsCreateClaimData, ThrowOnError>) {
         return (options.client ?? client).post<claimsCreateClaimResponses, claimsCreateClaimErrors, ThrowOnError>({
@@ -1235,7 +1527,7 @@ export class ClaimsService {
     /**
      * Read Claim
      *
-     * Get single claim by ID.
+     * Get single claim by ID (enforces medical access permission).
      */
     public static readClaim<ThrowOnError extends boolean = true>(options: Options<claimsReadClaimData, ThrowOnError>) {
         return (options.client ?? client).get<claimsReadClaimResponses, claimsReadClaimErrors, ThrowOnError>({
@@ -1378,6 +1670,48 @@ export class RenewalsService {
                 'Content-Type': 'application/json',
                 ...options.headers
             }
+        });
+    }
+    
+    /**
+     * Read Renewal Decisions
+     *
+     * Read immutable versions of terms and evidence in decision order.
+     */
+    public static readRenewalDecisions<ThrowOnError extends boolean = true>(options: Options<renewalsReadRenewalDecisionsData, ThrowOnError>) {
+        return (options.client ?? client).get<renewalsReadRenewalDecisionsResponses, renewalsReadRenewalDecisionsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/renewals/{id}/decisions',
+            ...options
+        });
+    }
+    
+    /**
+     * Read Renewal Comparison
+     *
+     * Compare expiring term/RiskNote against proposed/agreed renewal terms; mark omitted benefits as 'unknown'.
+     */
+    public static readRenewalComparison<ThrowOnError extends boolean = true>(options: Options<renewalsReadRenewalComparisonData, ThrowOnError>) {
+        return (options.client ?? client).get<renewalsReadRenewalComparisonResponses, renewalsReadRenewalComparisonErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/renewals/{id}/comparison',
+            ...options
+        });
+    }
+    
+    /**
+     * Preview Renewal Invitation Html
+     *
+     * Render branded renewal invitation HTML from reviewed renewal terms.
+     */
+    public static previewRenewalInvitationHtml<ThrowOnError extends boolean = true>(options: Options<renewalsPreviewRenewalInvitationHtmlData, ThrowOnError>) {
+        return (options.client ?? client).get<renewalsPreviewRenewalInvitationHtmlResponses, renewalsPreviewRenewalInvitationHtmlErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/renewals/{id}/invitation-html',
+            ...options
         });
     }
 }
@@ -1793,6 +2127,705 @@ export class InvoiceBatchesService {
             responseType: 'json',
             security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/invoice-batches/{id}',
+            ...options
+        });
+    }
+}
+
+export class WorkQueueService {
+    /**
+     * Read Expiry Desk
+     *
+     * Read-only expiry desk across overdue, 0-30, 31-60, 61-90 day buckets.
+     */
+    public static queueReadExpiryDesk<ThrowOnError extends boolean = true>(options?: Options<workQueueReadExpiryDeskData, ThrowOnError>) {
+        return (options?.client ?? client).get<workQueueReadExpiryDeskResponses, workQueueReadExpiryDeskErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/work-queue/expiry-desk',
+            ...options
+        });
+    }
+    
+    /**
+     * Read Work Queue
+     *
+     * List operational work queue items with owner, insurer, product, category, and period filters.
+     */
+    public static queueReadWorkQueue<ThrowOnError extends boolean = true>(options?: Options<workQueueReadWorkQueueData, ThrowOnError>) {
+        return (options?.client ?? client).get<workQueueReadWorkQueueResponses, workQueueReadWorkQueueErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/work-queue/',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Work Queue Item
+     *
+     * Create a work queue item (defaults owner to creating staff member; never establishes cover).
+     */
+    public static queueCreateWorkQueueItem<ThrowOnError extends boolean = true>(options: Options<workQueueCreateWorkQueueItemData, ThrowOnError>) {
+        return (options.client ?? client).post<workQueueCreateWorkQueueItemResponses, workQueueCreateWorkQueueItemErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/work-queue/',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Update Work Queue Item
+     *
+     * Update status, next action, due date, or reassign owner while preserving reassignment history.
+     */
+    public static queueUpdateWorkQueueItem<ThrowOnError extends boolean = true>(options: Options<workQueueUpdateWorkQueueItemData, ThrowOnError>) {
+        return (options.client ?? client).patch<workQueueUpdateWorkQueueItemResponses, workQueueUpdateWorkQueueItemErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/work-queue/{id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class QuotationsService {
+    /**
+     * List Quotation Opportunities
+     */
+    public static listQuotationOpportunities<ThrowOnError extends boolean = true>(options?: Options<quotationsListQuotationOpportunitiesData, ThrowOnError>) {
+        return (options?.client ?? client).get<quotationsListQuotationOpportunitiesResponses, quotationsListQuotationOpportunitiesErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/quotations/opportunities',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Quotation Opportunity
+     */
+    public static createQuotationOpportunity<ThrowOnError extends boolean = true>(options: Options<quotationsCreateQuotationOpportunityData, ThrowOnError>) {
+        return (options.client ?? client).post<quotationsCreateQuotationOpportunityResponses, quotationsCreateQuotationOpportunityErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/quotations/opportunities',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Read Quotation Revisions
+     */
+    public static readQuotationRevisions<ThrowOnError extends boolean = true>(options: Options<quotationsReadQuotationRevisionsData, ThrowOnError>) {
+        return (options.client ?? client).get<quotationsReadQuotationRevisionsResponses, quotationsReadQuotationRevisionsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/quotations/opportunities/{opportunity_id}/revisions',
+            ...options
+        });
+    }
+    
+    /**
+     * Add Quotation Revision
+     */
+    public static addQuotationRevision<ThrowOnError extends boolean = true>(options: Options<quotationsAddQuotationRevisionData, ThrowOnError>) {
+        return (options.client ?? client).post<quotationsAddQuotationRevisionResponses, quotationsAddQuotationRevisionErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/quotations/opportunities/{opportunity_id}/revisions',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Accept Quotation Revision
+     */
+    public static acceptQuotationRevision<ThrowOnError extends boolean = true>(options: Options<quotationsAcceptQuotationRevisionData, ThrowOnError>) {
+        return (options.client ?? client).post<quotationsAcceptQuotationRevisionResponses, quotationsAcceptQuotationRevisionErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/quotations/opportunities/{opportunity_id}/revisions/{revision_id}/accept',
+            ...options
+        });
+    }
+    
+    /**
+     * Preview Quotation Html
+     */
+    public static previewQuotationHtml<ThrowOnError extends boolean = true>(options: Options<quotationsPreviewQuotationHtmlData, ThrowOnError>) {
+        return (options.client ?? client).get<quotationsPreviewQuotationHtmlResponses, quotationsPreviewQuotationHtmlErrors, ThrowOnError>({
+            responseType: 'text',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/quotations/opportunities/{opportunity_id}/revisions/{revision_id}/preview-html',
+            ...options
+        });
+    }
+    
+    /**
+     * Convert Quotation To Placement
+     */
+    public static convertQuotationToPlacement<ThrowOnError extends boolean = true>(options: Options<quotationsConvertQuotationToPlacementData, ThrowOnError>) {
+        return (options.client ?? client).post<quotationsConvertQuotationToPlacementResponses, quotationsConvertQuotationToPlacementErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/quotations/opportunities/{opportunity_id}/convert',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * List Placements
+     */
+    public static listPlacements<ThrowOnError extends boolean = true>(options?: Options<quotationsListPlacementsData, ThrowOnError>) {
+        return (options?.client ?? client).get<quotationsListPlacementsResponses, quotationsListPlacementsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/quotations/placements',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Direct Placement
+     */
+    public static createDirectPlacement<ThrowOnError extends boolean = true>(options: Options<quotationsCreateDirectPlacementData, ThrowOnError>) {
+        return (options.client ?? client).post<quotationsCreateDirectPlacementResponses, quotationsCreateDirectPlacementErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/quotations/placements/direct',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Submit Placement
+     */
+    public static submitPlacement<ThrowOnError extends boolean = true>(options: Options<quotationsSubmitPlacementData, ThrowOnError>) {
+        return (options.client ?? client).post<quotationsSubmitPlacementResponses, quotationsSubmitPlacementErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/quotations/placements/{placement_id}/submit',
+            ...options
+        });
+    }
+    
+    /**
+     * Confirm Placement
+     */
+    public static confirmPlacement<ThrowOnError extends boolean = true>(options: Options<quotationsConfirmPlacementData, ThrowOnError>) {
+        return (options.client ?? client).post<quotationsConfirmPlacementResponses, quotationsConfirmPlacementErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/quotations/placements/{placement_id}/confirm',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class SettlementsService {
+    /**
+     * List Premium Obligations
+     */
+    public static listPremiumObligations<ThrowOnError extends boolean = true>(options?: Options<settlementsListPremiumObligationsData, ThrowOnError>) {
+        return (options?.client ?? client).get<settlementsListPremiumObligationsResponses, settlementsListPremiumObligationsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/settlements/obligations',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Premium Obligation
+     */
+    public static createPremiumObligation<ThrowOnError extends boolean = true>(options: Options<settlementsCreatePremiumObligationData, ThrowOnError>) {
+        return (options.client ?? client).post<settlementsCreatePremiumObligationResponses, settlementsCreatePremiumObligationErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/settlements/obligations',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * List Direct Settlement Receipts
+     */
+    public static listDirectSettlementReceipts<ThrowOnError extends boolean = true>(options?: Options<settlementsListDirectSettlementReceiptsData, ThrowOnError>) {
+        return (options?.client ?? client).get<settlementsListDirectSettlementReceiptsResponses, settlementsListDirectSettlementReceiptsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/settlements/direct-receipts',
+            ...options
+        });
+    }
+    
+    /**
+     * Record Direct Settlement Receipt
+     */
+    public static recordDirectSettlementReceipt<ThrowOnError extends boolean = true>(options: Options<settlementsRecordDirectSettlementReceiptData, ThrowOnError>) {
+        return (options.client ?? client).post<settlementsRecordDirectSettlementReceiptResponses, settlementsRecordDirectSettlementReceiptErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/settlements/direct-receipts',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Allocate Direct Settlement
+     */
+    public static allocateDirectSettlement<ThrowOnError extends boolean = true>(options: Options<settlementsAllocateDirectSettlementData, ThrowOnError>) {
+        return (options.client ?? client).post<settlementsAllocateDirectSettlementResponses, settlementsAllocateDirectSettlementErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/settlements/direct-allocations',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Reverse Direct Settlement
+     */
+    public static reverseDirectSettlement<ThrowOnError extends boolean = true>(options: Options<settlementsReverseDirectSettlementData, ThrowOnError>) {
+        return (options.client ?? client).post<settlementsReverseDirectSettlementResponses, settlementsReverseDirectSettlementErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/settlements/direct-receipts/{receipt_id}/reverse',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Record Premium Adjustment
+     */
+    public static recordPremiumAdjustment<ThrowOnError extends boolean = true>(options: Options<settlementsRecordPremiumAdjustmentData, ThrowOnError>) {
+        return (options.client ?? client).post<settlementsRecordPremiumAdjustmentResponses, settlementsRecordPremiumAdjustmentErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/settlements/adjustments',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * List Commission Entitlements
+     */
+    public static listCommissionEntitlements<ThrowOnError extends boolean = true>(options?: Options<settlementsListCommissionEntitlementsData, ThrowOnError>) {
+        return (options?.client ?? client).get<settlementsListCommissionEntitlementsResponses, settlementsListCommissionEntitlementsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/settlements/commissions/entitlements',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Commission Entitlement
+     */
+    public static createCommissionEntitlement<ThrowOnError extends boolean = true>(options: Options<settlementsCreateCommissionEntitlementData, ThrowOnError>) {
+        return (options.client ?? client).post<settlementsCreateCommissionEntitlementResponses, settlementsCreateCommissionEntitlementErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/settlements/commissions/entitlements',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Confirm Commission
+     */
+    public static confirmCommission<ThrowOnError extends boolean = true>(options: Options<settlementsConfirmCommissionData, ThrowOnError>) {
+        return (options.client ?? client).post<settlementsConfirmCommissionResponses, settlementsConfirmCommissionErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/settlements/commissions/entitlements/{entitlement_id}/confirm',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * List Commission Receipts
+     */
+    public static listCommissionReceipts<ThrowOnError extends boolean = true>(options?: Options<settlementsListCommissionReceiptsData, ThrowOnError>) {
+        return (options?.client ?? client).get<settlementsListCommissionReceiptsResponses, settlementsListCommissionReceiptsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/settlements/commissions/receipts',
+            ...options
+        });
+    }
+    
+    /**
+     * Record Commission Receipt
+     */
+    public static recordCommissionReceipt<ThrowOnError extends boolean = true>(options: Options<settlementsRecordCommissionReceiptData, ThrowOnError>) {
+        return (options.client ?? client).post<settlementsRecordCommissionReceiptResponses, settlementsRecordCommissionReceiptErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/settlements/commissions/receipts',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Allocate Commission Receipt
+     */
+    public static allocateCommissionReceipt<ThrowOnError extends boolean = true>(options: Options<settlementsAllocateCommissionReceiptData, ThrowOnError>) {
+        return (options.client ?? client).post<settlementsAllocateCommissionReceiptResponses, settlementsAllocateCommissionReceiptErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/settlements/commissions/allocations',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Record Commission Adjustment
+     */
+    public static recordCommissionAdjustment<ThrowOnError extends boolean = true>(options: Options<settlementsRecordCommissionAdjustmentData, ThrowOnError>) {
+        return (options.client ?? client).post<settlementsRecordCommissionAdjustmentResponses, settlementsRecordCommissionAdjustmentErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/settlements/commissions/adjustments',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class ReportsService {
+    /**
+     * Read T2 Policy Register
+     *
+     * T2 Policy Register: clients, carriers, policy numbers, subjects, sums, dates, status, and paid amounts.
+     */
+    public static readT2PolicyRegister<ThrowOnError extends boolean = true>(options?: Options<reportsReadT2PolicyRegisterData, ThrowOnError>) {
+        return (options?.client ?? client).get<reportsReadT2PolicyRegisterResponses, reportsReadT2PolicyRegisterErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/reports/t2-policy-register',
+            ...options
+        });
+    }
+    
+    /**
+     * Export T2 Policy Register Csv
+     *
+     * Export T2 Policy Register as CSV.
+     */
+    public static exportT2PolicyRegisterCsv<ThrowOnError extends boolean = true>(options?: Options<reportsExportT2PolicyRegisterCsvData, ThrowOnError>) {
+        return (options?.client ?? client).get<reportsExportT2PolicyRegisterCsvResponses, reportsExportT2PolicyRegisterCsvErrors, ThrowOnError>({
+            responseType: 'text',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/reports/t2-policy-register.csv',
+            ...options
+        });
+    }
+    
+    /**
+     * Read T6 Renewal Performance
+     *
+     * T6 Renewal Performance: eligible expiries, in-progress, renewed, and lost cases.
+     */
+    public static readT6RenewalPerformance<ThrowOnError extends boolean = true>(options?: Options<reportsReadT6RenewalPerformanceData, ThrowOnError>) {
+        return (options?.client ?? client).get<reportsReadT6RenewalPerformanceResponses, reportsReadT6RenewalPerformanceErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/reports/t6-renewal-performance',
+            ...options
+        });
+    }
+    
+    /**
+     * Export T6 Renewal Performance Csv
+     *
+     * Export T6 Renewal Performance as CSV.
+     */
+    public static exportT6RenewalPerformanceCsv<ThrowOnError extends boolean = true>(options?: Options<reportsExportT6RenewalPerformanceCsvData, ThrowOnError>) {
+        return (options?.client ?? client).get<reportsExportT6RenewalPerformanceCsvResponses, reportsExportT6RenewalPerformanceCsvErrors, ThrowOnError>({
+            responseType: 'text',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/reports/t6-renewal-performance.csv',
+            ...options
+        });
+    }
+    
+    /**
+     * Read T1 Business Production
+     *
+     * T1 Business Production: confirmed new business and renewal transactions.
+     */
+    public static readT1BusinessProduction<ThrowOnError extends boolean = true>(options?: Options<reportsReadT1BusinessProductionData, ThrowOnError>) {
+        return (options?.client ?? client).get<reportsReadT1BusinessProductionResponses, reportsReadT1BusinessProductionErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/reports/t1-business-production',
+            ...options
+        });
+    }
+    
+    /**
+     * Export T1 Business Production Csv
+     */
+    public static exportT1BusinessProductionCsv<ThrowOnError extends boolean = true>(options?: Options<reportsExportT1BusinessProductionCsvData, ThrowOnError>) {
+        return (options?.client ?? client).get<reportsExportT1BusinessProductionCsvResponses, reportsExportT1BusinessProductionCsvErrors, ThrowOnError>({
+            responseType: 'text',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/reports/t1-business-production.csv',
+            ...options
+        });
+    }
+    
+    /**
+     * Read T7 Quotation Conversion
+     *
+     * T7 Quotation Conversion: counts each opportunity once and excludes direct placements.
+     */
+    public static readT7QuotationConversion<ThrowOnError extends boolean = true>(options?: Options<reportsReadT7QuotationConversionData, ThrowOnError>) {
+        return (options?.client ?? client).get<reportsReadT7QuotationConversionResponses, reportsReadT7QuotationConversionErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/reports/t7-quotation-conversion',
+            ...options
+        });
+    }
+    
+    /**
+     * Export T7 Quotation Conversion Csv
+     */
+    public static exportT7QuotationConversionCsv<ThrowOnError extends boolean = true>(options?: Options<reportsExportT7QuotationConversionCsvData, ThrowOnError>) {
+        return (options?.client ?? client).get<reportsExportT7QuotationConversionCsvResponses, reportsExportT7QuotationConversionCsvErrors, ThrowOnError>({
+            responseType: 'text',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/reports/t7-quotation-conversion.csv',
+            ...options
+        });
+    }
+    
+    /**
+     * Read T3 Premium Ageing
+     */
+    public static readT3PremiumAgeing<ThrowOnError extends boolean = true>(options?: Options<reportsReadT3PremiumAgeingData, ThrowOnError>) {
+        return (options?.client ?? client).get<reportsReadT3PremiumAgeingResponses, reportsReadT3PremiumAgeingErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/reports/t3-premium-ageing',
+            ...options
+        });
+    }
+    
+    /**
+     * Export T3 Premium Ageing Csv
+     */
+    public static exportT3PremiumAgeingCsv<ThrowOnError extends boolean = true>(options?: Options<reportsExportT3PremiumAgeingCsvData, ThrowOnError>) {
+        return (options?.client ?? client).get<reportsExportT3PremiumAgeingCsvResponses, reportsExportT3PremiumAgeingCsvErrors, ThrowOnError>({
+            responseType: 'text',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/reports/t3-premium-ageing.csv',
+            ...options
+        });
+    }
+    
+    /**
+     * Read T4 Payment Register
+     */
+    public static readT4PaymentRegister<ThrowOnError extends boolean = true>(options?: Options<reportsReadT4PaymentRegisterData, ThrowOnError>) {
+        return (options?.client ?? client).get<reportsReadT4PaymentRegisterResponses, reportsReadT4PaymentRegisterErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/reports/t4-payment-register',
+            ...options
+        });
+    }
+    
+    /**
+     * Export T4 Payment Register Csv
+     */
+    public static exportT4PaymentRegisterCsv<ThrowOnError extends boolean = true>(options?: Options<reportsExportT4PaymentRegisterCsvData, ThrowOnError>) {
+        return (options?.client ?? client).get<reportsExportT4PaymentRegisterCsvResponses, reportsExportT4PaymentRegisterCsvErrors, ThrowOnError>({
+            responseType: 'text',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/reports/t4-payment-register.csv',
+            ...options
+        });
+    }
+    
+    /**
+     * Read T5 Commission Reconciliation
+     */
+    public static readT5CommissionReconciliation<ThrowOnError extends boolean = true>(options?: Options<reportsReadT5CommissionReconciliationData, ThrowOnError>) {
+        return (options?.client ?? client).get<reportsReadT5CommissionReconciliationResponses, reportsReadT5CommissionReconciliationErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/reports/t5-commission-reconciliation',
+            ...options
+        });
+    }
+    
+    /**
+     * Export T5 Commission Reconciliation Csv
+     */
+    public static exportT5CommissionReconciliationCsv<ThrowOnError extends boolean = true>(options?: Options<reportsExportT5CommissionReconciliationCsvData, ThrowOnError>) {
+        return (options?.client ?? client).get<reportsExportT5CommissionReconciliationCsvResponses, reportsExportT5CommissionReconciliationCsvErrors, ThrowOnError>({
+            responseType: 'text',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/reports/t5-commission-reconciliation.csv',
+            ...options
+        });
+    }
+    
+    /**
+     * Read T8 Claims Register
+     *
+     * T8 Claims Register (permission-aware for medical claims).
+     */
+    public static readT8ClaimsRegister<ThrowOnError extends boolean = true>(options?: Options<reportsReadT8ClaimsRegisterData, ThrowOnError>) {
+        return (options?.client ?? client).get<reportsReadT8ClaimsRegisterResponses, reportsReadT8ClaimsRegisterErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/reports/t8-claims-register',
+            ...options
+        });
+    }
+    
+    /**
+     * Export T8 Claims Register Csv
+     */
+    public static exportT8ClaimsRegisterCsv<ThrowOnError extends boolean = true>(options?: Options<reportsExportT8ClaimsRegisterCsvData, ThrowOnError>) {
+        return (options?.client ?? client).get<reportsExportT8ClaimsRegisterCsvResponses, reportsExportT8ClaimsRegisterCsvErrors, ThrowOnError>({
+            responseType: 'text',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/reports/t8-claims-register.csv',
+            ...options
+        });
+    }
+}
+
+export class AgencyProfileService {
+    /**
+     * Read Public Branding
+     *
+     * Retrieve non-sensitive agency branding for login and shell headers.
+     */
+    public static profileReadPublicBranding<ThrowOnError extends boolean = true>(options?: Options<agencyProfileReadPublicBrandingData, ThrowOnError>) {
+        return (options?.client ?? client).get<agencyProfileReadPublicBrandingResponses, unknown, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/agency-profile/branding',
+            ...options
+        });
+    }
+    
+    /**
+     * Read Agency Profile
+     *
+     * Retrieve full agency configuration for authenticated staff.
+     */
+    public static profileReadAgencyProfile<ThrowOnError extends boolean = true>(options?: Options<agencyProfileReadAgencyProfileData, ThrowOnError>) {
+        return (options?.client ?? client).get<agencyProfileReadAgencyProfileResponses, unknown, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/agency-profile/',
+            ...options
+        });
+    }
+    
+    /**
+     * Update Agency Profile
+     *
+     * Update agency identity, branding, numbering, and operational defaults (Admin only).
+     */
+    public static profileUpdateAgencyProfile<ThrowOnError extends boolean = true>(options: Options<agencyProfileUpdateAgencyProfileData, ThrowOnError>) {
+        return (options.client ?? client).put<agencyProfileUpdateAgencyProfileResponses, agencyProfileUpdateAgencyProfileErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/agency-profile/',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Read Security Audit Logs
+     *
+     * List append-only security, authority, and sensitive-access audit logs (Admin only).
+     */
+    public static profileReadSecurityAuditLogs<ThrowOnError extends boolean = true>(options?: Options<agencyProfileReadSecurityAuditLogsData, ThrowOnError>) {
+        return (options?.client ?? client).get<agencyProfileReadSecurityAuditLogsResponses, agencyProfileReadSecurityAuditLogsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/agency-profile/audit-logs',
             ...options
         });
     }

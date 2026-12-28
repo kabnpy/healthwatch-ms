@@ -44,6 +44,8 @@ const formSchema = z
     role: z.enum(["Admin", "Agent", "Finance", "Viewer"]).optional(),
     is_superuser: z.boolean().optional(),
     is_active: z.boolean().optional(),
+    can_access_kyc: z.boolean().optional(),
+    can_access_medical: z.boolean().optional(),
   })
   .refine((data) => !data.password || data.password === data.confirm_password, {
     message: "The passwords don't match",
@@ -72,6 +74,8 @@ const EditUser = ({ user, onSuccess }: EditUserProps) => {
       role: user.role ?? "Viewer",
       is_superuser: user.is_superuser,
       is_active: user.is_active,
+      can_access_kyc: user.can_access_kyc ?? false,
+      can_access_medical: user.can_access_medical ?? false,
     },
   })
 
@@ -252,6 +256,50 @@ const EditUser = ({ user, onSuccess }: EditUserProps) => {
                     onCheckedChange={field.onChange}
                   />
                   <FieldLabel className="font-normal">Is active?</FieldLabel>
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
+            />
+
+            <Controller
+              control={form.control}
+              name="can_access_kyc"
+              render={({ field, fieldState }) => (
+                <Field
+                  data-invalid={fieldState.invalid}
+                  className="flex flex-row items-center gap-3 space-y-0"
+                >
+                  <Checkbox
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                  <FieldLabel className="font-normal">
+                    Can access sensitive KYC files
+                  </FieldLabel>
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
+            />
+
+            <Controller
+              control={form.control}
+              name="can_access_medical"
+              render={({ field, fieldState }) => (
+                <Field
+                  data-invalid={fieldState.invalid}
+                  className="flex flex-row items-center gap-3 space-y-0"
+                >
+                  <Checkbox
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                  <FieldLabel className="font-normal">
+                    Can access medical records
+                  </FieldLabel>
                   {fieldState.invalid && (
                     <FieldError errors={[fieldState.error]} />
                   )}

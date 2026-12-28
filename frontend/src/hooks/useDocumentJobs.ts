@@ -17,7 +17,14 @@ export const DOCUMENT_JOBS_QUERY_KEY = ["document-jobs"] as const
 export const DEFAULT_DOCUMENT_JOB_POLL_INTERVAL_MS = 1000
 export const DEFAULT_DOCUMENT_JOB_MAX_POLLS = 30
 
-export type DocumentPreviewResourceType = "risk_note" | "invoice" | "statement"
+export type DocumentPreviewResourceType =
+  | "risk_note"
+  | "invoice"
+  | "statement"
+  | "quotation"
+  | "invitation"
+  | "credit_note"
+  | "settlement_confirmation"
 
 export interface UseDocumentHtmlPreviewOptions {
   resourceType: DocumentPreviewResourceType

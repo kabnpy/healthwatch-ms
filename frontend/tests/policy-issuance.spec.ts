@@ -42,7 +42,9 @@ test.describe("Policy Issuance E2E", () => {
     }
 
     const testPolicyNum = `POL-TEST-${Date.now()}`
-    await options.first().click()
+    await options
+      .filter({ hasText: "Motor Private - Comprehensive (Motor Private)" })
+      .click()
     await modal.getByLabel(/Policy Number/i).fill(testPolicyNum)
     await modal.getByRole("button", { name: /Next: Asset Details/i }).click()
 
@@ -107,7 +109,12 @@ test.describe("Policy Issuance E2E", () => {
 
     // Complete Step 1 (Identity)
     await modal.getByRole("combobox").click()
-    await page.getByRole("option").first().click()
+    await page
+      .getByRole("option", {
+        name: "Motor Private - Comprehensive (Motor Private)",
+        exact: true,
+      })
+      .click()
     const testPolicyNum = `POL-UX-${Date.now()}`
     await modal.getByLabel(/Policy Number/i).fill(testPolicyNum)
     await modal.getByRole("button", { name: /Next: Asset Details/i }).click()

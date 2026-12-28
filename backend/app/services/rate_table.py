@@ -1,9 +1,11 @@
 import uuid
-from typing import Any
+from decimal import Decimal
+from typing import Any, TypeVar, cast
 
 from sqlalchemy import func
-from sqlalchemy.orm import selectinload
-from sqlmodel import Session, select
+from sqlalchemy.orm import InstrumentedAttribute, selectinload
+from sqlmodel import Session, SQLModel, col, select
+from sqlmodel.sql.expression import SelectOfScalar
 
 from app.models import (
     MedicalTier,
@@ -29,6 +31,45 @@ class RateTableNotFoundError(RateTableError):
 
 class RateTableConflictError(RateTableError):
     """Raised when a RateTableVersion state transition or mutation is invalid."""
+
+
+class RateTableValidationError(RateTableError, ValueError):
+    """Raised when rate bracket bounds or schedule inputs are invalid."""
+
+
+def _validate_brackets(brackets: list[RateBracket], *, check_gaps: bool) -> None:
+    """Validate bracket bounds, reject overlaps, and optionally reject gaps."""
+    for b in brackets:
+        if b.min_value < Decimal("0"):
+            raise RateTableValidationError("Bracket min_value cannot be negative.")
+        if b.max_value is not None and b.max_value <= b.min_value:
+            raise RateTableValidationError(
+                "Bracket max_value must be strictly greater than min_value."
+            )
+
+    if len(brackets) < 2:
+        return
+
+    ordered = sorted(
+        brackets,
+        key=lambda b: (
+            b.min_value,
+            b.max_value if b.max_value is not None else Decimal("Infinity"),
+        ),
+    )
+    for prev, curr in zip(ordered, ordered[1:], strict=False):
+        if prev.max_value is None or curr.min_value < prev.max_value:
+            raise RateTableConflictError(
+                f"Overlapping rate brackets: [{prev.min_value}, {prev.max_value}) "
+                f"and [{curr.min_value}, {curr.max_value})."
+            )
+        if check_gaps and curr.min_value > prev.max_value:
+            raise RateTableConflictError(
+                f"Gap between rate brackets: {prev.max_value} to {curr.min_value}."
+            )
+
+
+Child = TypeVar("Child", bound=SQLModel)
 
 
 class RateTableService:
@@ -57,12 +98,18 @@ class RateTableService:
             select(RateTableVersion)
             .where(
                 RateTableVersion.id == rate_table_id,
-                RateTableVersion.deleted_at.is_(None),
+                col(RateTableVersion.deleted_at).is_(None),
             )
             .options(
-                selectinload(RateTableVersion.brackets),
-                selectinload(RateTableVersion.benefits),
-                selectinload(RateTableVersion.medical_tiers),
+                selectinload(
+                    cast(InstrumentedAttribute[Any], RateTableVersion.brackets)
+                ),
+                selectinload(
+                    cast(InstrumentedAttribute[Any], RateTableVersion.benefits)
+                ),
+                selectinload(
+                    cast(InstrumentedAttribute[Any], RateTableVersion.medical_tiers)
+                ),
             )
         )
         db_rate_table = self.session.exec(statement).first()
@@ -76,9 +123,9 @@ class RateTableService:
         insurer_id: uuid.UUID | None = None,
         class_of_insurance: str | None = None,
         status: RateTableStatus | None = None,
-    ):
+    ) -> SelectOfScalar[RateTableVersion]:
         statement = select(RateTableVersion).where(
-            RateTableVersion.deleted_at.is_(None)
+            col(RateTableVersion.deleted_at).is_(None)
         )
         if insurer_id is not None:
             statement = statement.where(RateTableVersion.insurer_id == insurer_id)
@@ -107,11 +154,17 @@ class RateTableService:
         )
         items_stmt = (
             base_stmt.options(
-                selectinload(RateTableVersion.brackets),
-                selectinload(RateTableVersion.benefits),
-                selectinload(RateTableVersion.medical_tiers),
+                selectinload(
+                    cast(InstrumentedAttribute[Any], RateTableVersion.brackets)
+                ),
+                selectinload(
+                    cast(InstrumentedAttribute[Any], RateTableVersion.benefits)
+                ),
+                selectinload(
+                    cast(InstrumentedAttribute[Any], RateTableVersion.medical_tiers)
+                ),
             )
-            .order_by(RateTableVersion.version_number.desc())
+            .order_by(col(RateTableVersion.version_number).desc())
             .offset(skip)
             .limit(limit)
         )
@@ -137,6 +190,12 @@ class RateTableService:
                     f"Invalid status transition from '{db_rate_table.status.value}' "
                     f"to '{new_status.value}'."
                 )
+            if (
+                new_status == RateTableStatus.PUBLISHED
+                and db_rate_table.brackets
+                and db_rate_table.pricing_method.value == "bracketed_percentage"
+            ):
+                _validate_brackets(list(db_rate_table.brackets), check_gaps=True)
 
         non_status_fields = {k for k in update_data if k != "status"}
         if non_status_fields and db_rate_table.status != RateTableStatus.DRAFT:
@@ -161,8 +220,8 @@ class RateTableService:
         return db_rate_table
 
     def _add_child(
-        self, rate_table_id: uuid.UUID, model_cls: type, child_in: Any
-    ) -> Any:
+        self, rate_table_id: uuid.UUID, model_cls: type[Child], child_in: SQLModel
+    ) -> Child:
         self._require_draft_version(rate_table_id)
         payload = child_in.model_copy(update={"rate_table_version_id": rate_table_id})
         db_obj = model_cls.model_validate(payload)
@@ -175,7 +234,15 @@ class RateTableService:
         self, rate_table_id: uuid.UUID, bracket_in: RateBracketCreate
     ) -> RateBracket:
         """Add a RateBracket to a draft RateTableVersion atomically."""
-        return self._add_child(rate_table_id, RateBracket, bracket_in)
+        db_rate_table = self._require_draft_version(rate_table_id)
+        candidate = RateBracket.model_validate(
+            bracket_in.model_copy(update={"rate_table_version_id": rate_table_id})
+        )
+        _validate_brackets([*db_rate_table.brackets, candidate], check_gaps=False)
+        self.session.add(candidate)
+        self.session.commit()
+        self.session.refresh(candidate)
+        return candidate
 
     def add_benefit(
         self, rate_table_id: uuid.UUID, benefit_in: RateBenefitCreate

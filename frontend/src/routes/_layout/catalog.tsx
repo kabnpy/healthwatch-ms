@@ -18,10 +18,11 @@ export const Route = createFileRoute("/_layout/catalog")({
 })
 
 function CatalogLayout() {
-  const { user: currentUser } = useAuth()
+  const { user: currentUser, isUserPending } = useAuth()
   const location = useLocation()
   const matches = useMatches()
 
+  if (isUserPending) return <p role="status">Loading permissions…</p>
   if (!can(currentUser, "admin")) {
     return <Navigate to="/" />
   }

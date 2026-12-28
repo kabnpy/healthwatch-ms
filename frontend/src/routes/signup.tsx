@@ -44,7 +44,7 @@ export const Route = createFileRoute("/signup")({
   head: () => ({
     meta: [
       {
-        title: "Sign Up - HealthWatch MS",
+        title: "Sign Up - Insurance Agency",
       },
     ],
   }),

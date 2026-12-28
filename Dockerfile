@@ -1,10 +1,13 @@
 # Stage 1: Build Frontend SPA
 FROM oven/bun:1 AS frontend-build
 
-WORKDIR /app/frontend
+WORKDIR /app
 
-COPY frontend/package.json frontend/bun.lock /app/frontend/
-RUN bun install --frozen-lockfile
+COPY package.json bun.lock ./
+COPY frontend/package.json ./frontend/
+RUN bun install --frozen-lockfile --linker hoisted
+
+WORKDIR /app/frontend
 
 COPY ./frontend /app/frontend
 ARG VITE_API_URL=
@@ -14,6 +17,14 @@ RUN bun run build
 FROM python:3.14
 
 ENV PYTHONUNBUFFERED=1
+
+# DocumentRenderer resolves the PDF script alongside the backend directory.
+COPY --from=frontend-build /usr/local/bin/bun /usr/local/bin/bun
+COPY --from=frontend-build /app/node_modules/@playwright/test /frontend/node_modules/@playwright/test
+COPY --from=frontend-build /app/node_modules/playwright /frontend/node_modules/playwright
+COPY --from=frontend-build /app/node_modules/playwright-core /frontend/node_modules/playwright-core
+RUN bun /frontend/node_modules/playwright/cli.js install --with-deps --only-shell chromium
+COPY frontend/scripts/render_pdf.ts /frontend/scripts/render_pdf.ts
 
 # Install uv
 COPY --from=ghcr.io/astral-sh/uv:0.9.26 /uv /uvx /bin/

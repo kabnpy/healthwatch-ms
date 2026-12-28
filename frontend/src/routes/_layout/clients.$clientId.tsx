@@ -73,6 +73,7 @@ function ClientHubContent({ clientId }: { clientId: string }) {
   const path = location.pathname
   let activeTab = "policies"
   if (path.includes("/policies")) activeTab = "policies"
+  else if (path.includes("/relationships")) activeTab = "relationships"
   else if (path.includes("/invoices")) activeTab = "invoices"
   else if (path.includes("/activity")) activeTab = "activity"
   else if (path.includes("/documents")) activeTab = "documents"
@@ -147,6 +148,14 @@ function ClientHubContent({ clientId }: { clientId: string }) {
             render={
               <Link to="/clients/$clientId/policies" params={{ clientId }}>
                 Policies
+              </Link>
+            }
+          />
+          <TabsTrigger
+            value="relationships"
+            render={
+              <Link to="/clients/$clientId/relationships" params={{ clientId }}>
+                Relationships &amp; KYC
               </Link>
             }
           />

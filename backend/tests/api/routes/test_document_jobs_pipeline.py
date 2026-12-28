@@ -22,19 +22,7 @@ from app.models import (
 from app.services.document_renderer import DocumentRenderer
 from tests.utils.client import create_random_client
 
-
-@pytest.fixture(autouse=True)
-def stub_pdf_rasterizer(monkeypatch):
-    class StubPdfRasterizer:
-        def render(self, html_content: str) -> bytes:
-            assert html_content
-            return (
-                b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n"
-                + (b"0" * 100)
-                + b"\n%%EOF\n"
-            )
-
-    monkeypatch.setattr(DocumentRenderer, "pdf_rasterizer", StubPdfRasterizer())
+pytestmark = pytest.mark.usefixtures("stub_pdf_rasterizer")
 
 
 def test_document_job_risk_note_pipeline(

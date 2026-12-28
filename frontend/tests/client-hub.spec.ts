@@ -1,23 +1,60 @@
 import { expect, test } from "@playwright/test"
+import {
+  findPolicyByNumber,
+  SEEDED_CLIENT_NAME,
+  SEEDED_POLICY_NUMBER,
+} from "../scripts/seeded-fixtures.mjs"
 
 test.describe("Client Hub & Policy Detail (/clients/$clientId/*)", () => {
-  async function navigateToFirstClientHub(
+  async function navigateToSeededClientHub(
     page: import("@playwright/test").Page,
   ) {
     await page.goto("/clients")
-    const firstClientLink = page.locator("tbody tr td a").first()
-    await expect(firstClientLink).toBeVisible()
-    const clientName = (await firstClientLink.textContent()).trim()
-    await firstClientLink.click()
+    const token = await page.evaluate(() =>
+      localStorage.getItem("access_token"),
+    )
+    const apiUrl = process.env.VITE_API_URL || "http://localhost:8000"
+    const lookup = await findPolicyByNumber({
+      apiUrl,
+      accessToken: token,
+      policyNumber: SEEDED_POLICY_NUMBER,
+      fetchImpl: async (url, init) => {
+        const res = await page.request.get(url, {
+          headers: init?.headers as Record<string, string> | undefined,
+        })
+        return {
+          ok: res.ok(),
+          status: res.status(),
+          json: () => res.json(),
+        } as unknown as Response
+      },
+    })
+    expect(
+      lookup.ok,
+      lookup.ok
+        ? ""
+        : `Expected seeded policy ${SEEDED_POLICY_NUMBER} lookup to succeed (${lookup.reason})`,
+    ).toBe(true)
+    if (!lookup.ok) {
+      throw new Error(`Seeded policy ${SEEDED_POLICY_NUMBER} not available`)
+    }
+    const policy = lookup.policy
+    const clientUrl = `/clients/${policy.client_id}`
+    const policyUrl = `${clientUrl}/policies/${policy.id}`
+    await page.goto(`${clientUrl}/policies`)
     await expect(page).toHaveURL(/\/clients\/[^/]+\/policies$/)
-    return { clientName, clientUrl: page.url().replace(/\/policies$/, "") }
+    return {
+      clientName: SEEDED_CLIENT_NAME,
+      clientUrl,
+      policyUrl,
+    }
   }
 
   test("zero horizontal overflow at 390x844 mobile and 1440x900 desktop across all Client Hub routes and Policy Detail", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    const { clientUrl } = await navigateToFirstClientHub(page)
+    const { clientUrl, policyUrl } = await navigateToSeededClientHub(page)
 
     const routes = [
       `${clientUrl}/policies`,
@@ -46,37 +83,36 @@ test.describe("Client Hub & Policy Detail (/clients/$clientId/*)", () => {
       expect(mobileOk, `Mobile overflow on ${url}`).toBe(true)
     }
 
-    // Navigate to first policy detail from /policies
+    // Navigate to seeded policy detail from /policies
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto(`${clientUrl}/policies`)
-    const policyLink = page.locator("a[href*='/policies/']").first()
-    if ((await policyLink.count()) > 0) {
-      await policyLink.click()
-      await expect(page).toHaveURL(/\/clients\/[^/]+\/policies\/[^/]+$/)
-      await page.waitForLoadState("networkidle")
+    const policyLink = page.locator(`a[href='${policyUrl}']`).first()
+    await expect(policyLink).toBeVisible()
+    await policyLink.click()
+    await expect(page).toHaveURL(/\/clients\/[^/]+\/policies\/[^/]+$/)
+    await page.waitForLoadState("networkidle")
 
-      const desktopPolicyOk = await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth <=
-          document.documentElement.clientWidth,
-      )
-      expect(desktopPolicyOk, "Desktop overflow on Policy Detail").toBe(true)
+    const desktopPolicyOk = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    )
+    expect(desktopPolicyOk, "Desktop overflow on Policy Detail").toBe(true)
 
-      await page.setViewportSize({ width: 390, height: 844 })
-      const mobilePolicyOk = await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth <=
-          document.documentElement.clientWidth,
-      )
-      expect(mobilePolicyOk, "Mobile overflow on Policy Detail").toBe(true)
-    }
+    await page.setViewportSize({ width: 390, height: 844 })
+    const mobilePolicyOk = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    )
+    expect(mobilePolicyOk, "Mobile overflow on Policy Detail").toBe(true)
   })
 
   test("Client Hub header, 1-line metadata, underline tabs, /activity, and /documents", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    const { clientName, clientUrl } = await navigateToFirstClientHub(page)
+    const { clientName, clientUrl } = await navigateToSeededClientHub(page)
 
     // Back to Clients link
     await expect(
@@ -87,6 +123,10 @@ test.describe("Client Hub & Policy Detail (/clients/$clientId/*)", () => {
     const breadcrumbNav = page.getByRole("navigation", { name: "breadcrumb" })
     await expect(breadcrumbNav).toBeVisible()
     const breadcrumbText = await breadcrumbNav.textContent()
+    expect(breadcrumbText).not.toBeNull()
+    if (breadcrumbText === null) {
+      throw new Error("Expected breadcrumb navigation to contain text")
+    }
     const occurrences = breadcrumbText.split(clientName).length - 1
     expect(occurrences).toBe(1)
 
@@ -123,11 +163,12 @@ test.describe("Client Hub & Policy Detail (/clients/$clientId/*)", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    const { clientName, clientUrl } = await navigateToFirstClientHub(page)
+    const { clientName, clientUrl, policyUrl } =
+      await navigateToSeededClientHub(page)
 
     await page.goto(`${clientUrl}/policies`)
-    const policyLink = page.locator("a[href*='/policies/']").first()
-    test.skip((await policyLink.count()) === 0, "No policies for first client")
+    const policyLink = page.locator(`a[href='${policyUrl}']`).first()
+    await expect(policyLink).toBeVisible()
 
     await policyLink.click()
     await expect(page).toHaveURL(/\/clients\/[^/]+\/policies\/[^/]+$/)
@@ -174,6 +215,10 @@ test.describe("Client Hub & Policy Detail (/clients/$clientId/*)", () => {
     await expect(page.getByText("Client Created")).toBeVisible()
 
     // 2. Navigate to the new client's /settings page
+    await page
+      .getByPlaceholder(/Search name, phone, PIN/)
+      .filter({ visible: true })
+      .fill(testName)
     await page.getByRole("link", { name: testName }).click()
     await expect(page).toHaveURL(/\/clients\/[^/]+\/policies$/)
     const settingsUrl = page.url().replace(/\/policies$/, "/settings")

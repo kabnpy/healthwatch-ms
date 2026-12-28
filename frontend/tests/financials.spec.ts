@@ -29,7 +29,7 @@ test.describe("Financials Hub (/financials)", () => {
     )
     expect(overflow1440).toBe(false)
 
-    // If payment rows exist, verify row actions menu and client overview links
+    // If payment rows exist, verify row actions menu and client policy links
     const rowActionBtns = page.locator("table").getByRole("button", {
       name: /row actions/i,
     })
@@ -42,11 +42,11 @@ test.describe("Financials Hub (/financials)", () => {
     }
 
     const clientLinks = page.locator(
-      "table a[href^='/clients/'][href$='/overview']",
+      "table a[href^='/clients/'][href$='/policies']",
     )
     if ((await clientLinks.count()) > 0) {
       const href = await clientLinks.first().getAttribute("href")
-      expect(href).toMatch(/^\/clients\/[^/]+\/overview$/)
+      expect(href).toMatch(/^\/clients\/[^/]+\/policies$/)
     }
   })
 

@@ -35,7 +35,7 @@ export const Route = createFileRoute("/recover-password")({
   head: () => ({
     meta: [
       {
-        title: "Recover Password - HealthWatch MS",
+        title: "Recover Password - Insurance Agency",
       },
     ],
   }),

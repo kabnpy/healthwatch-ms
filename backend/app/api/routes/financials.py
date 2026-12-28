@@ -58,7 +58,7 @@ def read_invoices(
     invoices, count = ClientLedgerService.list_invoices(
         session=session, skip=skip, limit=limit, client_id=client_uuid
     )
-    return InvoicesPublic(data=invoices, count=count)
+    return InvoicesPublic.model_validate({"data": invoices, "count": count})
 
 
 @router.get("/invoices/{id}", response_model=InvoicePublic)

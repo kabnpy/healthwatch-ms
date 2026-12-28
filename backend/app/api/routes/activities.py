@@ -35,7 +35,7 @@ def read_activities(
         renewal_id=renewal_id,
         claim_id=claim_id,
     )
-    return ActivitiesPublic(data=activities, count=count)
+    return ActivitiesPublic.model_validate({"data": activities, "count": count})
 
 
 @router.post("/", response_model=ActivityPublic, status_code=status.HTTP_201_CREATED)

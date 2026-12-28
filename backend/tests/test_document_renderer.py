@@ -35,6 +35,13 @@ def test_render_statement_with_snapshot_override(db: Session) -> None:
             "net_outstanding_balance": "10000.00",
             "invoice_count": 2,
             "allocation_count": 1,
+            "agency": {
+                "agency_name": "Test Agency",
+                "mpesa_paybill": "522522",
+                "bank_name": "NCBA Bank Kenya",
+                "bank_branch": "Kenyatta Avenue",
+                "bank_account_number": "1002345678",
+            },
         },
     )
     result = DocumentRenderer.render_html(
@@ -108,6 +115,7 @@ def test_render_risk_note_from_db_with_snapshot_override(db: Session) -> None:
     )
 
     assert "RN-2026-001" in result.html
+    assert 'class="brand-symbol"' not in result.html
     assert "Safari Traders" in result.html
     assert "Excess 2.5% of sum insured" in result.html
     assert result.entity_type == DocumentEntityType.RISK_NOTE
@@ -141,12 +149,26 @@ def test_render_invoice_from_db(db: Session) -> None:
         session=db,
         resource_type=DocumentJobResourceType.INVOICE,
         resource_id=invoice.id,
+        snapshot_override={
+            "agency": {
+                "agency_name": "Test Agency",
+                "legal_name": "Test Agency Ltd",
+                "mpesa_paybill": "522522",
+                "bank_name": "NCBA Bank Kenya",
+                "bank_branch": "Kenyatta Avenue",
+                "bank_account_name": "Test Agency Ltd",
+                "bank_account_number": "1002345678",
+                "bank_swift_code": "NCBAKENA",
+                "accounts_email": "accounts@testagency.co.ke",
+            }
+        },
     )
     result = DocumentRenderer.render_html(
         snapshot, resource_type=DocumentJobResourceType.INVOICE
     )
 
     assert "INV-2026-042" in result.html
+    assert 'class="brand-symbol"' not in result.html
     assert "Nairobi Holdings" in result.html
     assert result.entity_type == DocumentEntityType.CLIENT
     assert result.entity_id == client_rec.id
@@ -182,6 +204,19 @@ def test_render_invoice_omits_duplicate_agency_row_and_renders_balance_due_and_r
         session=db,
         resource_type=DocumentJobResourceType.INVOICE,
         resource_id=invoice.id,
+        snapshot_override={
+            "agency": {
+                "agency_name": "Test Agency",
+                "legal_name": "Test Agency Ltd",
+                "mpesa_paybill": "522522",
+                "bank_name": "NCBA Bank Kenya",
+                "bank_branch": "Kenyatta Avenue",
+                "bank_account_name": "Test Agency Ltd",
+                "bank_account_number": "1002345678",
+                "bank_swift_code": "NCBAKENA",
+                "accounts_email": "accounts@testagency.co.ke",
+            }
+        },
     )
     result = DocumentRenderer.render_html(
         snapshot, resource_type=DocumentJobResourceType.INVOICE
@@ -207,7 +242,7 @@ def test_render_fallback_resource_type(db: Session) -> None:
     with pytest.raises(UnsupportedDocumentResourceError):
         DocumentRenderer.build_snapshot(
             session=db,
-            resource_type=DocumentJobResourceType.INVITATION,
+            resource_type=DocumentJobResourceType.INVOICE_BATCH,
             resource_id=None,
         )
 
@@ -218,7 +253,7 @@ def test_preview_html_endpoints_use_document_renderer(
 ) -> None:
     get_resp = client.get(
         f"{settings.API_V1_STR}/document-jobs/preview/html",
-        params={"resource_type": DocumentJobResourceType.INVITATION.value},
+        params={"resource_type": DocumentJobResourceType.INVOICE_BATCH.value},
         headers=superuser_token_headers,
     )
     assert get_resp.status_code == 422
@@ -463,6 +498,13 @@ def test_render_statement_mpesa_invoice_number_ledger_activity_and_date_fallback
             "net_outstanding_balance": "30000.00",
             "invoice_count": 2,
             "allocation_count": 1,
+            "agency": {
+                "agency_name": "Test Agency",
+                "mpesa_paybill": "522522",
+                "bank_name": "NCBA Bank Kenya",
+                "bank_branch": "Kenyatta Avenue",
+                "bank_account_number": "1002345678",
+            },
         },
     )
     result = DocumentRenderer.render_html(
@@ -646,7 +688,7 @@ def test_build_snapshot_fallback_resource_type_is_frozen(db: Session) -> None:
     with pytest.raises(UnsupportedDocumentResourceError):
         DocumentRenderer.build_snapshot(
             session=db,
-            resource_type=DocumentJobResourceType.INVITATION,
+            resource_type=DocumentJobResourceType.INVOICE_BATCH,
             resource_id=resource_id,
             snapshot_override={"custom_key": "custom_value"},
         )
@@ -778,6 +820,19 @@ def test_build_invoice_snapshot_populates_line_items_and_amount_paid(
         session=db,
         resource_type=DocumentJobResourceType.INVOICE,
         resource_id=invoice.id,
+        snapshot_override={
+            "agency": {
+                "agency_name": "Test Agency",
+                "legal_name": "Test Agency Ltd",
+                "mpesa_paybill": "522522",
+                "bank_name": "NCBA Bank Kenya",
+                "bank_branch": "Kenyatta Avenue",
+                "bank_account_name": "Test Agency Ltd",
+                "bank_account_number": "1002345678",
+                "bank_swift_code": "NCBAKENA",
+                "accounts_email": "accounts@testagency.co.ke",
+            }
+        },
     )
     assert len(snapshot["invoice"]["line_items"]) == 1
     assert (
@@ -861,3 +916,245 @@ def test_document_job_pipeline_e2e_with_injected_adapters(db: Session) -> None:
             document_id=processed.document_id,
             storage_provider=mem_storage,
         )
+
+
+def test_render_and_freeze_v1_quotation_invitation_credit_note_and_settlement_confirmation(
+    db: Session,
+) -> None:
+    """All 4 newly wired v1 document types render branded HTML/PDF and freeze agency snapshots."""
+    from app.core.security import get_password_hash
+    from app.core.storage import InMemoryStorageProvider
+    from app.models import (
+        AgencyProfileUpdate,
+        DirectSettlementAllocation,
+        DirectSettlementReceipt,
+        DocumentJobStatus,
+        PolicyTerm,
+        PolicyTermStatus,
+        PremiumAdjustment,
+        PremiumObligation,
+        QuotationOpportunity,
+        QuotationRevision,
+        QuotationSourceType,
+        QuotationStatus,
+        Renewal,
+        RenewalStatus,
+        User,
+        UserRole,
+    )
+    from app.services.agency_profile import AgencyProfileService
+    from app.services.document_job import DocumentJobService
+
+    class _StubPdfRasterizer:
+        def render(self, _html: str) -> bytes:
+            return b"%PDF-1.4\n%v1-doc-stub\n%%EOF"
+
+    actor = User(
+        email="doc-admin@example.com",
+        hashed_password=get_password_hash("AdminPass123!"),
+        role=UserRole.ADMIN,
+        is_superuser=True,
+    )
+    db.add(actor)
+    db.flush()
+
+    AgencyProfileService.update_profile(
+        session=db,
+        profile_in=AgencyProfileUpdate(
+            agency_name="Savannah Shield Brokers Ltd",
+            legal_name="Savannah Shield Insurance Agency Ltd",
+            ira_licence_number="IRA/05/12345/2026",
+            mpesa_paybill="542542",
+        ),
+        actor=actor,
+    )
+
+    insurer = Insurer(name="Jubilee Allianz", ira_code="IRA-JUB-99")
+    db.add(insurer)
+    db.flush()
+
+    product = Product(
+        insurer_id=insurer.id,
+        name="Executive Motor Private",
+        class_of_insurance="Motor",
+    )
+    db.add(product)
+    db.flush()
+
+    client_rec = Client(
+        name="Kilimani Holdings Ltd",
+        email="finance@kilimani.co.ke",
+        phone="0722111222",
+        kra_pin="P051998877Q",
+    )
+    db.add(client_rec)
+    db.flush()
+
+    opp = QuotationOpportunity(
+        client_id=client_rec.id,
+        opportunity_number="OPP-2026-0042",
+        title="KDK 901M Toyota Prado Comprehensive",
+        status=QuotationStatus.OPEN,
+    )
+    db.add(opp)
+    db.flush()
+
+    rev = QuotationRevision(
+        opportunity_id=opp.id,
+        revision_number=1,
+        source_type=QuotationSourceType.EXTERNAL_CARRIER_OFFER,
+        insurer_id=insurer.id,
+        product_id=product.id,
+        external_reference="JUB-Q-2026-42",
+        sum_insured=Decimal("4200000.00"),
+        net_premium=Decimal("84100.00"),
+        total_premium=Decimal("84500.00"),
+        valid_until=date(2026, 5, 31),
+        cover_details={"sum_insured": "4200000.00"},
+    )
+    db.add(rev)
+    db.flush()
+
+    policy = Policy(
+        client_id=client_rec.id,
+        product_id=product.id,
+        policy_number="POL/2026/0091",
+        status=PolicyStatus.ACTIVE,
+        inception_date=date(2025, 6, 1),
+    )
+    db.add(policy)
+    db.flush()
+
+    term = PolicyTerm(
+        policy_id=policy.id,
+        term_number=1,
+        status=PolicyTermStatus.CONFIRMED,
+        coverage_start=date(2025, 6, 1),
+        coverage_end=date(2026, 5, 31),
+        total_premium=Decimal("82000.00"),
+        agreed_cover={"benefits": {"roadside_rescue": "Included"}},
+    )
+    db.add(term)
+    db.flush()
+
+    renewal = Renewal(
+        policy_id=policy.id,
+        status=RenewalStatus.CLIENT_INVITED,
+        renewal_period_start=date(2026, 6, 1),
+        renewal_period_end=date(2027, 5, 31),
+        previous_premium=Decimal("82000.00"),
+        proposed_premium=Decimal("86000.00"),
+        quoted_terms={"benefits": {"roadside_rescue": "Included + Courtesy Car"}},
+    )
+    db.add(renewal)
+    db.flush()
+
+    obl = PremiumObligation(
+        policy_id=policy.id,
+        policy_term_id=term.id,
+        client_id=client_rec.id,
+        insurer_id=insurer.id,
+        reference_number="OBL-2026-0091",
+        issue_date=date(2025, 6, 1),
+        due_date=date(2025, 7, 1),
+        amount=Decimal("82000.00"),
+    )
+    db.add(obl)
+    db.flush()
+
+    cn = PremiumAdjustment(
+        obligation_id=obl.id,
+        adjustment_type="credit_note",
+        document_number="CN-2026-007",
+        amount=Decimal("4500.00"),
+        effective_date=date(2026, 3, 15),
+        reason="No-claim discount adjustment",
+    )
+    db.add(cn)
+    db.flush()
+
+    receipt = DirectSettlementReceipt(
+        client_id=client_rec.id,
+        insurer_id=insurer.id,
+        reference="EFT-JUB-8821",
+        amount=Decimal("77500.00"),
+        currency="KES",
+        payment_date=date(2026, 3, 16),
+    )
+    db.add(receipt)
+    db.flush()
+
+    alloc = DirectSettlementAllocation(
+        receipt_id=receipt.id,
+        obligation_id=obl.id,
+        amount=Decimal("77500.00"),
+        allocation_date=date(2026, 3, 16),
+    )
+    db.add(alloc)
+    db.commit()
+
+    mem_storage = InMemoryStorageProvider()
+    rasterizer = _StubPdfRasterizer()
+    frozen_jobs: list[tuple[DocumentJobResourceType, str]] = []
+
+    checks = [
+        (DocumentJobResourceType.QUOTATION, rev.id, "OPP-2026-0042"),
+        (DocumentJobResourceType.INVITATION, renewal.id, "POL/2026/0091"),
+        (DocumentJobResourceType.CREDIT_NOTE, cn.id, "CN-2026-007"),
+        (DocumentJobResourceType.SETTLEMENT_CONFIRMATION, receipt.id, "EFT-JUB-8821"),
+    ]
+    for rtype, rid, marker in checks:
+        preview = DocumentRenderer.preview_html(
+            session=db,
+            resource_type=rtype,
+            resource_id=rid,
+        )
+        assert "Savannah Shield Brokers Ltd" in preview.html
+        assert marker in preview.html
+
+        job = DocumentJobService.enqueue_job(
+            session=db,
+            resource_type=rtype,
+            resource_id=rid,
+        )
+        processed = DocumentJobService.process_job(
+            session=db,
+            job_id=job.id,
+            storage_provider=mem_storage,
+            pdf_rasterizer=rasterizer,
+        )
+        assert processed.status == DocumentJobStatus.SUCCEEDED
+        assert (
+            processed.snapshot_data["agency"]["agency_name"]
+            == "Savannah Shield Brokers Ltd"
+        )
+        frozen_jobs.append((rtype, str(processed.id)))
+
+    # Rebrand agency afterwards; live preview changes while frozen job snapshots keep old brand
+    AgencyProfileService.update_profile(
+        session=db,
+        profile_in=AgencyProfileUpdate(agency_name="Coastal Horizon Brokers Ltd"),
+        actor=actor,
+    )
+    rebranded_preview = DocumentRenderer.preview_html(
+        session=db,
+        resource_type=DocumentJobResourceType.QUOTATION,
+        resource_id=rev.id,
+    )
+    assert "Coastal Horizon Brokers Ltd" in rebranded_preview.html
+
+    for _rtype, job_id_str in frozen_jobs:
+        from uuid import UUID
+
+        job_row = DocumentJobService.get_job(session=db, job_id=UUID(job_id_str))
+        assert job_row is not None
+        assert (
+            job_row.snapshot_data["agency"]["agency_name"]
+            == "Savannah Shield Brokers Ltd"
+        )
+        re_rendered = DocumentRenderer.render_html(
+            job_row.snapshot_data,
+            resource_type=job_row.resource_type,
+        )
+        assert "Savannah Shield Brokers Ltd" in re_rendered.html
+        assert "Coastal Horizon Brokers Ltd" not in re_rendered.html

@@ -22,12 +22,14 @@ import {
   CalculationsService,
   type RenewalStatus,
 } from "@/client"
+import { CanonicalDocumentViewer } from "@/components/Documents/CanonicalDocumentViewer"
 import { AdvisoryRatingCalculator } from "@/components/Insurance/AdvisoryRatingCalculator"
 import {
   buildRenewalFinancialUpdatePayload,
   buildRenewalInitiationPayload,
   buildRenewalTransitionPayload,
   calculateRenewalPremiumDelta,
+  computeRenewalPeriodEnd,
   computeRenewalPeriodStart,
   formatAdvisoryRatingNote,
   isOptimisticConcurrencyConflict,
@@ -35,6 +37,12 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { CurrencyInput } from "@/components/ui/currency-input"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -48,11 +56,13 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { usePolicyClaimsAdvocacySummary } from "@/hooks/useClaims"
 import useCustomToast from "@/hooks/useCustomToast"
+import { useDocumentPdfExport } from "@/hooks/useDocumentJobs"
 import { usePolicy } from "@/hooks/usePolicies"
 import {
   useBindRenewalCalculation,
   useCreateRenewal,
   useRenewal,
+  useRenewalComparison,
   useRenewals,
   useTransitionRenewal,
   useUpdateRenewal,
@@ -60,7 +70,43 @@ import {
 import { cn } from "@/lib/utils"
 import { formatCurrency } from "@/utils"
 import { extractCoverSummary } from "@/utils/coverSnapshot"
+import { type EvidenceInput, RenewalEvidence } from "./RenewalEvidence"
 import { RENEWAL_WORKFLOW_STAGES } from "./renewalWorkflow"
+
+interface RenewalInvitationPreviewDialogProps {
+  renewalId: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}
+
+function RenewalInvitationPreviewDialog({
+  renewalId,
+  open,
+  onOpenChange,
+}: RenewalInvitationPreviewDialogProps) {
+  const { exportPdf, isExporting } = useDocumentPdfExport()
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Renewal Invitation Letter Preview</DialogTitle>
+        </DialogHeader>
+        <CanonicalDocumentViewer
+          resourceType="invitation"
+          resourceId={renewalId}
+          title="Renewal Invitation Letter"
+          onDownloadPdf={() =>
+            exportPdf({
+              resource_type: "invitation",
+              resource_id: renewalId,
+            })
+          }
+          isDownloadingPdf={isExporting}
+        />
+      </DialogContent>
+    </Dialog>
+  )
+}
 
 interface RenewalTransitionSheetProps {
   isOpen: boolean
@@ -85,14 +131,29 @@ export function RenewalTransitionSheet({
   const { data: policyRenewals } = useRenewals(
     !renewalId && policyId ? policyId : undefined,
   )
-  const renewal =
-    directRenewal ??
-    policyRenewals?.data?.find(
-      (r) => r.status !== "completed" && r.status !== "cancelled",
-    ) ??
-    policyRenewals?.data?.[0] ??
-    null
-
+  const renewal = renewalId
+    ? directRenewal
+    : policyId
+      ? policyRenewals?.data?.find(
+          (r) =>
+            r.policy_id === policyId &&
+            r.status !== "completed" &&
+            r.status !== "cancelled",
+        )
+      : undefined
+  const [invitationPreviewOpen, setInvitationPreviewOpen] = useState(false)
+  const { data: comparison } = useRenewalComparison(renewal?.id, isOpen)
+  const [evidence, setEvidence] = useState<EvidenceInput>({})
+  const [termStart, setTermStart] = useState("")
+  const [termEnd, setTermEnd] = useState("")
+  const expiry =
+    policy?.coverage_end ?? policy?.active_note?.coverage_end ?? coverageEnd
+  useEffect(() => {
+    if (!isOpen) return
+    const start = expiry ? computeRenewalPeriodStart(expiry) : ""
+    setTermStart(start)
+    setTermEnd(start ? computeRenewalPeriodEnd(start) : "")
+  }, [expiry, isOpen])
   const createRenewalMutation = useCreateRenewal()
   const transitionMutation = useTransitionRenewal()
   const updateMutation = useUpdateRenewal()
@@ -106,6 +167,7 @@ export function RenewalTransitionSheet({
   const [ratingCalcOpen, setRatingCalcOpen] = useState<boolean>(false)
 
   const handleApplyRating = async (result: CalculationQuoteResponse) => {
+    setEvidence({})
     const grossTotal = Number(result.total_premium || 0)
     const netPremium = Number(result.net_premium || 0)
     const totalLevies = Number(result.total_taxes || 0)
@@ -160,26 +222,31 @@ export function RenewalTransitionSheet({
 
   // Sync state when renewal opens
   useEffect(() => {
-    if (renewal) {
+    setEvidence({})
+    if (renewal && isOpen) {
       setProposedPremium(Number(renewal.proposed_premium || 0))
       setAgreedPremium(Number(renewal.agreed_premium || 0))
       setCarrierDocKey(renewal.carrier_document_key || "")
       setNotes(renewal.notes || "")
-    } else if (policy?.active_note) {
-      const prev = Number(policy.active_note.total_amount || 0)
-      setProposedPremium(prev)
-      setAgreedPremium(prev)
+    } else {
+      setProposedPremium(0)
+      setAgreedPremium(0)
       setCarrierDocKey("")
       setNotes("")
     }
-  }, [renewal, policy])
+  }, [renewal, isOpen])
 
-  if (!policy) return null
+  if (!policy || (renewal && renewal.policy_id !== policy.id)) return null
 
   const currentStatus = renewal?.status || "awaiting_carrier"
   const currentStageIndex = RENEWAL_WORKFLOW_STAGES.findIndex(
     (s) => s.status === currentStatus,
   )
+  const editable =
+    !!renewal &&
+    ["awaiting_carrier", "carrier_received", "changes_requested"].includes(
+      currentStatus,
+    )
   const activeNote = policy.active_note
   const prevPremium = Number(
     renewal?.previous_premium || activeNote?.total_amount || 0,
@@ -187,12 +254,13 @@ export function RenewalTransitionSheet({
 
   // Handle Initiating Renewal if not yet started
   const handleInitiate = async () => {
-    if (!activeNote?.coverage_end) return
+    if (!termStart || !termEnd || termEnd < termStart) return
     try {
       await createRenewalMutation.mutateAsync(
         buildRenewalInitiationPayload({
           policyId: policy.id,
-          startDate: computeRenewalPeriodStart(activeNote.coverage_end),
+          startDate: termStart,
+          endDate: termEnd,
           previousPremium: prevPremium,
           proposedPremium,
           notes,
@@ -209,15 +277,30 @@ export function RenewalTransitionSheet({
   // Handle Stage Transition with OCC
   const handleTransition = async (targetStatus: RenewalStatus) => {
     if (!renewal) return
+    const needsEvidence = ["client_invited", "paid", "completed"].includes(
+      targetStatus,
+    )
+    if (needsEvidence && (!evidence.document_id || !evidence.confirmed)) {
+      showErrorToast("Select and review the supporting document first.")
+      return
+    }
     try {
       await transitionMutation.mutateAsync({
         id: renewal.id,
-        data: buildRenewalTransitionPayload({
-          targetStatus,
-          expectedVersion: renewal.version,
-          agreedPremium,
-          notes,
-        }),
+        data: {
+          ...(needsEvidence ? evidence : {}),
+          proposed_premium:
+            targetStatus === "client_invited" && proposedPremium > 0
+              ? String(proposedPremium)
+              : undefined,
+          ...buildRenewalTransitionPayload({
+            targetStatus,
+            expectedVersion: renewal.version,
+            agreedPremium:
+              targetStatus === "client_invited" ? agreedPremium : 0,
+            notes: notes !== renewal.notes ? notes : "",
+          }),
+        },
       })
       showSuccessToast(
         `Renewal transitioned to ${targetStatus.replace(/_/g, " ")}.`,
@@ -229,7 +312,11 @@ export function RenewalTransitionSheet({
         )
       } else {
         showErrorToast(
-          err instanceof Error ? err.message : "Transition failed.",
+          typeof (err as { response?: { data?: { detail?: unknown } } })
+            ?.response?.data?.detail === "string"
+            ? (err as { response: { data: { detail: string } } }).response.data
+                .detail
+            : "Could not update this renewal. Check the details and try again.",
         )
       }
     }
@@ -274,7 +361,7 @@ export function RenewalTransitionSheet({
 
   return (
     <Sheet open={isOpen} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full sm:max-w-xl overflow-y-auto flex flex-col gap-6 p-6">
+      <SheetContent className="w-full data-[side=right]:w-full sm:max-w-xl data-[side=right]:sm:max-w-xl overflow-y-auto flex flex-col gap-6 p-6">
         <SheetHeader className="space-y-1.5 border-b pb-4">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-mono font-semibold text-muted-foreground uppercase tracking-wider">
@@ -420,6 +507,44 @@ export function RenewalTransitionSheet({
           </div>
         )}
 
+        {!renewal && (
+          <div className="grid grid-cols-2 gap-2 text-sm">
+            <label htmlFor="renewal-starts">
+              Cover starts
+              <Input
+                id="renewal-starts"
+                type="date"
+                value={termStart}
+                onChange={(e) => {
+                  setTermStart(e.target.value)
+                  setTermEnd(
+                    e.target.value
+                      ? computeRenewalPeriodEnd(e.target.value)
+                      : "",
+                  )
+                }}
+              />
+            </label>
+            <label htmlFor="renewal-ends">
+              Cover ends
+              <Input
+                id="renewal-ends"
+                type="date"
+                min={termStart}
+                value={termEnd}
+                onChange={(e) => setTermEnd(e.target.value)}
+              />
+            </label>
+          </div>
+        )}
+        {renewal && (
+          <RenewalEvidence
+            key={`${renewal.id}-${renewal.version}`}
+            renewal={renewal}
+            value={evidence}
+            onChange={setEvidence}
+          />
+        )}
         {/* Financial Schedule */}
         <div className="flex flex-col gap-3 rounded-lg border bg-muted/20 p-4">
           <div className="flex items-center justify-between border-b pb-2">
@@ -430,6 +555,7 @@ export function RenewalTransitionSheet({
               <Button
                 variant="outline"
                 size="sm"
+                disabled={!editable}
                 onClick={() => setRatingCalcOpen(true)}
                 className="h-6 text-[11px] gap-1 px-2 border-primary/30 text-primary hover:bg-primary/5"
               >
@@ -470,8 +596,11 @@ export function RenewalTransitionSheet({
               <div className="mt-1">
                 <CurrencyInput
                   value={proposedPremium}
-                  onValueChange={setProposedPremium}
-                  disabled={!renewal || currentStatus === "completed"}
+                  onValueChange={(amount) => {
+                    setEvidence((prev) => ({ ...prev, confirmed: false }))
+                    setProposedPremium(amount)
+                  }}
+                  disabled={!editable}
                   className="font-mono text-sm h-8"
                 />
               </div>
@@ -484,8 +613,11 @@ export function RenewalTransitionSheet({
               <div className="mt-1">
                 <CurrencyInput
                   value={agreedPremium}
-                  onValueChange={setAgreedPremium}
-                  disabled={!renewal || currentStatus === "completed"}
+                  onValueChange={(amount) => {
+                    setEvidence((prev) => ({ ...prev, confirmed: false }))
+                    setAgreedPremium(amount)
+                  }}
+                  disabled={!editable}
                   className="font-mono text-sm h-8"
                 />
               </div>
@@ -500,14 +632,14 @@ export function RenewalTransitionSheet({
                   value={carrierDocKey}
                   onChange={(e) => setCarrierDocKey(e.target.value)}
                   placeholder="e.g. QTE-2026-JAG"
-                  disabled={!renewal || currentStatus === "completed"}
+                  disabled={!editable}
                   className="font-mono text-xs h-8"
                 />
               </div>
             </div>
           </div>
 
-          {renewal && currentStatus !== "completed" && (
+          {editable && (
             <div className="flex justify-end pt-2">
               <Button
                 size="sm"
@@ -532,10 +664,81 @@ export function RenewalTransitionSheet({
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Log insurer discussions, loss ratio adjustments, or client concessions..."
             rows={3}
-            disabled={!renewal && false}
+            disabled={
+              currentStatus === "completed" || currentStatus === "cancelled"
+            }
             className="text-xs"
           />
         </div>
+
+        {/* Expiring vs Proposed Comparison & Branded Invitation Preview */}
+        {renewal && (
+          <div className="rounded-lg border bg-card p-3 space-y-2 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-bold uppercase tracking-wider text-muted-foreground">
+                Term Comparison (Expiring vs Renewal)
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 text-xs gap-1.5 cursor-pointer"
+                onClick={() => setInvitationPreviewOpen(true)}
+              >
+                <FileText className="size-3.5" />
+                Preview Invitation A4
+              </Button>
+            </div>
+            {comparison && (
+              <div className="grid grid-cols-2 gap-2 pt-1 border-t">
+                <div>
+                  <span className="text-muted-foreground">
+                    Expiring Sum Insured:
+                  </span>{" "}
+                  <span className="font-mono font-medium">
+                    {String(
+                      (comparison as Record<string, any>)
+                        .expiring_sum_insured ?? "unknown",
+                    )}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">
+                    Proposed Sum Insured:
+                  </span>{" "}
+                  <span className="font-mono font-medium">
+                    {String(
+                      (comparison as Record<string, any>)
+                        .proposed_sum_insured ?? "unknown",
+                    )}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">
+                    Expiring Excess:
+                  </span>{" "}
+                  <span className="font-mono font-medium">
+                    {String(
+                      (comparison as Record<string, any>).expiring_excess ??
+                        "unknown",
+                    )}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">
+                    Proposed Excess:
+                  </span>{" "}
+                  <span className="font-mono font-medium">
+                    {String(
+                      (comparison as Record<string, any>).proposed_excess ??
+                        "unknown",
+                    )}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Workflow Actions */}
         <div className="flex flex-col gap-2 pt-2 border-t">
@@ -546,13 +749,19 @@ export function RenewalTransitionSheet({
           {!renewal ? (
             <Button
               onClick={handleInitiate}
-              disabled={isPending}
+              disabled={
+                isPending ||
+                !!renewalId ||
+                !termStart ||
+                !termEnd ||
+                termEnd < termStart
+              }
               className="w-full gap-2 font-medium"
             >
               <RefreshCw
                 className={cn("size-4", isPending && "animate-spin")}
               />
-              Initiate Annual Renewal (Stage 1)
+              Start renewal
             </Button>
           ) : (
             <div className="flex flex-col gap-2">
@@ -575,7 +784,7 @@ export function RenewalTransitionSheet({
                   className="w-full gap-2"
                 >
                   <Send className="size-4" />
-                  Issue Renewal Invitation to Client
+                  Record reviewed invitation
                   <ArrowRight className="size-4 ml-auto" />
                 </Button>
               )}
@@ -597,7 +806,7 @@ export function RenewalTransitionSheet({
                     className="gap-1.5"
                   >
                     <CreditCard className="size-3.5" />
-                    Confirm Payment Received
+                    Record verified insurer receipt
                   </Button>
                 </div>
               )}
@@ -609,11 +818,20 @@ export function RenewalTransitionSheet({
                   className="w-full gap-2"
                 >
                   <Send className="size-4" />
-                  Re-Issue Revised Quote to Client
+                  Record revised invitation
                   <ArrowRight className="size-4 ml-auto" />
                 </Button>
               )}
 
+              {currentStatus === "paid" && (
+                <Button
+                  variant="outline"
+                  disabled={isPending}
+                  onClick={() => handleTransition("changes_requested")}
+                >
+                  Reopen terms for review
+                </Button>
+              )}
               {currentStatus === "paid" && (
                 <Button
                   onClick={() => handleTransition("completed")}
@@ -621,7 +839,7 @@ export function RenewalTransitionSheet({
                   className="w-full gap-2 font-semibold"
                 >
                   <CheckCircle2 className="size-4" />
-                  Complete Renewal & Bind New Risk Note
+                  Complete confirmed renewal
                   <ArrowRight className="size-4 ml-auto" />
                 </Button>
               )}
@@ -631,10 +849,10 @@ export function RenewalTransitionSheet({
                   <div className="flex items-center justify-between p-3 rounded-lg bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20 text-xs font-semibold">
                     <div className="flex items-center gap-2">
                       <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
-                      <span>Renewal Workflow Fully Bound & Completed</span>
+                      <span>Renewal completed</span>
                     </div>
                     <span className="font-mono text-[10px] uppercase">
-                      Active Term
+                      Confirmed term
                     </span>
                   </div>
 
@@ -649,27 +867,35 @@ export function RenewalTransitionSheet({
                         variant="outline"
                         className="text-[10px] font-mono"
                       >
-                        Ready to Issue
+                        Review documents
                       </Badge>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-9 justify-start text-xs gap-2 bg-background hover:bg-muted/80 cursor-pointer"
-                        onClick={() => {
-                          if (policy.active_note?.id) {
-                            window.open(
-                              `/print/risk-notes/${policy.active_note.id}`,
-                              "_blank",
-                            )
-                          }
-                        }}
-                      >
-                        <Printer className="size-3.5 text-primary" />
-                        <span className="truncate">Underwriter Risk Note</span>
-                      </Button>
+                      {policy.active_note?.coverage_start ===
+                        renewal.renewal_period_start &&
+                        policy.active_note?.coverage_end ===
+                          renewal.renewal_period_end &&
+                        policy.active_note?.id && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-9 justify-start text-xs gap-2 bg-background hover:bg-muted/80 cursor-pointer"
+                            onClick={() => {
+                              if (policy.active_note?.id) {
+                                window.open(
+                                  `/print/risk-notes/${policy.active_note.id}`,
+                                  "_blank",
+                                )
+                              }
+                            }}
+                          >
+                            <Printer className="size-3.5 text-primary" />
+                            <span className="truncate">
+                              Underwriter Risk Note
+                            </span>
+                          </Button>
+                        )}
 
                       <Button
                         variant="outline"
@@ -682,7 +908,7 @@ export function RenewalTransitionSheet({
                           >
                             <Receipt className="size-3.5 text-primary" />
                             <span className="truncate">
-                              Client Billing Invoice
+                              View client invoices
                             </span>
                           </Link>
                         }
@@ -695,7 +921,7 @@ export function RenewalTransitionSheet({
                       size="sm"
                       className="w-full text-xs h-8 gap-1.5 border border-dashed hover:bg-muted cursor-pointer"
                       onClick={() => {
-                        const msg = `Dear ${clientName || "Valued Client"},\nYour policy ${policy.policy_number} (${policy.product?.name || "Insurance"}) has been renewed for the period ${renewal.renewal_period_start} to ${renewal.renewal_period_end}.\nTotal Premium: KES ${Number(agreedPremium || proposedPremium).toLocaleString()}.\n\nThank you for choosing HealthWatch MS.`
+                        const msg = `Dear ${clientName || "Valued Client"},\nYour policy ${policy.policy_number} (${policy.product?.name || "Insurance"}) has been renewed for the period ${renewal.renewal_period_start} to ${renewal.renewal_period_end}.\nTotal Premium: KES ${Number(agreedPremium || proposedPremium).toLocaleString()}.\n\nThank you.`
                         navigator.clipboard.writeText(msg)
                         showSuccessToast(
                           "Client renewal confirmation copied to clipboard.",
@@ -765,6 +991,14 @@ export function RenewalTransitionSheet({
         }
         onApplyCalculation={handleApplyRating}
       />
+
+      {renewal && invitationPreviewOpen && (
+        <RenewalInvitationPreviewDialog
+          renewalId={renewal.id}
+          open={invitationPreviewOpen}
+          onOpenChange={setInvitationPreviewOpen}
+        />
+      )}
     </Sheet>
   )
 }

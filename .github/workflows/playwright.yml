@@ -10,6 +10,14 @@ on:
       - synchronize
   workflow_dispatch:
     inputs:
+      suite:
+        description: "Test suite to run (manual dispatch only; PR runs always execute full)"
+        required: false
+        default: "full"
+        type: choice
+        options:
+          - full
+          - smoke
       debug_enabled:
         description: "Run the build with tmate debugging enabled (https://github.com/marketplace/actions/debugging-with-tmate)"
         required: false
@@ -19,7 +27,10 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     outputs:
-      changed: ${{ steps.filter.outputs.changed }}
+      should_run: ${{ steps.plan.outputs.should_run }}
+      suite: ${{ steps.plan.outputs.suite }}
+      shard_matrix: ${{ steps.plan.outputs.shard_matrix }}
+      shard_total: ${{ steps.plan.outputs.shard_total }}
     steps:
       - uses: actions/checkout@v6
       - uses: dorny/paths-filter@v3
@@ -31,18 +42,46 @@ jobs:
               - frontend/**
               - Dockerfile
               - compose*.yml
+              - bun.lock
+              - package.json
               - .github/workflows/playwright.yml
+      - name: Determine execution plan
+        id: plan
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            requested_suite="${{ github.event.inputs.suite }}"
+            if [ "$requested_suite" = "smoke" ]; then
+              echo "suite=smoke" >> "$GITHUB_OUTPUT"
+              echo 'shard_matrix=[1]' >> "$GITHUB_OUTPUT"
+              echo "shard_total=1" >> "$GITHUB_OUTPUT"
+            else
+              echo "suite=full" >> "$GITHUB_OUTPUT"
+              echo 'shard_matrix=[1,2,3,4]' >> "$GITHUB_OUTPUT"
+              echo "shard_total=4" >> "$GITHUB_OUTPUT"
+            fi
+          elif [ "${{ steps.filter.outputs.changed }}" = "true" ]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            echo "suite=full" >> "$GITHUB_OUTPUT"
+            echo 'shard_matrix=[1,2,3,4]' >> "$GITHUB_OUTPUT"
+            echo "shard_total=4" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+            echo "suite=full" >> "$GITHUB_OUTPUT"
+            echo 'shard_matrix=[1,2,3,4]' >> "$GITHUB_OUTPUT"
+            echo "shard_total=4" >> "$GITHUB_OUTPUT"
+          fi
 
   test-playwright:
     needs:
       - changes
-    if: ${{ needs.changes.outputs.changed == 'true' }}
+    if: ${{ needs.changes.outputs.should_run == 'true' }}
     timeout-minutes: 60
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        shardIndex: [1, 2, 3, 4]
-        shardTotal: [4]
+        shardIndex: ${{ fromJSON(needs.changes.outputs.shard_matrix) }}
+        shardTotal: ${{ fromJSON(format('[{0}]', needs.changes.outputs.shard_total)) }}
       fail-fast: false
     steps:
       - uses: actions/checkout@v6
@@ -69,16 +108,52 @@ jobs:
           VIRTUAL_ENV: backend/.venv
       - run: bunx playwright install --with-deps chromium
         working-directory: frontend
+      - name: Configure the disposable test administrator
+        run: |
+          password="$(openssl rand -hex 20)"
+          echo "::add-mask::$password"
+          echo "FIRST_SUPERUSER=admin@example.com" >> "$GITHUB_ENV"
+          echo "FIRST_SUPERUSER_PASSWORD=$password" >> "$GITHUB_ENV"
       - run: docker compose build
       - run: docker compose down -v --remove-orphans
       - run: docker compose up -d --wait backend mailpit
+      - name: Seed synthetic browser fixtures in the disposable backend
+        run: docker compose exec -T backend python -m app.seed_mock_data
+      - name: Verify Playwright prerequisites
+        working-directory: frontend
+        env:
+          VITE_API_URL: http://localhost:8000
+          MAILCATCHER_HOST: http://localhost:1080
+        run: bun scripts/playwright-preflight.mjs
       - name: Run Playwright tests
         working-directory: frontend
         env:
           VITE_API_URL: http://localhost:8000
           MAILCATCHER_HOST: http://localhost:1080
           CI: "true"
-        run: bunx playwright test --fail-on-flaky-tests --trace=retain-on-failure --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+        run: |
+          if [ "${{ needs.changes.outputs.suite }}" = "smoke" ]; then
+            bunx playwright test --fail-on-flaky-tests --trace=retain-on-failure \
+              tests/smoke_navigation.spec.ts \
+              tests/policy-detail.spec.ts \
+              tests/renewal-sheet.spec.ts
+          else
+            bunx playwright test --fail-on-flaky-tests --trace=retain-on-failure \
+              --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+          fi
+      - name: Summarize shard results
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: |
+          if [ -f playwright-report-summary.json ]; then
+            bun scripts/summarize-playwright-results.mjs summarize \
+              --input playwright-report-summary.json \
+              --shard ${{ matrix.shardIndex }} \
+              --total ${{ matrix.shardTotal }} \
+              --output summary-reports/summary-${{ matrix.shardIndex }}.json
+          else
+            echo "::warning::No Playwright JSON summary generated for shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }}"
+          fi
       - run: docker compose down -v --remove-orphans
       - name: Upload blob report to GitHub Actions Artifacts
         if: ${{ !cancelled() }}
@@ -88,12 +163,20 @@ jobs:
           path: frontend/blob-report
           include-hidden-files: true
           retention-days: 1
+      - name: Upload shard summary to GitHub Actions Artifacts
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: summary-report-${{ matrix.shardIndex }}
+          path: frontend/summary-reports
+          if-no-files-found: warn
+          retention-days: 1
 
   merge-playwright-reports:
     needs:
       - test-playwright
       - changes
-    if: ${{ !cancelled() && needs.changes.outputs.changed == 'true' }}
+    if: ${{ !cancelled() && needs.changes.outputs.should_run == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -107,25 +190,80 @@ jobs:
           path: frontend/all-blob-reports
           pattern: blob-report-*
           merge-multiple: true
+      - name: Download shard summaries from GitHub Actions Artifacts
+        continue-on-error: true
+        uses: actions/download-artifact@v7
+        with:
+          path: frontend/all-summary-reports
+          pattern: summary-report-*
+          merge-multiple: true
+      - name: Write Playwright summary and verify report completeness
+        id: verify_reports
+        continue-on-error: true
+        working-directory: frontend
+        run: |
+          bun scripts/summarize-playwright-results.mjs table \
+            --expected-shards ${{ needs.changes.outputs.shard_total }} \
+            --blob-dir all-blob-reports \
+            --summary-dir all-summary-reports
+      - name: Check for downloadable blob reports
+        id: check_blobs
+        working-directory: frontend
+        run: |
+          count="$(find all-blob-reports -type f -name '*.zip' 2>/dev/null | wc -l | tr -d ' ')"
+          echo "count=${count}" >> "$GITHUB_OUTPUT"
       - name: Merge into HTML Report
+        if: ${{ steps.check_blobs.outputs.count != '0' }}
         run: bunx playwright merge-reports --reporter html ./all-blob-reports
         working-directory: frontend
       - name: Upload HTML report
+        if: ${{ steps.check_blobs.outputs.count != '0' }}
         uses: actions/upload-artifact@v6
         with:
           name: html-report--attempt-${{ github.run_attempt }}
           path: frontend/playwright-report
           retention-days: 30
           include-hidden-files: true
+      - name: Fail if report evidence is incomplete
+        if: ${{ steps.verify_reports.outcome != 'success' }}
+        run: |
+          echo "::error::Playwright report evidence is incomplete. Check the summary table above for missing blob artifacts or invalid/missing shard summaries."
+          exit 1
 
   alls-green-playwright:
     if: always()
     needs:
+      - changes
       - test-playwright
+      - merge-playwright-reports
     runs-on: ubuntu-latest
     steps:
-      - name: Decide whether the needed jobs succeeded or failed
-        uses: re-actors/alls-green@release/v1
-        with:
-          jobs: ${{ toJSON(needs) }}
-          allowed-skips: test-playwright
+      - name: Decide whether Playwright succeeded or failed
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          SHOULD_RUN: ${{ needs.changes.outputs.should_run }}
+          TEST_RESULT: ${{ needs.test-playwright.result }}
+          MERGE_RESULT: ${{ needs.merge-playwright-reports.result }}
+        run: |
+          echo "changes=${CHANGES_RESULT} should_run=${SHOULD_RUN} test-playwright=${TEST_RESULT} merge-playwright-reports=${MERGE_RESULT}"
+          if [ "$CHANGES_RESULT" != "success" ]; then
+            echo "::error::changes job did not succeed (result=${CHANGES_RESULT})"
+            exit 1
+          fi
+          if [ "$SHOULD_RUN" = "false" ]; then
+            if [ "$TEST_RESULT" = "skipped" ] && [ "$MERGE_RESULT" = "skipped" ]; then
+              echo "No relevant paths changed on non-manual event; Playwright skipped."
+              exit 0
+            fi
+            echo "::error::Unexpected job states when should_run=false: test-playwright=${TEST_RESULT}, merge-playwright-reports=${MERGE_RESULT}"
+            exit 1
+          fi
+          if [ "$TEST_RESULT" != "success" ]; then
+            echo "::error::test-playwright did not succeed (result=${TEST_RESULT}). Skipped shards are not allowed when execution is required."
+            exit 1
+          fi
+          if [ "$MERGE_RESULT" != "success" ]; then
+            echo "::error::merge-playwright-reports did not succeed (result=${MERGE_RESULT})"
+            exit 1
+          fi
+          echo "All Playwright shards and report merge succeeded."

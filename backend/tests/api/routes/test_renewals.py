@@ -13,6 +13,7 @@ from app.models import (
     PolicyStatus,
     Product,
 )
+from tests.utils.renewal import decision_evidence
 
 
 def _create_policy(db: Session) -> Policy:
@@ -138,6 +139,7 @@ def test_renewal_transition_lifecycle(
     policy = _create_policy(db)
     create_payload = {
         "policy_id": str(policy.id),
+        "proposed_premium": "70000",
         "renewal_period_start": str(date.today() + timedelta(days=365)),
         "renewal_period_end": str(date.today() + timedelta(days=730)),
     }
@@ -160,10 +162,32 @@ def test_renewal_transition_lifecycle(
     assert t1.json()["carrier_received_at"] is not None
 
     # 2. carrier_received -> client_invited
+    endpoint = f"{settings.API_V1_STR}/renewals/{renewal_id}/transition"
+    invitation = {"target_status": "client_invited", "expected_version": 2}
+    assert (
+        client.patch(
+            endpoint, headers=superuser_token_headers, json=invitation
+        ).status_code
+        == 400
+    )
+    evidence = decision_evidence(db, renewal_id, "client_invited")
+    assert (
+        client.patch(
+            endpoint,
+            headers=superuser_token_headers,
+            json={**invitation, **evidence, "confirmed": False},
+        ).status_code
+        == 400
+    )
     t2 = client.patch(
         f"{settings.API_V1_STR}/renewals/{renewal_id}/transition",
         headers=superuser_token_headers,
-        json={"target_status": "client_invited", "expected_version": 2},
+        json={
+            **evidence,
+            "agreed_premium": "60000",
+            "target_status": "client_invited",
+            "expected_version": 2,
+        },
     )
     assert t2.status_code == 200
     assert t2.json()["status"] == "client_invited"
@@ -171,10 +195,29 @@ def test_renewal_transition_lifecycle(
     assert t2.json()["invited_at"] is not None
 
     # 3. client_invited -> paid
+    assert (
+        client.patch(
+            endpoint,
+            headers=superuser_token_headers,
+            json={**evidence, "target_status": "paid", "expected_version": 3},
+        ).status_code
+        == 400
+    )
+    assert (
+        client.delete(
+            f"{settings.API_V1_STR}/documents/{evidence['document_id']}",
+            headers=superuser_token_headers,
+        ).status_code
+        == 409
+    )
     t3 = client.patch(
         f"{settings.API_V1_STR}/renewals/{renewal_id}/transition",
         headers=superuser_token_headers,
-        json={"target_status": "paid", "expected_version": 3},
+        json={
+            **decision_evidence(db, renewal_id, "paid"),
+            "target_status": "paid",
+            "expected_version": 3,
+        },
     )
     assert t3.status_code == 200
     assert t3.json()["status"] == "paid"
@@ -185,12 +228,25 @@ def test_renewal_transition_lifecycle(
     t4 = client.patch(
         f"{settings.API_V1_STR}/renewals/{renewal_id}/transition",
         headers=superuser_token_headers,
-        json={"target_status": "completed", "expected_version": 4},
+        json={
+            **decision_evidence(db, renewal_id, "completed"),
+            "target_status": "completed",
+            "expected_version": 4,
+        },
     )
     assert t4.status_code == 200
     assert t4.json()["status"] == "completed"
     assert t4.json()["version"] == 5
     assert t4.json()["completed_at"] is not None
+
+    history = client.get(
+        f"{settings.API_V1_STR}/renewals/{renewal_id}/decisions",
+        headers=superuser_token_headers,
+    ).json()
+    assert [e["version"] for e in history] == [2, 3, 4, 5]
+    assert history[1]["actor_id"]
+    assert Decimal(history[1]["details"]["proposed_premium"]) == 70000
+    assert Decimal(history[1]["details"]["agreed_premium"]) == 60000
 
 
 def test_invalid_renewal_transition(
@@ -352,7 +408,11 @@ def test_transition_renewal_completed_route_binds_risk_note_and_exempts_medical(
         res = client.patch(
             f"{settings.API_V1_STR}/renewals/{renewal['id']}/transition",
             headers=superuser_token_headers,
-            json={"target_status": target, "expected_version": renewal["version"]},
+            json={
+                **decision_evidence(db, renewal["id"], target),
+                "target_status": target,
+                "expected_version": renewal["version"],
+            },
         )
         assert res.status_code == 200
         renewal = res.json()
@@ -393,7 +453,11 @@ def test_transition_renewal_completed_route_binds_risk_note_and_exempts_medical(
         res = client.patch(
             f"{settings.API_V1_STR}/renewals/{med_renewal['id']}/transition",
             headers=superuser_token_headers,
-            json={"target_status": target, "expected_version": med_renewal["version"]},
+            json={
+                **decision_evidence(db, med_renewal["id"], target),
+                "target_status": target,
+                "expected_version": med_renewal["version"],
+            },
         )
         assert res.status_code == 200
         med_renewal = res.json()

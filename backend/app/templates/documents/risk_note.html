@@ -50,15 +50,6 @@
       align-items: center;
       gap: 0.75rem;
     }
-    .brand-symbol {
-      width: 2.25rem;
-      height: 2.25rem;
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #0f172a;
-    }
     .brand-title {
       font-size: 1.125rem;
       font-weight: 800;
@@ -559,7 +550,6 @@
       .financial-table tr.total-row td {
         border-top: 1pt solid #000000 !important;
       }
-      .brand-symbol,
       .brand-sub,
       .agency-credentials,
       .doc-subtitle,
@@ -585,21 +575,21 @@
   <!-- 1. AGENCY LETTERHEAD -->
   <header class="agency-header">
     <div class="brand-block">
-      <div class="brand-symbol" aria-hidden="true">
-        <svg width="34" height="34" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M18 3L31 8V18C31 25.5 25.4 31.2 18 33C10.6 31.2 5 25.5 5 18V8L18 3Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
-          <path d="M12.5 12V24M23.5 12V24M12.5 18H23.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
-        </svg>
-      </div>
       <div>
-        <div class="brand-title">HealthWatch Insurance Agency</div>
-        <div class="brand-sub">Licensed Insurance Agency</div>
+        <div class="brand-title">{{ agency.agency_name if agency else "Insurance Agency" }}</div>
+        <div class="brand-sub">{{ agency.tagline if agency and agency.tagline else "Licensed Insurance Agency" }}</div>
       </div>
     </div>
     <div class="agency-credentials">
-      <div>Hughes Building, 4th Floor, Kenyatta Avenue, P.O. Box 45123 - 00100 Nairobi</div>
-      <div>Tel: +254 (0) 20 2212345, Email: operations@healthwatch.co.ke</div>
-      <div><strong>KRA PIN:</strong> P051234567Z, <strong>IRA Reg:</strong> IRA/05/2048/2026</div>
+      {% if agency and (agency.physical_address or agency.postal_address) %}
+      <div>{{ agency.physical_address or "" }}{% if agency.physical_address and agency.postal_address %}, {% endif %}{{ agency.postal_address or "" }}</div>
+      {% endif %}
+      {% if agency and (agency.phone or agency.operations_email or agency.email) %}
+      <div>{% if agency.phone %}Tel: {{ agency.phone }}{% endif %}{% if agency.phone and (agency.operations_email or agency.email) %}, {% endif %}{% if agency.operations_email or agency.email %}Email: {{ agency.operations_email or agency.email }}{% endif %}</div>
+      {% endif %}
+      {% if agency and (agency.kra_pin or agency.ira_registration) %}
+      <div>{% if agency.kra_pin %}<strong>KRA PIN:</strong> {{ agency.kra_pin }}{% endif %}{% if agency.kra_pin and agency.ira_registration %}, {% endif %}{% if agency.ira_registration %}<strong>IRA Reg:</strong> {{ agency.ira_registration }}{% endif %}</div>
+      {% endif %}
     </div>
   </header>
 
@@ -791,7 +781,7 @@
     <!-- 8. EXECUTION & OFFICIAL SEAL -->
     <div class="auth-container">
       <div class="signatory-details">
-        <div>Issued by: <strong>HealthWatch Insurance Agency</strong></div>
+        <div>Issued by: <strong>{{ agency.agency_name if agency else "Insurance Agency" }}</strong></div>
         <div>Issue Date: <strong>{{ stamp_date or generated_at or "Pending Issue" }}</strong></div>
         {% if risk_note.status in ['Issued', 'Active'] and include_digital_stamp %}
         <div class="certification-line">
@@ -806,7 +796,7 @@
 
   <!-- 9. STATUTORY REGULATORY NOTICE -->
   <footer class="legal-notice">
-    <strong>Statutory Notice:</strong> This Risk Note confirms insurance cover placed with the named Insurer under the Insurance Act (Cap 487, Laws of Kenya). Under Section 156A (Cash and Carry), cover takes effect upon receipt of cleared premium or an approved premium financing agreement. HealthWatch Insurance Agency acts as an intermediary for licensed insurers.
+    <strong>Statutory Notice:</strong> This Risk Note confirms insurance cover placed with the named Insurer under the Insurance Act (Cap 487, Laws of Kenya). Under Section 156A (Cash and Carry), cover takes effect upon receipt of cleared premium or an approved premium financing agreement. {{ agency.agency_name if agency else "The agency" }} acts as an intermediary for licensed insurers.
   </footer>
 
 </body>

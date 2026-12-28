@@ -81,9 +81,12 @@ export function StepAsset({ defaultValues, onNext }: StepAssetProps) {
           name="policy_number"
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
-              <FieldLabel>Policy Number</FieldLabel>
+              <FieldLabel htmlFor="wizard-policy-number">
+                Policy Number
+              </FieldLabel>
               <Input
                 {...field}
+                id="wizard-policy-number"
                 placeholder="e.g. POL/2026/001"
                 className="h-12 text-base"
               />

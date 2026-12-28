@@ -1,7 +1,7 @@
 import uuid
 from typing import Any
 
-from sqlmodel import Session, func, select
+from sqlmodel import Session, col, func, select
 
 from app.models import (
     Activity,
@@ -44,14 +44,15 @@ class PortfolioService:
 
     @staticmethod
     def create_client(*, session: Session, client_in: ClientCreate) -> Client:
-        """Create a new Client, enforcing KRA PIN uniqueness among active clients."""
-        existing = PortfolioService.get_client_by_kra_pin(
-            session=session, kra_pin=client_in.kra_pin
-        )
-        if existing:
-            raise PortfolioConflictError(
-                "The client with this KRA PIN already exists in the system."
+        """Create a new Client or minimal enquiry, enforcing KRA PIN uniqueness when provided."""
+        if client_in.kra_pin:
+            existing = PortfolioService.get_client_by_kra_pin(
+                session=session, kra_pin=client_in.kra_pin
             )
+            if existing:
+                raise PortfolioConflictError(
+                    "The client with this KRA PIN already exists in the system."
+                )
         db_obj = Client.model_validate(client_in)
         session.add(db_obj)
         session.commit()
@@ -62,7 +63,7 @@ class PortfolioService:
     def get_client(*, session: Session, client_id: uuid.UUID) -> Client | None:
         """Return an active (non-deleted) Client by ID, or None."""
         statement = select(Client).where(
-            Client.id == client_id, Client.deleted_at.is_(None)
+            col(Client.id) == client_id, col(Client.deleted_at).is_(None)
         )
         return session.exec(statement).first()
 
@@ -78,7 +79,7 @@ class PortfolioService:
     def get_client_by_kra_pin(*, session: Session, kra_pin: str) -> Client | None:
         """Return an active Client by KRA PIN, or None."""
         statement = select(Client).where(
-            Client.kra_pin == kra_pin, Client.deleted_at.is_(None)
+            col(Client.kra_pin) == kra_pin, col(Client.deleted_at).is_(None)
         )
         return session.exec(statement).first()
 
@@ -86,7 +87,7 @@ class PortfolioService:
     def get_client_by_email(*, session: Session, email: str) -> Client | None:
         """Return an active Client by email, or None."""
         statement = select(Client).where(
-            Client.email == email, Client.deleted_at.is_(None)
+            col(Client.email) == email, col(Client.deleted_at).is_(None)
         )
         return session.exec(statement).first()
 
@@ -95,19 +96,19 @@ class PortfolioService:
         *, session: Session, skip: int = 0, limit: int = 100
     ) -> tuple[list[ClientPublic], int]:
         """Return a paginated list of active Clients with active_policy_count and total count."""
-        base = select(Client).where(Client.deleted_at.is_(None))
+        base = select(Client).where(col(Client.deleted_at).is_(None))
         count = session.exec(select(func.count()).select_from(base.subquery())).one()
 
         active_counts = (
             select(
                 Policy.client_id,
-                func.count(Policy.id).label("active_policy_count"),
+                func.count(col(Policy.id)).label("active_policy_count"),
             )
             .where(
-                Policy.deleted_at.is_(None),
+                col(Policy.deleted_at).is_(None),
                 Policy.status == PolicyStatus.ACTIVE,
             )
-            .group_by(Policy.client_id)
+            .group_by(col(Policy.client_id))
             .subquery()
         )
 
@@ -118,8 +119,8 @@ class PortfolioService:
                     "active_policy_count"
                 ),
             )
-            .outerjoin(active_counts, Client.id == active_counts.c.client_id)
-            .where(Client.deleted_at.is_(None))
+            .outerjoin(active_counts, col(Client.id) == active_counts.c.client_id)
+            .where(col(Client.deleted_at).is_(None))
             .offset(skip)
             .limit(limit)
         )
@@ -163,7 +164,7 @@ class PortfolioService:
 
     @staticmethod
     def _vehicle_base_query(policy_id: uuid.UUID | None = None) -> Any:
-        statement = select(Vehicle).where(Vehicle.deleted_at.is_(None))
+        statement = select(Vehicle).where(col(Vehicle.deleted_at).is_(None))
         if policy_id is not None:
             statement = statement.where(Vehicle.policy_id == policy_id)
         return statement
@@ -181,7 +182,7 @@ class PortfolioService:
     def get_vehicle(*, session: Session, vehicle_id: uuid.UUID) -> Vehicle | None:
         """Return an active (non-deleted) Vehicle by ID, or None."""
         statement = select(Vehicle).where(
-            Vehicle.id == vehicle_id, Vehicle.deleted_at.is_(None)
+            col(Vehicle.id) == vehicle_id, col(Vehicle.deleted_at).is_(None)
         )
         return session.exec(statement).first()
 
@@ -306,7 +307,7 @@ class PortfolioService:
         count = session.exec(select(func.count()).select_from(base.subquery())).one()
         items = list(
             session.exec(
-                base.order_by(Activity.created_at.desc()).offset(skip).limit(limit)
+                base.order_by(col(Activity.created_at).desc()).offset(skip).limit(limit)
             ).all()
         )
         return items, count

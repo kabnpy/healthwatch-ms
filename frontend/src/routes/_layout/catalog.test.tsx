@@ -20,9 +20,12 @@ vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => vi.fn(),
 }))
 
+let pending = false
+
 vi.mock("@/hooks/useAuth", () => ({
   default: () => ({
-    user: { id: "u1", role: "Admin", is_superuser: true },
+    isUserPending: pending,
+    user: pending ? undefined : { id: "u1", role: "Admin", is_superuser: true },
   }),
 }))
 
@@ -44,8 +47,21 @@ describe("CatalogLayout", () => {
   })
 
   beforeEach(() => {
+    pending = false
     mockPathname = "/catalog/insurers"
     mockMatches = [{ routeId: "/_layout/catalog/insurers/" }]
+  })
+
+  it("waits for permissions before showing or redirecting the catalog", () => {
+    pending = true
+    const view = render(<CatalogLayout />)
+    expect(screen.getByRole("status").textContent).toContain(
+      "Loading permissions",
+    )
+    expect(screen.queryByTestId("catalog-outlet")).toBeNull()
+    pending = false
+    view.rerender(<CatalogLayout />)
+    expect(screen.getByTestId("catalog-outlet")).toBeTruthy()
   })
 
   it("renders Catalog header, tabs, and Add Insurer on /catalog/insurers", () => {

@@ -41,12 +41,26 @@ export const columns: ColumnDef<UserTableData>[] = [
     ),
   },
   {
-    accessorKey: "is_superuser",
-    header: "Role",
+    accessorKey: "role",
+    header: "Role & Access",
     cell: ({ row }) => (
-      <Badge variant={row.original.is_superuser ? "default" : "secondary"}>
-        {row.original.is_superuser ? "Superuser" : "User"}
-      </Badge>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Badge variant={row.original.is_superuser ? "default" : "secondary"}>
+          {row.original.is_superuser
+            ? "Superuser"
+            : (row.original.role ?? "Viewer")}
+        </Badge>
+        {row.original.can_access_kyc && (
+          <Badge variant="outline" className="text-xs">
+            KYC
+          </Badge>
+        )}
+        {row.original.can_access_medical && (
+          <Badge variant="outline" className="text-xs">
+            Medical
+          </Badge>
+        )}
+      </div>
     ),
   },
   {

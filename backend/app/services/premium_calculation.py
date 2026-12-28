@@ -7,7 +7,8 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-from sqlmodel import Session, func, select
+from sqlmodel import Session, col, func, select
+from sqlmodel.sql.expression import SelectOfScalar
 
 from app.models import (
     BenefitCalculationType,
@@ -70,11 +71,18 @@ def _is_medical_class(class_of_insurance: str) -> bool:
 
 def _find_bracket(brackets: list[RateBracket], value: Decimal) -> RateBracket:
     sorted_brackets = sorted(brackets, key=lambda b: b.min_value)
-    for bracket in sorted_brackets:
-        if value >= bracket.min_value and (
-            bracket.max_value is None or value < bracket.max_value
-        ):
-            return bracket
+    matches = [
+        bracket
+        for bracket in sorted_brackets
+        if value >= bracket.min_value
+        and (bracket.max_value is None or value < bracket.max_value)
+    ]
+    if len(matches) > 1:
+        raise RatingValidationError(
+            f"Ambiguous overlapping brackets match input value {value}."
+        )
+    if len(matches) == 1:
+        return matches[0]
     raise RatingValidationError(
         f"Input value {value} falls outside configured [min_value, max_value) brackets."
     )
@@ -866,7 +874,7 @@ class PremiumCalculationService:
         )
         items = list(
             session.exec(
-                base.order_by(PremiumCalculation.created_at.desc())
+                base.order_by(col(PremiumCalculation.created_at).desc())
                 .offset(skip)
                 .limit(limit)
             ).all()
@@ -896,7 +904,7 @@ def _premium_calculation_base_query(
     *,
     policy_id: uuid.UUID | None = None,
     renewal_id: uuid.UUID | None = None,
-):
+) -> SelectOfScalar[PremiumCalculation]:
     statement = select(PremiumCalculation)
     if policy_id is not None:
         statement = statement.where(PremiumCalculation.policy_id == policy_id)

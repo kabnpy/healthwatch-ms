@@ -6,8 +6,8 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
-import emails  # type: ignore
 import jwt
+from emails.message import Message
 from jinja2 import Template
 from jwt.exceptions import InvalidTokenError
 
@@ -29,7 +29,7 @@ def render_email_template(*, template_name: str, context: dict[str, Any]) -> str
         Path(__file__).parent / "email-templates" / "build" / template_name
     ).read_text()
     html_content = Template(template_str).render(context)
-    return html_content
+    return str(html_content)
 
 
 def send_email(
@@ -39,7 +39,8 @@ def send_email(
     html_content: str = "",
 ) -> None:
     assert settings.emails_enabled, "no provided configuration for email variables"
-    message = emails.Message(
+    assert settings.EMAILS_FROM_EMAIL
+    message = Message(
         subject=subject,
         html=html_content,
         mail_from=(settings.EMAILS_FROM_NAME, settings.EMAILS_FROM_EMAIL),

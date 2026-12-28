@@ -14,13 +14,21 @@ test.describe("Smoke: Application Navigation & Route Health", () => {
       heading: /Agency Command Deck|Dashboard|HealthWatch/i,
     },
     { name: "Clients Hub", path: "/clients", heading: /Clients/i },
-    { name: "Policies Hub", path: "/policies", heading: /Policies Hub/i },
+    {
+      name: "Legacy policies redirect",
+      path: "/policies",
+      heading: /^Clients$/i,
+    },
     {
       name: "Renewals",
       path: "/renewals",
       heading: /Renewals Desk|Policy Renewals|Renewals/i,
     },
-    { name: "Financials Ledger", path: "/financials", heading: /Financials/i },
+    {
+      name: "Financials Ledger",
+      path: "/financials",
+      heading: /Finances & Invoicing/i,
+    },
     {
       name: "Catalog Products",
       path: "/catalog/products",
@@ -31,7 +39,11 @@ test.describe("Smoke: Application Navigation & Route Health", () => {
       path: "/catalog/insurers",
       heading: /Insurance Carriers|Insurers|Catalog/i,
     },
-    { name: "Admin Users", path: "/admin", heading: /Users/i },
+    {
+      name: "Admin Users",
+      path: "/admin",
+      heading: /Agency & Staff Administration/i,
+    },
     { name: "User Settings", path: "/settings", heading: /User Settings/i },
   ]
 
@@ -44,6 +56,7 @@ test.describe("Smoke: Application Navigation & Route Health", () => {
       await page.goto(r.path)
       await page.waitForLoadState("networkidle")
 
+      if (r.path === "/policies") await page.waitForURL(/\/clients$/)
       await auditor.assertCleanNavigation(r.heading)
     })
   }
@@ -58,10 +71,15 @@ test.describe("Smoke: Application Navigation & Route Health", () => {
     await page.waitForURL(/\/clients/)
     await auditor.assertCleanNavigation(/Clients/i)
 
-    // Policies
-    await page.getByRole("link", { name: "Policies" }).first().click()
-    await page.waitForURL(/\/policies/)
-    await auditor.assertCleanNavigation(/Policies Hub/i)
+    await page
+      .getByRole("link", { name: "Agnes Njoki Mwangi", exact: true })
+      .click()
+    await page.waitForURL(/\/clients\/[^/]+\/policies$/)
+    await auditor.assertCleanNavigation(/Active Policies & Covers/i)
+
+    await page.getByRole("link", { name: "Quotations", exact: true }).click()
+    await page.waitForURL(/\/quotations/)
+    await auditor.assertCleanNavigation(/Quotations & Placements/i)
 
     // Renewals
     await page.getByRole("link", { name: "Renewals" }).first().click()
@@ -73,6 +91,6 @@ test.describe("Smoke: Application Navigation & Route Health", () => {
     // Financials
     await page.getByRole("link", { name: "Financials" }).first().click()
     await page.waitForURL(/\/financials/)
-    await auditor.assertCleanNavigation(/Financials/i)
+    await auditor.assertCleanNavigation(/Finances & Invoicing/i)
   })
 })

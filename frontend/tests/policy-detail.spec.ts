@@ -1,4 +1,8 @@
 import { expect, test } from "@playwright/test"
+import {
+  findPolicyByNumber,
+  SEEDED_POLICY_NUMBER,
+} from "../scripts/seeded-fixtures.mjs"
 
 test.describe("Policy Detail (/clients/$clientId/policies/$policyId)", () => {
   async function navigateToFirstPolicyDetail(
@@ -8,16 +12,32 @@ test.describe("Policy Detail (/clients/$clientId/policies/$policyId)", () => {
     const token = await page.evaluate(() =>
       localStorage.getItem("access_token"),
     )
-    const res = await page.request.get(
-      "http://localhost:8000/api/v1/policies/?limit=1",
-      {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+    const apiUrl = process.env.VITE_API_URL || "http://localhost:8000"
+    const lookup = await findPolicyByNumber({
+      apiUrl,
+      accessToken: token,
+      policyNumber: SEEDED_POLICY_NUMBER,
+      fetchImpl: async (url, init) => {
+        const res = await page.request.get(url, {
+          headers: init?.headers as Record<string, string> | undefined,
+        })
+        return {
+          ok: res.ok(),
+          status: res.status(),
+          json: () => res.json(),
+        } as unknown as Response
       },
-    )
-    expect(res.ok()).toBe(true)
-    const body = await res.json()
-    const policy = body.data?.[0]
-    expect(policy).toBeTruthy()
+    })
+    expect(
+      lookup.ok,
+      lookup.ok
+        ? ""
+        : `Expected seeded policy ${SEEDED_POLICY_NUMBER} lookup to succeed (${lookup.reason})`,
+    ).toBe(true)
+    if (!lookup.ok) {
+      throw new Error(`Seeded policy ${SEEDED_POLICY_NUMBER} not available`)
+    }
+    const policy = lookup.policy
     await page.goto(`/clients/${policy.client_id}/policies/${policy.id}`)
     await page.waitForLoadState("networkidle")
   }
@@ -39,7 +59,7 @@ test.describe("Policy Detail (/clients/$clientId/policies/$policyId)", () => {
 
       const coverageTab = page.getByRole("tab", { name: "Coverage" })
       await expect(coverageTab).toBeVisible()
-      await expect(coverageTab).toHaveAttribute("data-state", "active")
+      await expect(coverageTab).toHaveAttribute("aria-selected", "true")
 
       const overflow = await page.evaluate(
         () =>
@@ -53,17 +73,15 @@ test.describe("Policy Detail (/clients/$clientId/policies/$policyId)", () => {
       const viewScheduleBtn = page.getByRole("button", {
         name: /View Schedule/i,
       })
-      if (await viewScheduleBtn.isVisible()) {
-        await expect(viewScheduleBtn).toHaveClass(/border/)
-        await expect(viewScheduleBtn).not.toHaveClass(/bg-primary\b/)
-      }
+      await expect(viewScheduleBtn).toBeVisible()
+      await expect(viewScheduleBtn).toHaveClass(/border/)
+      await expect(viewScheduleBtn).not.toHaveClass(/bg-primary\b/)
 
       const h1Title = await page.locator("h1").first().textContent()
       const scheduleStrip = page.getByTestId("policy-schedule-strip")
-      if (await scheduleStrip.isVisible()) {
-        const stripText = await scheduleStrip.textContent()
-        expect(stripText).not.toContain((h1Title ?? "").trim())
-      }
+      await expect(scheduleStrip).toBeVisible()
+      const stripText = await scheduleStrip.textContent()
+      expect(stripText).not.toContain((h1Title ?? "").trim())
 
       const summaryStrip = page.getByTestId("policy-summary-strip")
       await expect(summaryStrip).toBeVisible()
@@ -77,40 +95,42 @@ test.describe("Policy Detail (/clients/$clientId/policies/$policyId)", () => {
 
       // 3. VehicleAssetCard registration plate badge has whitespace-nowrap
       const plateBadge = page.getByTestId("vehicle-plate-badge")
-      if (await plateBadge.isVisible()) {
-        await expect(plateBadge).toHaveClass(/whitespace-nowrap/)
-      }
+      await expect(plateBadge).toBeVisible()
+      await expect(plateBadge).toHaveClass(/whitespace-nowrap/)
 
       // 4. History (Risk Notes) tab renders DataTable directly without outer double-border wrapper
       const historyTab = page.getByRole("tab", { name: /Risk Note Versions/i })
       await historyTab.click()
-      await expect(historyTab).toHaveAttribute("data-state", "active")
+      await expect(historyTab).toHaveAttribute("aria-selected", "true")
       await expect(page.getByPlaceholder("Search risk notes...")).toBeVisible()
 
       // 5. Activity & Audit Log tab
       const auditTab = page.getByRole("tab", { name: /Activity & Audit Log/i })
       await auditTab.click()
-      await expect(auditTab).toHaveAttribute("data-state", "active")
+      await expect(auditTab).toHaveAttribute("aria-selected", "true")
 
       // 6. Documents tab: standard foreground heading & formatted snake_case document types
       const docsTab = page.getByRole("tab", { name: /Documents/i })
       await docsTab.click()
-      await expect(docsTab).toHaveAttribute("data-state", "active")
+      await expect(docsTab).toHaveAttribute("aria-selected", "true")
 
-      // Open upload dialog or check preset/label formatting for valuation_report -> Valuation Report
-      const uploadBtn = page.getByRole("button", { name: /Upload Document/i })
-      if (await uploadBtn.isVisible()) {
-        await uploadBtn.click()
-        const selectTrigger = page.getByRole("combobox")
-        if (await selectTrigger.isVisible()) {
-          await selectTrigger.click()
-          await expect(
-            page.getByRole("option", { name: "Valuation Report" }),
-          ).toBeVisible()
-          await page.keyboard.press("Escape")
-        }
-        await page.keyboard.press("Escape")
-      }
+      // Open upload dialog and verify formatted snake_case label for valuation_report -> Valuation Report
+      const uploadBtn = page.getByRole("button", {
+        name: "Upload",
+        exact: true,
+      })
+      await expect(uploadBtn).toBeVisible()
+      await uploadBtn.click()
+      const uploadDialog = page.getByRole("dialog")
+      await expect(uploadDialog).toBeVisible()
+      const selectTrigger = uploadDialog.getByRole("combobox")
+      await expect(selectTrigger).toBeVisible()
+      await selectTrigger.click()
+      await expect(
+        page.getByRole("option", { name: "Valuation Report" }),
+      ).toBeVisible()
+      await page.keyboard.press("Escape")
+      await page.keyboard.press("Escape")
     })
   }
 })

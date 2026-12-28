@@ -3,6 +3,7 @@ import type { ClientPublic } from "@/client"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
+import { useAgencyBranding } from "@/hooks/useAgencyProfile"
 import type { EnhancedPolicy, EnhancedRiskNote } from "@/types/insurance"
 import { formatCurrency } from "@/utils"
 import { derivePolicyDetailViewModel } from "@/utils/policyProjection"
@@ -20,6 +21,8 @@ export function MedicalPolicyView({
   latestRiskNote,
   onEndorseCensus,
 }: MedicalPolicyViewProps) {
+  const { data: branding } = useAgencyBranding()
+  const agencyName = branding?.agency_name || "Insurance Agency"
   const snapshot = latestRiskNote?.cover_snapshot || {}
   const vm = derivePolicyDetailViewModel(policy, latestRiskNote)
   const {
@@ -275,7 +278,7 @@ export function MedicalPolicyView({
 
         {/* Footer actions */}
         <div className="px-6 py-3 bg-muted/10 border-t flex items-center justify-between text-xs text-muted-foreground">
-          <span>HealthWatch MS • Authorized Healthcare Intermediary</span>
+          <span>{agencyName} • Authorized Healthcare Intermediary</span>
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
@@ -289,7 +292,7 @@ export function MedicalPolicyView({
                   `Healthcare Policy ${policy.policy_number} - ${client.name}`,
                 )
                 const body = encodeURIComponent(
-                  `Dear ${client.name},\n\nPlease find attached the master healthcare schedule for policy ${policy.policy_number}.\n\nInpatient Limit: ${formatCurrency(inpatientLimit)}\nCoverage Period: ${coverageStart} to ${coverageEnd || ""}\n\nKind regards,\nHealthWatch MS`,
+                  `Dear ${client.name},\n\nPlease find attached the master healthcare schedule for policy ${policy.policy_number}.\n\nInpatient Limit: ${formatCurrency(inpatientLimit)}\nCoverage Period: ${coverageStart} to ${coverageEnd || ""}\n\nKind regards,\n${agencyName}`,
                 )
                 window.location.href = `mailto:${client.email}?subject=${subject}&body=${body}`
               }}

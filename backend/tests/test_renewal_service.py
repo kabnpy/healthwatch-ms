@@ -17,6 +17,7 @@ from app.models import (
     RateBracket,
     RateTableStatus,
     RateTableVersion,
+    RenewalBindCalculation,
     RenewalCreate,
     RenewalStatus,
     RenewalTransition,
@@ -33,6 +34,7 @@ from app.services.renewal import (
     RenewalService,
     RenewalValidationError,
 )
+from tests.utils.renewal import decision_evidence
 
 
 def _create_policy_fixture(db: Session) -> tuple[Policy, RateTableVersion]:
@@ -323,6 +325,31 @@ def test_create_and_list_invitations_for_renewal(db: Session) -> None:
             ),
         )
 
+    with pytest.raises(RenewalValidationError, match="reviewed calculation"):
+        RenewalService.create_invitation(
+            session=db,
+            invitation_in=InvitationCreate(
+                renewal_id=renewal.id, calculation_id=calc.id, rendered_snapshot={}
+            ),
+        )
+    renewal = RenewalService.bind_calculation(
+        session=db,
+        renewal_id=renewal.id,
+        bind_in=RenewalBindCalculation(
+            calculation_id=calc.id, expected_version=renewal.version
+        ),
+    )
+    for stage in [RenewalStatus.CARRIER_RECEIVED, RenewalStatus.CLIENT_INVITED]:
+        renewal = RenewalService.transition_renewal(
+            session=db,
+            renewal_id=renewal.id,
+            transition_in=RenewalTransition(
+                target_status=stage,
+                expected_version=renewal.version,
+                **decision_evidence(db, renewal.id, stage.value),
+            ),
+        )
+
     inv1 = RenewalService.create_invitation(
         session=db,
         invitation_in=InvitationCreate(
@@ -386,7 +413,7 @@ def test_transition_renewal_completed_binds_successor_risk_note_for_non_medical(
         renewal_in=RenewalCreate(
             policy_id=policy.id,
             renewal_period_start=date(2026, 1, 1),
-            renewal_period_end=date(2026, 12, 31),
+            renewal_period_end=date(2026, 3, 31),
             proposed_premium=Decimal("45000.00"),
         ),
     )
@@ -400,9 +427,10 @@ def test_transition_renewal_completed_binds_successor_risk_note_for_non_medical(
             renewal_id=renewal.id,
             transition_in=RenewalTransition(
                 target_status=target,
+                **decision_evidence(db, renewal.id, target.value),
                 expected_version=renewal.version,
                 agreed_premium=Decimal("44000.00")
-                if target == RenewalStatus.PAID
+                if target == RenewalStatus.CLIENT_INVITED
                 else None,
             ),
         )
@@ -419,6 +447,7 @@ def test_transition_renewal_completed_binds_successor_risk_note_for_non_medical(
         renewal_id=renewal.id,
         transition_in=RenewalTransition(
             target_status=RenewalStatus.COMPLETED,
+            **decision_evidence(db, renewal.id, "completed"),
             expected_version=renewal.version,
         ),
         current_user_id=user_id,
@@ -439,7 +468,7 @@ def test_transition_renewal_completed_binds_successor_risk_note_for_non_medical(
     assert successor.previous_risk_note_id == prior_note.id
     assert successor.created_by_id == user_id
     assert successor.coverage_start == date(2026, 1, 1)
-    assert successor.coverage_end == date(2026, 12, 31)
+    assert successor.coverage_end == date(2026, 3, 31)
     assert successor.total_amount == Decimal("44000.00")
     assert successor.cover_snapshot == {"sum_insured": 1000000}
 
@@ -461,7 +490,7 @@ def test_transition_renewal_completed_skips_risk_note_for_medical(
         renewal_in=RenewalCreate(
             policy_id=policy.id,
             renewal_period_start=date(2026, 1, 1),
-            renewal_period_end=date(2026, 12, 31),
+            renewal_period_end=date(2026, 3, 31),
             proposed_premium=Decimal("120000.00"),
         ),
     )
@@ -476,6 +505,7 @@ def test_transition_renewal_completed_skips_risk_note_for_medical(
             renewal_id=renewal.id,
             transition_in=RenewalTransition(
                 target_status=target,
+                **decision_evidence(db, renewal.id, target.value),
                 expected_version=renewal.version,
             ),
         )
@@ -525,6 +555,7 @@ def test_transition_renewal_completed_fallback_uses_decimal_strings_and_leap_yea
             renewal_id=renewal.id,
             transition_in=RenewalTransition(
                 target_status=target,
+                **decision_evidence(db, renewal.id, target.value),
                 expected_version=renewal.version,
             ),
         )
@@ -534,6 +565,7 @@ def test_transition_renewal_completed_fallback_uses_decimal_strings_and_leap_yea
         renewal_id=renewal.id,
         transition_in=RenewalTransition(
             target_status=RenewalStatus.COMPLETED,
+            **decision_evidence(db, renewal.id, "completed"),
             expected_version=renewal.version,
         ),
         current_user_id=None,
@@ -578,6 +610,7 @@ def test_transition_renewal_completed_rolls_back_atomically_on_risk_note_failure
             renewal_id=renewal.id,
             transition_in=RenewalTransition(
                 target_status=target,
+                **decision_evidence(db, renewal.id, target.value),
                 expected_version=renewal.version,
             ),
         )
@@ -593,6 +626,7 @@ def test_transition_renewal_completed_rolls_back_atomically_on_risk_note_failure
             renewal_id=renewal.id,
             transition_in=RenewalTransition(
                 target_status=RenewalStatus.COMPLETED,
+                **decision_evidence(db, renewal.id, "completed"),
                 expected_version=renewal.version,
             ),
             current_user_id=None,
@@ -602,3 +636,72 @@ def test_transition_renewal_completed_rolls_back_atomically_on_risk_note_failure
     persisted = RenewalService.get_renewal(session=db, renewal_id=renewal.id)
     assert persisted.status == RenewalStatus.PAID
     assert persisted.completed_at is None
+
+
+def test_renewal_evidence_is_scoped_and_revisions_are_preserved(db: Session) -> None:
+    from app.models import Document, DocumentType
+
+    policy, _ = _create_policy_fixture(db)
+    with pytest.raises(RenewalValidationError, match="precede"):
+        RenewalService.create_renewal(
+            session=db,
+            renewal_in=RenewalCreate(
+                policy_id=policy.id,
+                renewal_period_start=date(2026, 4, 2),
+                renewal_period_end=date(2026, 4, 1),
+            ),
+        )
+    renewal = RenewalService.create_renewal(
+        session=db,
+        renewal_in=RenewalCreate(
+            policy_id=policy.id,
+            renewal_period_start=date(2026, 4, 1),
+            renewal_period_end=date(2026, 4, 1),
+            proposed_premium=Decimal("70000"),
+        ),
+    )
+
+    def advance(stage: RenewalStatus, **fields: object) -> None:
+        RenewalService.transition_renewal(
+            session=db,
+            renewal_id=renewal.id,
+            transition_in=RenewalTransition.model_validate(
+                dict(target_status=stage, expected_version=renewal.version, **fields)
+            ),
+        )
+
+    advance(RenewalStatus.CARRIER_RECEIVED)
+    foreign = decision_evidence(db, uuid.uuid4(), "client_invited")
+    with pytest.raises(RenewalValidationError, match="match this renewal"):
+        advance(RenewalStatus.CLIENT_INVITED, **foreign)
+    evidence = decision_evidence(db, renewal.id, "client_invited")
+    doc = db.get(Document, uuid.UUID(evidence["document_id"]))
+    assert doc
+    doc.document_type = DocumentType.OTHER
+    db.commit()
+    with pytest.raises(RenewalValidationError, match="alternative"):
+        advance(RenewalStatus.CLIENT_INVITED, **{**evidence, "decision_note": " "})
+    advance(RenewalStatus.CLIENT_INVITED, **evidence)
+    with pytest.raises(RenewalValidationError, match="locked"):
+        RenewalService.update_renewal(
+            session=db,
+            renewal_id=renewal.id,
+            renewal_in=RenewalUpdate(
+                expected_version=renewal.version, agreed_premium=Decimal("1")
+            ),
+        )
+    advance(RenewalStatus.CHANGES_REQUESTED)
+    advance(RenewalStatus.CLIENT_INVITED, **evidence, agreed_premium=Decimal("60000"))
+    events = RenewalService.get_decisions(session=db, renewal_id=renewal.id)
+    assert [
+        Decimal(e.details["agreed_premium"])
+        for e in events
+        if e.stage == "client_invited"
+    ] == [70000, 60000]
+    screenshot = decision_evidence(db, renewal.id, "paid")
+    proof = db.get(Document, uuid.UUID(screenshot["document_id"]))
+    assert proof
+    proof.document_type = DocumentType.PROOF_OF_PAYMENT
+    db.commit()
+    with pytest.raises(RenewalValidationError, match="document type"):
+        advance(RenewalStatus.PAID, **screenshot)

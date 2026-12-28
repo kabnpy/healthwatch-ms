@@ -35,7 +35,7 @@ def read_invoice_batches(
     batches, count = ClientLedgerService.list_invoice_batches(
         session=session, skip=skip, limit=limit, client_id=client_id
     )
-    return InvoiceBatchesPublic(data=batches, count=count)
+    return InvoiceBatchesPublic.model_validate({"data": batches, "count": count})
 
 
 @router.get("/{id}", response_model=InvoiceBatchPublic)

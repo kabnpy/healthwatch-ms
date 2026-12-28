@@ -37,11 +37,11 @@ vi.mock("@/hooks/useAuth", () => ({
 }))
 
 describe("Login route", () => {
-  it("sets the document title to 'Log In - HealthWatch MS'", async () => {
+  it("sets the document title to 'Log In - Insurance Agency'", async () => {
     const head = await Route.options.head?.({} as never)
     expect(head?.meta).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ title: "Log In - HealthWatch MS" }),
+        expect.objectContaining({ title: "Log In - Insurance Agency" }),
       ]),
     )
   })

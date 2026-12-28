@@ -14,8 +14,8 @@ def init() -> None:
     with Session(engine) as session:
         init_db(session)
 
-    if settings.ENVIRONMENT == "local":
-        logger.info("Local environment detected, seeding mock data...")
+    if settings.SEED_DEMO_DATA:
+        logger.info("SEED_DEMO_DATA enabled, seeding synthetic demonstration data...")
         create_mock_data()
 
 

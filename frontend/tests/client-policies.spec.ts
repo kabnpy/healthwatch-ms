@@ -1,18 +1,12 @@
 import { expect, test } from "@playwright/test"
+import { openMotorClient } from "./utils/portfolio"
 
 test.describe("Client Policies Tab (/clients/$clientId/policies)", () => {
   async function navigateToFirstClientPolicies(
     page: import("@playwright/test").Page,
   ) {
-    await page.goto("/clients")
-    const firstClientLink = page.locator("tbody tr td a").first()
-    await expect(firstClientLink).toBeVisible()
-    await firstClientLink.click()
-    await expect(page).toHaveURL(/\/clients\/[^/]+\/overview$/)
-    const clientUrl = page.url().replace(/\/overview$/, "")
-    await page.goto(`${clientUrl}/policies`)
+    await openMotorClient(page)
     await page.waitForLoadState("networkidle")
-    return clientUrl
   }
 
   test("renders DataTable only (no Cards/Table toggle), status filter All | Active | Historical, and + New Policy", async ({

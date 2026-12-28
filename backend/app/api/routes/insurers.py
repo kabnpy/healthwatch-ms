@@ -30,7 +30,7 @@ def read_insurers(
     insurers, count = catalog_service.list_insurers(
         session=session, skip=skip, limit=limit
     )
-    return InsurersPublic(data=insurers, count=count)
+    return InsurersPublic.model_validate({"data": insurers, "count": count})
 
 
 @router.get("/{id}", response_model=InsurerPublic)

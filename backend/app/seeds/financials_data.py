@@ -21,7 +21,6 @@ from app.models import (
     InvoiceLineItemCreate,
     InvoiceStatus,
     PaymentAllocationCreate,
-    PaymentAllocationStatus,
     PaymentMethod,
     PaymentRecord,
     PaymentRecordCreate,
@@ -123,7 +122,6 @@ def seed_financials(
                         payment_record_id=rec.id,
                         invoice_id=inv.id,
                         amount=alloc_amt,
-                        status=PaymentAllocationStatus.ACTIVE,
                     ),
                 )
                 logger.info(

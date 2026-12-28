@@ -150,7 +150,7 @@ export function formatQuoteBreakdownText(
   breakdown: ParsedQuoteBreakdown,
 ): string {
   const textLines = [
-    `HEALTHWATCH ADVISORY RATING BREAKDOWN`,
+    `ADVISORY RATING BREAKDOWN`,
     `Class of Insurance: ${selectedClass}`,
     `Base Premium: ${formatCurrency(breakdown.basePremium)}`,
     ...breakdown.benefitLines.map(

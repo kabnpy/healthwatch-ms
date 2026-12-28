@@ -6,6 +6,12 @@ import "dotenv/config"
  * https://github.com/motdotla/dotenv
  */
 
+const baseURL = process.env.PLAYWRIGHT_BASE_URL || "http://localhost:5173"
+const isLocalDefaultBaseURL =
+  !process.env.PLAYWRIGHT_BASE_URL ||
+  baseURL === "http://localhost:5173" ||
+  baseURL === "http://127.0.0.1:5173"
+
 /**
  * See https://playwright.dev/docs/test-configuration.
  */
@@ -20,11 +26,18 @@ export default defineConfig({
   /* Opt out of parallel tests on CI. */
   workers: process.env.CI ? 1 : undefined,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: process.env.CI ? "blob" : "html",
+  reporter: process.env.CI
+    ? [
+        ["blob"],
+        ["json", { outputFile: "playwright-report-summary.json" }],
+        ["github"],
+        ["list"],
+      ]
+    : "html",
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('/')`. */
-    baseURL: process.env.PLAYWRIGHT_BASE_URL || "http://localhost:5173",
+    baseURL,
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: "on-first-retry",
@@ -82,10 +95,12 @@ export default defineConfig({
     // },
   ],
 
-  /* Run your local dev server before starting the tests */
-  webServer: {
-    command: "bun run dev",
-    url: "http://localhost:5173",
-    reuseExistingServer: true,
-  },
+  /* Run your local dev server before starting the tests unless an external PLAYWRIGHT_BASE_URL is set */
+  webServer: isLocalDefaultBaseURL
+    ? {
+        command: "bun run dev",
+        url: baseURL,
+        reuseExistingServer: true,
+      }
+    : undefined,
 })

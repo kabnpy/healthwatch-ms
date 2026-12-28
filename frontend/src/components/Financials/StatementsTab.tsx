@@ -65,7 +65,7 @@ export function StatementsTab({ clients }: { clients: ClientPublic[] }) {
         <ClientStatementView
           clientId={statementClientId}
           clientName={selectedClient?.name}
-          kraPin={selectedClient?.kra_pin}
+          kraPin={selectedClient?.kra_pin ?? undefined}
         />
       ) : (
         <div className="py-12 border rounded-xl bg-card text-center text-muted-foreground text-xs">

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test"
 
 test.describe("Clients Directory (/clients)", () => {
-  test("displays Active Policies column with tabular-nums, filters by Client Type, and navigates to overview", async ({
+  test("displays Active Policies column with tabular-nums, filters by Client Type, and navigates to policies", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -50,11 +50,11 @@ test.describe("Clients Directory (/clients)", () => {
     )
     expect(desktopOverflow).toBe(true)
 
-    // Clicking a client name navigates to /clients/$clientId/overview
+    // Clicking a client name navigates to /clients/$clientId/policies
     const firstClientLink = page.locator("tbody tr td a").first()
     await expect(firstClientLink).toBeVisible()
     await firstClientLink.click()
-    await expect(page).toHaveURL(/\/clients\/[^/]+\/overview$/)
+    await expect(page).toHaveURL(/\/clients\/[^/]+\/policies$/)
   })
 
   test("renders mobile cards with zero horizontal overflow at 390x844", async ({

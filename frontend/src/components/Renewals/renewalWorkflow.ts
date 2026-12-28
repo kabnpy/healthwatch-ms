@@ -225,6 +225,7 @@ export function computeRenewalPeriodEnd(startDate: string): string {
 export interface RenewalInitiationInput {
   policyId: string
   startDate: string
+  endDate?: string
   previousPremium: number
   proposedPremium: number
   notes: string
@@ -236,7 +237,8 @@ export function buildRenewalInitiationPayload(
   return {
     policy_id: input.policyId,
     renewal_period_start: input.startDate,
-    renewal_period_end: computeRenewalPeriodEnd(input.startDate),
+    renewal_period_end:
+      input.endDate ?? computeRenewalPeriodEnd(input.startDate),
     previous_premium: String(input.previousPremium),
     proposed_premium:
       input.proposedPremium > 0 ? String(input.proposedPremium) : undefined,

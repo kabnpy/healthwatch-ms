@@ -11,6 +11,8 @@ from app.models import (
     Insurer,
     Policy,
     PolicyStatus,
+    PolicyTerm,
+    PolicyTermStatus,
     PremiumCalculation,
     Product,
     RiskNote,
@@ -103,6 +105,16 @@ def test_policy_to_public_hydrates_motor_and_medical_consistently(
     )
     db.add(med_policy)
     db.flush()
+    db.add(
+        PolicyTerm(
+            policy_id=med_policy.id,
+            term_number=1,
+            status=PolicyTermStatus.CONFIRMED,
+            coverage_start=today,
+            coverage_end=date(today.year + 1, today.month, today.day),
+            agreed_cover={"principal_name": med_client.name},
+        )
+    )
 
     med_calc = PremiumCalculation(
         policy_id=med_policy.id,

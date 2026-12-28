@@ -52,7 +52,7 @@ describe("derivePolicyDetailViewModel", () => {
     expect(vm.isSettled).toBe(false)
   })
 
-  it("derives medical policy defaults with 2,000,000 fallback sum insured and settled invoice", () => {
+  it("leaves unknown medical cover blank even for a settled invoice", () => {
     const policy = {
       id: "pol-2",
       policy_number: "MED-001",
@@ -83,12 +83,12 @@ describe("derivePolicyDetailViewModel", () => {
     expect(vm.isMotor).toBe(false)
     expect(vm.expiryDateStr).toBe("2026-12-31")
     expect(vm.daysToExpiry).toBe(213)
-    expect(vm.rawSum).toBe(2_000_000)
+    expect(vm.rawSum).toBe(0)
     expect(vm.balanceDue).toBe(0)
     expect(vm.isSettled).toBe(true)
   })
 
-  it("falls back to net_premium * 20 and cover_snapshot.vehicle when policy.vehicles is absent", () => {
+  it("uses the snapshot vehicle without estimating cover from premium", () => {
     const policy = {
       id: "pol-3",
       policy_number: "MOT-002",
@@ -115,7 +115,7 @@ describe("derivePolicyDetailViewModel", () => {
     expect(vm.expiryDateStr).toBeUndefined()
     expect(vm.daysToExpiry).toBe(0)
     expect(vm.vehicle).toMatchObject({ registration_number: "KDB 456B" })
-    expect(vm.rawSum).toBe(1_000_000)
+    expect(vm.rawSum).toBe(0)
     expect(vm.invoice).toBeUndefined()
     expect(vm.isSettled).toBe(false)
   })

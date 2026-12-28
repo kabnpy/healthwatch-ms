@@ -264,6 +264,19 @@ describe("renewalWorkflow", () => {
     })
   })
 
+  it("preserves an explicit short term instead of forcing a full year", () => {
+    expect(
+      buildRenewalInitiationPayload({
+        policyId: "P",
+        startDate: "2026-01-01",
+        endDate: "2026-01-31",
+        previousPremium: 0,
+        proposedPremium: 0,
+        notes: "",
+      }).renewal_period_end,
+    ).toBe("2026-01-31")
+  })
+
   describe("isOptimisticConcurrencyConflict", () => {
     it("detects HTTP 409 from direct status or nested response.status", () => {
       expect(isOptimisticConcurrencyConflict({ status: 409 })).toBe(true)

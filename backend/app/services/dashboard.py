@@ -1,6 +1,6 @@
 from datetime import date
 
-from sqlmodel import Session, SQLModel, func, select
+from sqlmodel import Session, SQLModel, col, func, select
 
 from app.models import (
     Policy,
@@ -43,15 +43,15 @@ def get_dashboard_summary(
 ) -> DashboardSummaryResponse:
     """Compute portfolio-wide dashboard triage counts, 30-day expiring policies, and in-flight renewals."""
     active_count = session.exec(
-        select(func.count(Policy.id))
-        .where(Policy.deleted_at.is_(None))
+        select(func.count(col(Policy.id)))
+        .where(col(Policy.deleted_at).is_(None))
         .where(Policy.status == PolicyStatus.ACTIVE)
     ).one()
 
     lapsed_count = session.exec(
-        select(func.count(Policy.id))
-        .where(Policy.deleted_at.is_(None))
-        .where(Policy.status.in_(LAPSED_STATUSES))
+        select(func.count(col(Policy.id)))
+        .where(col(Policy.deleted_at).is_(None))
+        .where(col(Policy.status).in_(LAPSED_STATUSES))
     ).one()
 
     expiring_30 = [

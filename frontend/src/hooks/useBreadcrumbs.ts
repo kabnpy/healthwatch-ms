@@ -73,9 +73,17 @@ export const useBreadcrumbs = () => {
       })
   }, [matches])
 
+  // Client detail has a layout match but the directory is an index route.
+  const needsDirectory =
+    breadcrumbs[0]?.href.startsWith("/clients/") &&
+    breadcrumbs[0].href !== "/clients/"
+
   // Prepend Home if not already there and we have breadcrumbs
   const finalBreadcrumbs: BreadcrumbItem[] = [
     { label: "Home", href: "/", isCurrent: breadcrumbs.length === 0 },
+    ...(needsDirectory
+      ? [{ label: "Clients", href: "/clients", isCurrent: false }]
+      : []),
     ...breadcrumbs,
   ]
 

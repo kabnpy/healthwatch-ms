@@ -1,48 +1,5 @@
-import { expect, type Page, test } from "@playwright/test"
-
-async function tryOpenRiskNoteLink(page: Page): Promise<string | null> {
-  const printLink = page.locator('a[href*="/print/risk-notes/"]').first()
-  if (!(await printLink.isVisible())) {
-    return null
-  }
-  const href = await printLink.getAttribute("href")
-  if (!href) {
-    return null
-  }
-  await page.goto(href)
-  await page.waitForURL(/\/print\/risk-notes\/.+/)
-  return href
-}
-
-async function openFirstPrintableRiskNote(page: Page): Promise<string> {
-  await page.goto("/policies")
-  await page.waitForSelector("table")
-
-  const policyLink = page
-    .locator('table tbody tr a[href*="/policies/"]')
-    .first()
-  await expect(policyLink).toBeVisible()
-  await policyLink.click()
-  await page.waitForURL(/\/policies\/.+/)
-
-  const directHref = await tryOpenRiskNoteLink(page)
-  if (directHref) {
-    return directHref
-  }
-
-  // Fallback: extract policy/risk-note route from History tab if available
-  const historyTab = page.getByRole("tab", { name: "History" })
-  if (await historyTab.isVisible()) {
-    await historyTab.click()
-    await page.waitForSelector("table")
-    const historyHref = await tryOpenRiskNoteLink(page)
-    if (historyHref) {
-      return historyHref
-    }
-  }
-
-  throw new Error("No printable risk note link found in seeded policies")
-}
+import { expect, test } from "@playwright/test"
+import { openMotorPolicy } from "./utils/portfolio"
 
 test.describe("Printable Risk Note Viewer (/print/risk-notes/$id)", () => {
   test("verifies dark-mode toolbar contrast, 390px mobile wrapping, auto-fit iframe height, Back link, and PHCF", async ({
@@ -50,7 +7,14 @@ test.describe("Printable Risk Note Viewer (/print/risk-notes/$id)", () => {
   }) => {
     test.setTimeout(60000)
     await page.setViewportSize({ width: 1440, height: 900 })
-    await openFirstPrintableRiskNote(page)
+    await openMotorPolicy(page)
+    await page
+      .getByRole("button", { name: "View Schedule", exact: true })
+      .click()
+    const popup = page.waitForEvent("popup")
+    await page.getByRole("button", { name: "Full Page" }).click()
+    page = await popup
+    await expect(page).toHaveURL(/\/print\/risk-notes\/.+/)
 
     const iframe = page.locator('iframe[title="Canonical Document Schedule"]')
     await expect(iframe).toBeVisible()

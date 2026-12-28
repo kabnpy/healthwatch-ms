@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -82,61 +83,63 @@ export const columns: ColumnDef<PolicyPublic>[] = [
             }
           />
           <DropdownMenuContent align="end">
-            <DropdownMenuLabel>Policy Actions</DropdownMenuLabel>
-            <DropdownMenuItem
-              onClick={() => {
-                navigator.clipboard.writeText(policy.id)
-                toast.success("Policy ID copied to clipboard")
-              }}
-            >
-              <Copy className="mr-2 h-4 w-4" />
-              Copy ID
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              render={
-                <Link
-                  to="/clients/$clientId/policies/$policyId"
-                  params={{
-                    clientId: policy.client_id,
-                    policyId: policy.id,
-                  }}
-                >
-                  <ExternalLink className="mr-2 h-4 w-4" />
-                  View Dashboard
-                </Link>
-              }
-            />
-            <DropdownMenuItem
-              render={
-                <Link
-                  to="/clients/$clientId/policies/$policyId"
-                  params={{
-                    clientId: policy.client_id,
-                    policyId: policy.id,
-                  }}
-                  hash="risk-notes"
-                >
-                  <ReceiptText className="mr-2 h-4 w-4" />
-                  Risk Notes
-                </Link>
-              }
-            />
-            <DropdownMenuItem
-              render={
-                <Link
-                  to="/clients/$clientId/policies/$policyId"
-                  params={{
-                    clientId: policy.client_id,
-                    policyId: policy.id,
-                  }}
-                  hash="certificates"
-                >
-                  <ShieldCheck className="mr-2 h-4 w-4" />
-                  Certificates
-                </Link>
-              }
-            />
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Policy Actions</DropdownMenuLabel>
+              <DropdownMenuItem
+                onClick={() => {
+                  navigator.clipboard.writeText(policy.id)
+                  toast.success("Policy ID copied to clipboard")
+                }}
+              >
+                <Copy className="mr-2 h-4 w-4" />
+                Copy ID
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                render={
+                  <Link
+                    to="/clients/$clientId/policies/$policyId"
+                    params={{
+                      clientId: policy.client_id,
+                      policyId: policy.id,
+                    }}
+                  >
+                    <ExternalLink className="mr-2 h-4 w-4" />
+                    View Dashboard
+                  </Link>
+                }
+              />
+              <DropdownMenuItem
+                render={
+                  <Link
+                    to="/clients/$clientId/policies/$policyId"
+                    params={{
+                      clientId: policy.client_id,
+                      policyId: policy.id,
+                    }}
+                    hash="risk-notes"
+                  >
+                    <ReceiptText className="mr-2 h-4 w-4" />
+                    Risk Notes
+                  </Link>
+                }
+              />
+              <DropdownMenuItem
+                render={
+                  <Link
+                    to="/clients/$clientId/policies/$policyId"
+                    params={{
+                      clientId: policy.client_id,
+                      policyId: policy.id,
+                    }}
+                    hash="certificates"
+                  >
+                    <ShieldCheck className="mr-2 h-4 w-4" />
+                    Certificates
+                  </Link>
+                }
+              />
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
       )

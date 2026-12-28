@@ -171,9 +171,12 @@ export function StepFinancials({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {!isPA && (
               <div className="space-y-2">
-                <FieldLabel>Sum Insured (KES)</FieldLabel>
+                <FieldLabel htmlFor="wizard-sum-insured">
+                  Sum Insured (KES)
+                </FieldLabel>
                 <Input
                   type="text"
+                  id="wizard-sum-insured"
                   value={(Number(sum_insured) || 0).toLocaleString()}
                   onChange={handleSumInsuredChange}
                   className="h-12 text-base font-bold"
